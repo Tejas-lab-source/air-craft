@@ -4,7 +4,7 @@ This file is the single source of truth for the project. It says what to build, 
 
 - **Owner:** Tejas
 - **Repository:** `air-craft`
-- **Status:** design complete, nothing built yet. See [section 24](#24-progress-log) for live progress.
+- **Status:** milestones 0 and 1 built. See [section 24](#24-progress-log) for live progress.
 - **Written:** 27 December 2026
 
 **How to read the labels**
@@ -1070,8 +1070,8 @@ Update this table in every pull request.
 
 | Milestone | Status | Date | Notes |
 |---|---|---|---|
-| 0 | Not started | | |
-| 1 | Not started | | |
+| 0 | Built, waiting for owner's review | 27 Dec 2026 | Python project, CLAUDE.md, README, CI on Windows and Linux |
+| 1 | Built, waiting for owner's review | 27 Dec 2026 | Engine, units, geography and `cli fly`. **Differs from this file:** `accelerations/Nz` is +0.99 in level flight, not -1, so `g = +Nz`. Details and two smaller points in `docs/measurements.md` |
 | 2 | Not started | | |
 | 3 | Not started | | |
 | 4 | Not started | | |
