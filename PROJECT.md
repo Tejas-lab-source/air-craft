@@ -1,0 +1,1210 @@
+# Air-Craft: project specification
+
+This file is the single source of truth for the project. It says what to build, how each part works, in what order to build it, and how to prove that each part works.
+
+- **Owner:** Tejas
+- **Repository:** `air-craft`
+- **Status:** design complete, nothing built yet. See [section 24](#24-progress-log) for live progress.
+- **Written:** 27 December 2026
+
+**How to read the labels**
+
+| Label | Meaning |
+|---|---|
+| **MUST** | A fixed rule. Do not break it without the owner's approval |
+| **VERIFIED** | Measured by running JSBSim 1.3.3 with its bundled F-16 before this file was written |
+| **START VALUE** | A sensible first number, kept in a config file and expected to be tuned |
+| **DEFAULT** | A choice made so work can begin. The owner may change it |
+
+---
+
+## Contents
+
+1. [What we are building](#1-what-we-are-building)
+2. [Scope](#2-scope)
+3. [Golden rules](#3-golden-rules)
+4. [Architecture](#4-architecture)
+5. [Technology](#5-technology)
+6. [Repository layout](#6-repository-layout)
+7. [Units, coordinates and signs](#7-units-coordinates-and-signs)
+8. [JSON contracts](#8-json-contracts)
+9. [JSBSim engine](#9-jsbsim-engine)
+10. [Flight Controller](#10-flight-controller)
+11. [Scenarios](#11-scenarios)
+12. [Radar, god mode and jamming](#12-radar-god-mode-and-jamming)
+13. [Observation, action and pilots](#13-observation-action-and-pilots)
+14. [Reward](#14-reward)
+15. [Training](#15-training)
+16. [Evaluation and model registry](#16-evaluation-and-model-registry)
+17. [Simulation loop, recorder and storage](#17-simulation-loop-recorder-and-storage)
+18. [API and WebSocket](#18-api-and-websocket)
+19. [Frontend: the four pages](#19-frontend-the-four-pages)
+20. [Failures and performance](#20-failures-and-performance)
+21. [Testing](#21-testing)
+22. [Build plan](#22-build-plan)
+23. [Working rules for Claude Code](#23-working-rules-for-claude-code)
+24. [Progress log](#24-progress-log)
+25. [Open decisions](#25-open-decisions)
+26. [Glossary](#26-glossary)
+27. [Appendix: tested Flight Controller prototype](#27-appendix-tested-flight-controller-prototype)
+
+---
+
+## 1. What we are building
+
+A full-stack 3D aircraft simulation platform. It looks like a flight game and works as an engineering tool.
+
+- **JSBSim** calculates every aircraft movement with real flight physics.
+- **Python** runs the simulation, scenarios, radar, AI pilots and training.
+- **React and Three.js** show the result and take user input.
+
+Two F-16s share one airspace over the Bay of Bengal. Each has its own pilot: a trained AI model, a rule-based pilot or a human. They compete at flying tasks, starting with a waypoint race. The platform studies how flying skill, fuel use and sensor information affect the result.
+
+**Main uses**
+
+1. Set up a scenario, watch it live in 2D and 3D, and replay it.
+2. Fly a jet yourself against a trained model.
+3. Train new models, compare them and prove which one is better.
+4. Discover efficient manoeuvres, such as the turn that uses the least fuel.
+
+---
+
+## 2. Scope
+
+**In scope:** flight physics, flight control, sensing with uncertainty, scenario editing, reinforcement learning for flying tasks, evaluation, visualization and replay.
+
+**Out of scope (MUST):** weapons, targeting, combat tactics, combat manoeuvres, and rewards for defeating, tracking or pursuing another aircraft. Radar contacts are used for awareness and safe separation only.
+
+**Allowed tasks**
+
+| Task | Winner |
+|---|---|
+| Hold height, heading and speed | Smallest error |
+| Waypoint race (first match type) | First to finish its course |
+| Fuel-efficiency flight | Most fuel left after finishing |
+| Search and rescue (later) | Most lost boats found |
+
+---
+
+## 3. Golden rules
+
+All of these are **MUST**.
+
+1. **JSBSim is the only source of aircraft motion.** Nothing else may set position, attitude, speed or fuel after a run starts.
+2. **The backend owns the state.** The frontend only draws it and sends input. It calculates no physics, radar, reward or AI decisions.
+3. **The backend works with no frontend.** Every feature runs from the command line first.
+4. **Scenarios are data.** The six presets are JSON files that share one engine.
+5. **Each pilot sees only its own observation.** No pilot may read the true world state.
+6. **Hidden data never leaves the server.** Filter in the backend, never in the browser.
+7. **Same inputs, same result.** A run with the same scenario, pilots, seed and code version must repeat exactly on the same machine.
+8. **One place for units.** Only the JSBSim engine module knows about feet and pounds.
+9. **Training, validation and test scenarios stay separate.**
+10. **High reward is not proof.** A model is accepted only by the evaluation in section 16.
+11. **The LLM is optional** and never flies, controls or sits inside the simulation loop.
+12. **No feature is "done" without a passing test.**
+
+---
+
+## 4. Architecture
+
+```mermaid
+flowchart TB
+  subgraph FE["Browser: shows state, sends input"]
+    P1["Page 1: Landing"]
+    P2["Page 2: Simulate and replay"]
+    P3["Page 3: Play"]
+    P4["Page 4: Models and training"]
+  end
+  subgraph API["API server process: never runs physics"]
+    REST["REST routes and input checks"]
+    WS["WebSocket and view filter"]
+    MGR["Run manager and job manager"]
+  end
+  subgraph SIM["Simulation process: one per run"]
+    OA["Observation A"] --> PA["Pilot A"] --> CA["Controller A"] --> JA["JSBSim F-16 A"]
+    OB["Observation B"] --> PB["Pilot B"] --> CB["Controller B"] --> JB["JSBSim F-16 B"]
+    JA --> W["True world state"]
+    JB --> W
+    W --> R["Jet radars"]
+    W --> C["Carrier radar: god mode"]
+    R --> N["Sensor errors and jamming"]
+    C --> N
+    N --> OA
+    N --> OB
+    W --> E["Events and fuel totals"]
+    E --> REC["Recorder"]
+  end
+  subgraph TRN["Training process: own copy of the same loop"]
+    ENV["Training environment"] --> RW["Reward"] --> PPO["PPO"] --> CK["Checkpoints"] --> EV["Evaluation"]
+  end
+  subgraph ST["Storage"]
+    F[("Scenarios, recordings, models")]
+  end
+  FE <--> REST
+  FE <--> WS
+  REST --> MGR
+  MGR --> SIM
+  MGR --> TRN
+  E --> WS
+  REC --> F
+  EV --> F
+```
+
+### Three kinds of process
+
+| Process | Job | Why separate |
+|---|---|---|
+| API server | Requests, WebSocket, starting and stopping work | Physics would block every connection |
+| Simulation | Runs one scenario from start to end | A crash affects only that run |
+| Training | Runs many simulation copies at full speed | Must not disturb a live run |
+
+All three import the same `simulation` package. There is one implementation of the physics loop.
+
+### One simulation step (120 per second)
+
+1. Read the latest checked command.
+2. If a pilot decision is due (every 12th step), build its observation and ask for a new target.
+3. The Flight Controller turns the target and current state into stick, rudder and throttle.
+4. JSBSim advances each aircraft by 1/120 s.
+5. Update radar, events and fuel totals.
+6. If a snapshot is due, record it and send it.
+
+---
+
+## 5. Technology
+
+| Area | Choice |
+|---|---|
+| Language (backend) | Python 3.12 |
+| Physics | `jsbsim` 1.3.3 (pin this exact version) |
+| API | FastAPI, Uvicorn, Pydantic v2 |
+| RL | Gymnasium, Stable-Baselines3 (PPO), PyTorch CPU build |
+| Tests and quality | pytest, ruff, mypy |
+| Frontend | React 19, TypeScript, Vite |
+| 3D | Three.js, React Three Fiber 9, drei |
+| 2D map | MapLibre GL JS, Terra Draw |
+| Shared state | Zustand |
+| Storage | Files first; PostgreSQL + PostGIS later, only if needed |
+| Local LLM (optional, last) | Ollama + Qwen3:4B |
+
+**Rules**
+
+- Pin exact versions in `backend/requirements.txt` and `frontend/package-lock.json`. Check compatibility when pinning; do not guess version numbers.
+- React Three Fiber limits which React versions it accepts. Check its peer dependencies before upgrading React.
+- The code **MUST** run on Windows (the owner's laptop) and Linux (Claude Code's cloud machine and CI). Use `pathlib`, never hard-coded slashes.
+- Python on Windows starts each new process with a fresh interpreter. Keep process start code under `if __name__ == "__main__":` and pass only plain data, such as dictionaries, to new processes.
+
+**Owner's laptop:** AMD Ryzen 5 5600H, 16 GB RAM, NVIDIA RTX 2050 with 4 GB VRAM. Run one heavy job at a time: training or 3D play.
+
+---
+
+## 6. Repository layout
+
+Create folders only when a milestone needs them.
+
+```
+air-craft/
+├── PROJECT.md                  this file
+├── CLAUDE.md                   short working rules, points here
+├── README.md                   how to install and run
+├── backend/
+│   ├── requirements.txt
+│   ├── pyproject.toml          ruff, mypy, pytest settings
+│   ├── aircraft/               the Python package
+│   │   ├── contracts/          Pydantic models for every JSON message
+│   │   ├── simulation/
+│   │   │   ├── jsbsim_engine.py    only file that touches JSBSim names
+│   │   │   ├── geo.py              distance, bearing, local metres
+│   │   │   ├── world.py            both aircraft, carriers, clock
+│   │   │   ├── runner.py           the loop
+│   │   │   └── events.py           waypoints, limits, fuel totals
+│   │   ├── control/flight_controller.py
+│   │   ├── sensors/            radar.py, carrier.py, errors.py
+│   │   ├── scenarios/          loader.py, validator.py, generator.py
+│   │   ├── pilots/             base.py, rules.py, model.py, human.py
+│   │   ├── rl/                 observation.py, action.py, reward.py, env.py, train.py
+│   │   ├── evaluation/         evaluate.py, compare.py, registry.py
+│   │   ├── recording/          recorder.py, reader.py
+│   │   ├── api/                main.py, routes/, live.py, view_filter.py, managers.py
+│   │   ├── storage/            the only module that reads or writes data files
+│   │   ├── llm_assistant/      optional, last milestone
+│   │   └── cli.py              run, replay, train, evaluate
+│   └── tests/
+├── frontend/
+│   └── src/
+│       ├── pages/              Landing, Simulate, Play, Train
+│       ├── map2d/              MapLibre map, radar shapes, editor
+│       ├── view3d/             scene, aircraft, cameras, interpolation
+│       ├── panels/             fuel, speed, radar scope, charts
+│       ├── services/           api.ts, live.ts
+│       ├── store/              live state
+│       └── types/              generated from the backend contracts
+├── config/
+│   ├── controller.f16.json     gains and limits
+│   ├── reward.waypoint.v1.json
+│   ├── reward.hold.v1.json
+│   └── training.default.json
+├── scenarios/presets/          the six JSON files
+├── data/                       git-ignored: recordings, models, training logs
+└── docs/                       one short page per finished module
+```
+
+---
+
+## 7. Units, coordinates and signs
+
+**Units everywhere outside `jsbsim_engine.py` (MUST):** metres, m/s, kg, seconds, degrees. Angular rates are rad/s. Name fields with their unit: `alt_m`, `fuel_kg`.
+
+| Item | Convention |
+|---|---|
+| Position | WGS84 latitude and longitude in degrees, altitude above sea level in metres |
+| Heading | 0 to 360, 0 = north, 90 = east |
+| Roll | Positive = right wing down |
+| Pitch | Positive = nose up |
+| Local frame | Metres east and north of a chosen origin, altitude as height |
+
+**JSBSim signs (VERIFIED).** These are easy to get wrong.
+
+| Property | Meaning |
+|---|---|
+| `fcs/elevator-cmd-norm` | **Negative = nose up.** The model limits it to -1 to +0.44 |
+| `fcs/aileron-cmd-norm` | Positive = roll right |
+| `fcs/rudder-cmd-norm` | A command of the opposite sign to `aero/beta-deg` reduces sideslip |
+| `accelerations/Nz` | About **-1** in level flight. Report `g = -Nz` |
+| `fcs/throttle-cmd-norm` | 0 to 0.5 = normal power. **Above 0.5 = afterburner** |
+
+---
+
+## 8. JSON contracts
+
+Pydantic models in `contracts/` are the source of truth. Generate the TypeScript types from the FastAPI OpenAPI schema; never write them by hand. Every stored file and every snapshot carries `version`. Reject unknown fields.
+
+### 8.1 Scenario
+
+```json
+{
+  "version": 1,
+  "name": "Scenario 4: carrier support with limited coverage (A)",
+  "map": { "center": { "lat": 15.0, "lon": 88.0 }, "width_km": 400, "height_km": 300 },
+  "environment": { "wind_mps": 0, "wind_from_deg": 0 },
+  "time_limit_s": 1200,
+  "aircraft": [
+    {
+      "id": "A", "label": "Indian aircraft", "model": "f16",
+      "start": { "lat": 14.6, "lon": 87.2, "alt_m": 7000, "heading_deg": 90, "speed_mps": 250 },
+      "fuel_kg": 3000,
+      "radar": { "range_km": 80, "fov_deg": 120, "jammed": false }
+    },
+    {
+      "id": "B", "label": "Pakistani aircraft", "model": "f16",
+      "start": { "lat": 15.4, "lon": 88.8, "alt_m": 7000, "heading_deg": 270, "speed_mps": 250 },
+      "fuel_kg": 3000,
+      "radar": { "range_km": 80, "fov_deg": 120, "jammed": false }
+    }
+  ],
+  "carriers": [
+    { "id": "C1", "label": "Radar support ship", "supports": "A",
+      "lat": 14.2, "lon": 86.8, "radar_km": 150, "datalink_km": 200 }
+  ],
+  "task": {
+    "type": "waypoint_race",
+    "capture_radius_m": 1000,
+    "courses": {
+      "A": [
+        { "lat": 14.6, "lon": 87.6, "alt_m": 7000 },
+        { "lat": 14.8, "lon": 88.0, "alt_m": 7500 },
+        { "lat": 14.6, "lon": 88.4, "alt_m": 7000 },
+        { "lat": 14.9, "lon": 88.8, "alt_m": 7500 },
+        { "lat": 14.7, "lon": 89.2, "alt_m": 7000 }
+      ],
+      "B": [
+        { "lat": 15.4, "lon": 88.4, "alt_m": 7000 },
+        { "lat": 15.2, "lon": 88.0, "alt_m": 7500 },
+        { "lat": 15.4, "lon": 87.6, "alt_m": 7000 },
+        { "lat": 15.1, "lon": 87.2, "alt_m": 7500 },
+        { "lat": 15.3, "lon": 86.8, "alt_m": 7000 }
+      ]
+    }
+  }
+}
+```
+
+Jet B's course is jet A's course rotated half a turn about the map centre, so both have nearly the same distance to fly. `radar_km: null` means no coverage limit.
+
+**Validation**
+
+| Check | Failure |
+|---|---|
+| Every aircraft, carrier and waypoint is inside the map | Reject |
+| `0 < fuel_kg <= 3162` (the model's two main tanks, VERIFIED) | Reject |
+| `range_km > 0`, `1 <= fov_deg <= 360` | Reject |
+| `supports` names an existing aircraft; each aircraft has at most one carrier | Reject |
+| Each aircraft has a course with at least one waypoint | Reject |
+| Start altitude 1,000 to 12,000 m; start speed 150 to 350 m/s | Reject |
+| Aircraft start at least 5 km apart | Reject |
+| Carrier coverage reaches past the whole map | Warn: the limit has no effect |
+| Waypoint closer than 8 km to the one before it | Warn: tighter than the jet can turn comfortably |
+
+At 250 m/s and 60 degrees of bank, the turning radius is about 3.7 km. That is why waypoints need space.
+
+### 8.2 Run request
+
+```json
+{
+  "scenario_id": "preset_4",
+  "seed": 42,
+  "speed": 1.0,
+  "pilots": {
+    "A": { "type": "model", "model_id": "waypoint-0007" },
+    "B": { "type": "rules" }
+  }
+}
+```
+
+`type` is `model`, `rules` or `human`. A run with a human is fixed at speed 1.
+
+### 8.3 Snapshot (spectator view)
+
+```json
+{
+  "type": "state", "version": 1, "seq": 375, "sim_time_s": 12.5,
+  "aircraft": [
+    {
+      "id": "A",
+      "lat": 14.6, "lon": 87.229, "alt_m": 7000.0,
+      "heading_deg": 90.0, "pitch_deg": 1.7, "roll_deg": 0.0,
+      "speed_mps": 250.0, "climb_mps": 0.0,
+      "g": 1.0, "aoa_deg": 1.7, "sideslip_deg": 0.0,
+      "throttle": 0.33, "afterburner": false,
+      "fuel_kg": 2996.2, "fuel_flow_kgps": 0.31, "mass_kg": 10993,
+      "target": { "alt_m": 7000, "heading_deg": 90, "speed_mps": 250 },
+      "waypoint": 0,
+      "contacts": []
+    }
+  ]
+}
+```
+
+A contact:
+
+```json
+{ "id": "T1", "source": "carrier", "lat": 14.802, "lon": 87.975, "alt_m": 7050,
+  "age_s": 0.5, "error_m": 400 }
+```
+
+### 8.4 Commands (browser to server)
+
+```json
+{ "type": "control", "aircraft": "B", "input_seq": 812,
+  "pitch": 0.2, "roll": -0.5, "yaw": 0.0, "throttle": 0.8 }
+```
+
+```json
+{ "type": "assist", "aircraft": "B", "input_seq": 813,
+  "bank_deg": 45, "climb_mps": 10, "speed_mps": 260 }
+```
+
+```json
+{ "type": "pause" }
+```
+
+Also `resume`, `stop` and `set_speed` (0.5 to 8, for runs without a human). In `control`, `pitch` is positive for nose up; the server flips the sign for JSBSim. There is no message that sets a position.
+
+### 8.5 Events and errors
+
+```json
+{ "type": "event", "sim_time_s": 95.2, "name": "waypoint_reached", "aircraft": "A", "waypoint": 1 }
+```
+
+Names: `waypoint_reached`, `course_finished`, `contact_found`, `contact_lost`, `carrier_link_lost`, `carrier_link_restored`, `too_close`, `fuel_low`, `fuel_empty`, `limit_exceeded`, `left_map`, `crashed`, `run_ended`.
+
+```json
+{ "error": "invalid_scenario", "field": "aircraft[1].fuel_kg",
+  "message": "Fuel must be more than 0 and at most 3162 kg" }
+```
+
+---
+
+## 9. JSBSim engine
+
+**File:** `simulation/jsbsim_engine.py`. **Purpose:** hide JSBSim behind a small metric interface.
+
+```python
+class AircraftEngine:
+    def __init__(self, model: str, start: StartState, fuel_kg: float, dt: float = 1 / 120): ...
+    def step(self, controls: Controls) -> AircraftState: ...
+    @property
+    def state(self) -> AircraftState: ...
+```
+
+`AircraftState` and `Controls` are frozen dataclasses in metric units. One `AircraftEngine` owns one `FGFDMExec`. Two aircraft are two engines stepped in the same loop.
+
+### Start-up order (VERIFIED)
+
+1. `FGFDMExec(None)` (uses the aircraft data installed with the package), then `set_debug_level(0)`
+2. `load_model('f16')`, then `set_dt(1/120)`
+3. Set `ic/h-sl-ft`, `ic/vt-fps`, `ic/lat-geod-deg`, `ic/long-gc-deg`, `ic/psi-true-deg`
+4. Raise the gear: `gear/gear-cmd-norm = 0` and `gear/gear-pos-norm = 0`
+5. Set fuel: half in `propulsion/tank[0]/contents-lbs`, half in `propulsion/tank[1]/contents-lbs`
+6. `run_ic()`
+7. `propulsion/set-running = -1` (all engines)
+8. `simulation/do_simple_trim = 0`, then store the trimmed throttle as the controller's starting throttle
+
+If trim fails, raise a clear error that includes the start conditions.
+
+### Properties to read
+
+| State field | JSBSim property |
+|---|---|
+| Latitude, longitude | `position/lat-geod-deg`, `position/long-gc-deg` |
+| Altitude | `position/h-sl-ft` |
+| Speed, climb | `velocities/vt-fps`, `velocities/h-dot-fps` |
+| Heading, pitch, roll | `attitude/psi-deg`, `attitude/theta-deg`, `attitude/phi-deg` |
+| Body rates | `velocities/p-rad_sec`, `velocities/q-rad_sec`, `velocities/r-rad_sec` |
+| Angle of attack, sideslip | `aero/alpha-deg`, `aero/beta-deg` |
+| G | minus `accelerations/Nz` |
+| Fuel, fuel flow | `propulsion/total-fuel-lbs`, `propulsion/engine/fuel-flow-rate-pps` |
+| Mass, thrust | `inertia/weight-lbs`, `propulsion/engine/thrust-lbs` |
+
+### Facts about the bundled F-16 (VERIFIED)
+
+| Fact | Consequence |
+|---|---|
+| Default fuel is only 1,361 kg | Always set fuel from the scenario |
+| Two main tanks hold 3,162 kg together | Upper limit for validation |
+| It has fly-by-wire for roll, pitch and yaw, but no altitude, heading or speed autopilot | We build the autopilot (section 10) on top |
+| Its yaw damper resists steady turns | About 1 to 2 degrees of sideslip remains in turns even with rudder |
+| Level flight at 7,000 m and 250 m/s burns about 0.31 kg/s | Good sanity check for tests |
+| Repeating a run gives identical results | Tests can compare exact values |
+| Two jets with state reads take about 23 microseconds per step on a cloud machine | Physics is not the bottleneck |
+
+**Realism.** The model was built from public reports and is an approximation. Compare climb, turn and fuel results with published data before making claims about the real aircraft.
+
+**Licence.** JSBSim is LGPL 2.1. The bundled `f16.xml` is marked GPL. Load it from the installed package and do not copy it into this repository. Check the licence terms before distributing a packaged app.
+
+---
+
+## 10. Flight Controller
+
+**File:** `control/flight_controller.py`. **Purpose:** turn a target into stick, rudder and throttle, 120 times a second.
+
+| | |
+|---|---|
+| **Input** | `Target(alt_m, heading_deg, speed_mps)` or, for assisted human flying, `Target(bank_deg, climb_mps, speed_mps)`; and the current `AircraftState` |
+| **Output** | `Controls(aileron, elevator, rudder, throttle)` and a list of limits applied |
+| **Never** | Reads radar, waypoints or the other aircraft |
+
+### How it works
+
+1. **Check and limit** the target to the envelope below.
+2. **Heading to bank:** `bank = khdg * shortest heading error`, limited, then changed at no more than 30 deg/s.
+3. **Altitude to climb rate:** `climb = kalt * altitude error`, limited, then changed at no more than 8 m/s per second.
+4. **Bank to aileron:** PI on bank error, damped by roll rate.
+5. **Climb rate to elevator:** PI on climb error, plus extra pull in turns (`1/cos(bank) - 1`), damped by pitch rate.
+6. **Speed to throttle:** trimmed throttle plus PI on speed error.
+7. **Sideslip to rudder:** proportional.
+8. **Clamp** every output. Integrators have limits and stop growing when the output is saturated.
+
+### Tested starting gains (VERIFIED)
+
+`config/controller.f16.json`
+
+```json
+{
+  "khdg": 3.0, "bank_max_deg": 60, "bank_rate_dps": 30,
+  "kr": 0.02, "kir": 0.003, "kp": 0.1, "roll_i_limit": 0.2,
+  "kalt": 0.15, "climb_max_mps": 50, "climb_accel_mps2": 8,
+  "kvs": 0.03, "kivs": 0.02, "kq": 0.3, "turn_pull": 0.12, "pitch_i_limit": 0.4,
+  "kv": 0.05, "kiv": 0.01, "throttle_max": 1.0,
+  "kbeta": 0.5
+}
+```
+
+These were tested from 5,000 to 9,000 m and 220 to 280 m/s with 3,000 kg of fuel. Outside that range, test before trusting them.
+
+### Measured results (VERIFIED)
+
+Start: 7,000 m, 250 m/s, heading 90.
+
+| Change | Time to settle | Notes |
+|---|---|---|
+| Hold level for 150 s | 0 s | No visible drift |
+| +1,000 m | 35 s to within 20 m | About 1 m overshoot; uses afterburner briefly |
+| -1,000 m | 35 s to within 20 m | Speed varied by 3 m/s |
+| 90 degree turn | 49 s to within 1 degree | Height stayed within 8 m |
+| +30 m/s | 10 s to within 2 m/s | Uses afterburner |
+| All three together | 53 s | Up to 4 g and 3.3 degrees of sideslip for a moment |
+
+### Envelope
+
+| Quantity | Limit |
+|---|---|
+| Target altitude | 1,000 to 12,000 m |
+| Target speed | 150 to 350 m/s |
+| Bank | 60 degrees |
+| Climb rate | 50 m/s |
+
+Raise `limit_exceeded` above 9 g or 25 degrees angle of attack.
+
+**Improvement to make in milestone 2:** add an afterburner setting. With afterburner off, cap throttle at 0.5 and reduce the climb-rate target if speed falls. Test races showed fuel use of 140 to 370 kg over the same distance, mostly because of afterburner, so this setting matters.
+
+A working prototype is in [section 27](#27-appendix-tested-flight-controller-prototype). Rewrite it cleanly; keep its behaviour.
+
+---
+
+## 11. Scenarios
+
+**Files:** `scenarios/loader.py`, `validator.py`, `generator.py`. The loader reads JSON, the validator applies section 8.1, and the runner builds the world from the result.
+
+### The six presets
+
+All use the geometry in section 8.1. "God mode" means extra radar information sent by a carrier.
+
+| # | God mode for | Carrier coverage | Jamming |
+|---|---|---|---|
+| 1 | Nobody | - | Off |
+| 2 | Aircraft A | No limit | Off |
+| 3 | Aircraft B | No limit | Off |
+| 4 | Aircraft A | 150 km, data link 200 km | Off |
+| 5 | Aircraft B | 150 km, data link 200 km | Off |
+| 6 | Nobody | - | Both aircraft |
+
+- A is labelled "Indian aircraft" and B "Pakistani aircraft". Labels are display text only and never affect the simulation.
+- In presets 2 and 3, `radar_km` and `datalink_km` are both `null`.
+- Carrier for A: 14.2 N, 86.8 E. Carrier for B: 15.8 N, 89.2 E. Label both "Radar support ship".
+- In preset 4, jet A flies out of data-link range and jet B flies into carrier coverage, so both limits really occur.
+- Every value can be edited and saved as a new scenario. Presets are read-only.
+
+### Scenario generator (for training)
+
+Given a seed, it creates a valid scenario with random start height, heading, speed, fuel, wind and course. **START VALUE** ranges: altitude 5,000 to 9,000 m, speed 220 to 280 m/s, fuel 1,500 to 3,000 kg, wind 0 to 20 m/s, legs of 15 to 25 km, turns up to 60 degrees. The same seed always gives the same scenario.
+
+---
+
+## 12. Radar, god mode and jamming
+
+**Folder:** `sensors/`. JSBSim knows nothing about radar, so this is our own model. It reads the true world state and produces contacts for each aircraft.
+
+### Detection
+
+| Source | All conditions required |
+|---|---|
+| Own radar | Distance within `range_km`, **and** the target is inside the forward cone of `fov_deg` around the nose |
+| Carrier radar | Target within the carrier's `radar_km`, **and** the supported aircraft within `datalink_km` of the carrier |
+
+The carrier has two limits because support can fail in two ways: the target leaves the carrier's view, or the supported aircraft flies too far away to receive the data.
+
+### Sensor quality (START VALUES)
+
+| | Own radar | Carrier radar |
+|---|---|---|
+| Update every | 1 s | 2 s |
+| Delay | 0 s | 0.5 s |
+| Position error (1 standard deviation) | 100 m | 400 m |
+| Contact dropped when not updated for | 10 s | 10 s |
+
+God mode is **not** perfect knowledge. It has error and delay like any sensor.
+
+### Jamming (START VALUES)
+
+This is a simple reliability model: range x 0.5, position error x 5, and a 30% chance that an update is missed.
+
+### Rules
+
+- Use one seeded random generator per run, passed in explicitly. Never use the global random state.
+- Keep own-radar and carrier contacts in separate slots.
+- Contacts carry `source`, `age_s` and `error_m`, so pilots can judge how far to trust them.
+
+---
+
+## 13. Observation, action and pilots
+
+### 13.1 Pilot interface
+
+```python
+class Pilot(Protocol):
+    def reset(self, seed: int) -> None: ...
+    def decide(self, observation: Observation) -> Target: ...
+```
+
+Every pilot decides 10 times a second (every 12 physics steps) and receives the same `Observation`.
+
+| Pilot | How it decides |
+|---|---|
+| `RulesPilot` | If/else: fly towards the next waypoint at its height and at the target speed; if a contact is close, change height by 500 m to keep clear |
+| `ModelPilot` | A trained network, weights frozen, deterministic output |
+| `HumanPilot` | Latest browser command. If nothing arrives for 0.5 s, level the wings |
+
+### 13.2 Observation vector, version 1
+
+42 numbers, each clipped to -1 to 1. The size **MUST** be the same in every scenario. Directions are relative to the aircraft's nose, so the skill learned works in any part of the map.
+
+| Index | Value | Scale |
+|---|---|---|
+| 0 | Altitude | / 10,000 m |
+| 1 | Speed | / 300 m/s |
+| 2 | Climb rate | / 100 m/s |
+| 3 | sin(pitch) | |
+| 4, 5 | sin(roll), cos(roll) | |
+| 6, 7, 8 | Roll, pitch and yaw rate | / 2, / 1, / 1 rad/s |
+| 9 | Angle of attack | / 25 degrees |
+| 10 | Sideslip | / 10 degrees |
+| 11 | g - 1 | / 8 |
+| 12 | Fuel | / 3,162 kg |
+| 13 | Throttle | 0 to 1 |
+| 14, 15 | sin, cos of the direction to the goal | |
+| 16 | Distance to the goal | / 50 km |
+| 17 | Height difference to the goal | / 1,000 m |
+| 18 | Target speed minus speed | / 50 m/s |
+| 19 | Share of waypoints left | 0 to 1 |
+| 20, 21 | sin, cos of the turn needed at the next waypoint | |
+| 22, 23, 24 | Previous action | |
+| 25 | Distance to the nearest map edge | / 50 km |
+| 26 to 33 | Own-radar contact | see below |
+| 34 to 41 | Carrier contact (god mode) | see below |
+
+**Each contact uses 8 numbers:** available (1 or 0), sin and cos of its direction, distance / 200 km, height difference / 5,000 m, closing speed / 600 m/s, age / 10 s, error / 2,000 m. When it is not available, all 8 are 0.
+
+- For the hold task, index 14 and 15 use the heading error and index 16 is 1.
+- The observation has a version number. A model stores the version it was trained with and can only be used with that version.
+- Changing the inputs means training a new model.
+
+### 13.3 Action, version 1: continuous
+
+Three numbers from -1 to 1, applied to the current state:
+
+| Output | Meaning |
+|---|---|
+| 0 | Target altitude = current altitude + 1,000 m x value |
+| 1 | Target heading = current heading + 30 degrees x value |
+| 2 | Target speed = current speed + 50 m/s x value |
+
+The target is limited to the envelope and held until the next decision.
+
+**Later, version 2:** bank, climb rate and speed. It gives the AI more freedom to find new manoeuvres.
+
+---
+
+## 14. Reward
+
+**File:** `rl/reward.py`. It returns the total **and** every part, and all parts are logged. Values live in `config/`, never in code.
+
+### 14.1 Waypoint task, version 1
+
+Added at every decision (0.1 s):
+
+| Part | Points |
+|---|---|
+| Progress | +1 per km closer to the waypoint in 3D; minus if farther |
+| Fuel | -0.1 per kg burned |
+| Time | -0.005 |
+| Smoothness | -0.005 x the sum of squared changes in the 3 actions |
+| Limits | -0.05 while above 9 g or 25 degrees angle of attack |
+| Separation (two aircraft only) | -0.05 while closer than 1 km to the other aircraft |
+
+Added once:
+
+| Event | Points | Episode |
+|---|---|---|
+| Waypoint reached (within 1,000 m in 3D) | +10 | Continues |
+| Course finished | 0 extra | Ends (terminated) |
+| Crash, collision (within 50 m), left the map, or no fuel | -100 | Ends (terminated) |
+| Time limit | 0 | Ends (**truncated**, not terminated) |
+
+After a waypoint is reached, reset the progress distance to the next waypoint. Otherwise the jump in distance creates a false penalty.
+
+God mode and radar give no points. They help only if the pilot uses the information well.
+
+### 14.2 What a good score looks like (VERIFIED)
+
+The rule-based prototype flew 10 random courses of 5 waypoints, 20 km apart, at 250 m/s with no wind:
+
+| | Result |
+|---|---|
+| Waypoints reached | 5 of 5 in all 10 flights |
+| Time | 398 to 403 s |
+| Fuel | 140 to 372 kg |
+| **Total reward** | **91 to 115** |
+
+A trained model must beat this **on the same courses**. The wide fuel range shows where an AI can win: planning climbs and turns so that afterburner is rarely needed.
+
+### 14.3 Hold task, version 1
+
+Per decision, up to +1:
+
+```
+0.4 * exp(-(altitude_error_m / 100)^2)
++ 0.4 * exp(-(heading_error_deg / 5)^2)
++ 0.2 * exp(-(speed_error_mps / 10)^2)
+```
+
+Use the same smoothness, limit and crash penalties.
+
+### 14.4 Watch for reward tricks
+
+The AI chases points, not intentions. Look at replays, not only charts. Examples to check for: flying slowly to save fuel, circling near a waypoint, or ending an episode early to avoid penalties. When a trick appears, change **one** reward value, save it as a new version and retrain.
+
+---
+
+## 15. Training
+
+### 15.1 Environment
+
+`rl/env.py` is a standard Gymnasium environment built from the same world, sensors and controller as live runs. One `env.step()` is one decision, which is 12 physics steps. It must pass Gymnasium's `check_env`.
+
+The learning pilot flies aircraft A. In two-aircraft stages, B is flown by a frozen pilot: the rules pilot or a saved model.
+
+### 15.2 Stages
+
+| Stage | Task | Move on when, on validation scenarios |
+|---|---|---|
+| 1 | Hold height, heading and speed | At least 95% of the final 30 s within 50 m, 3 degrees and 5 m/s; no crashes |
+| 2 | Waypoints, calm air | At least 95% of waypoints reached; no crashes |
+| 3 | Waypoints with wind and varied fuel | As stage 2, and average fuel no worse than the rules pilot |
+| 4 | Race with a second aircraft and all six presets | Accepted by section 16 |
+
+Start each stage from the best model of the stage before. The observation size never changes, so weights carry over.
+
+### 15.3 PPO start values
+
+`config/training.default.json`
+
+```json
+{
+  "algorithm": "ppo", "device": "cpu",
+  "n_envs": 6, "n_steps": 2048, "batch_size": 512, "n_epochs": 10,
+  "learning_rate": 0.0003, "gamma": 0.995, "gae_lambda": 0.95,
+  "clip_range": 0.2, "ent_coef": 0.0, "vf_coef": 0.5, "max_grad_norm": 0.5,
+  "policy_layers": [128, 128], "value_layers": [128, 128],
+  "normalize_reward": true, "normalize_observation": false,
+  "total_steps": 3000000, "checkpoint_every_steps": 100000, "validate_every_steps": 100000
+}
+```
+
+- **These settings have not been trained yet.** Measure speed and learning before trusting them.
+- Use Stable-Baselines3 first. If learning fails, the environment is then the main suspect, not the PPO code. A hand-written PPO may come later as a learning exercise.
+- Small networks usually train well on the CPU. Benchmark before using the GPU.
+- Reward normalisation has its own statistics. Save and load them with the checkpoint.
+
+### 15.4 Job control
+
+Start, pause, resume and stop. Pausing saves a checkpoint and ends the process; resuming loads it. Write progress as one JSON line per update to `data/training/<job_id>/progress.jsonl`. The API reads that file, so training also works with no server running.
+
+**Log at least:** steps, steps per second, mean reward, every reward part, episode length, crash rate, policy loss, value loss, entropy, approximate KL, clip fraction and explained variance.
+
+---
+
+## 16. Evaluation and model registry
+
+### 16.1 Separate seeds (MUST)
+
+| Set | Seeds | Used for |
+|---|---|---|
+| Training | 0 to 999,999 | Learning |
+| Validation | 1,000,000 to 1,000,099 | Choosing checkpoints and tuning |
+| Final test | 2,000,000 to 2,000,099 | Once per finished model, for the report |
+
+Never tune anything using final-test results.
+
+### 16.2 Metrics
+
+Waypoints reached, course completion rate, time, fuel, crash rate, limit violations, control smoothness, closest distance to the other aircraft, and total reward. Report the mean, the spread and the worst case.
+
+### 16.3 Accepting a model
+
+Fly the candidate and the baseline on the **same** 100 scenarios. Accept it only if:
+
+1. Its crash rate is not higher than the baseline's.
+2. Its completion rate is not lower.
+3. Its average score is higher, and the 95% bootstrap interval of the per-scenario difference is above zero.
+
+The first baseline is the rules pilot. Later, the best accepted model must also be beaten.
+
+### 16.4 Model registry
+
+Each model is a folder, `data/models/<model_id>/`:
+
+- `policy.zip` and `normalization.pkl`
+- `model.json`: name, task, stage, parent model, observation, action and reward versions, training config, seeds, git commit, library versions, training steps, evaluation results and status (`candidate`, `accepted` or `rejected`)
+
+Model files can run code when loaded. Load only files created by this project, and never add an upload feature for them.
+
+---
+
+## 17. Simulation loop, recorder and storage
+
+### 17.1 Real time
+
+Do not rely on sleeping exactly 8.33 ms. On each pass, work out how many steps are due from the clock, run them, then sleep briefly. If the loop falls more than 0.25 s behind, drop the backlog and report that the run is slower than real time. Training and command-line runs skip all waiting.
+
+Simulated time comes from the step count, never from the wall clock.
+
+### 17.2 Recorder
+
+- Format: gzip-compressed JSON Lines, `data/recordings/<run_id>.jsonl.gz`
+- First line: header with the full scenario, pilots, seed, versions and git commit
+- Then: snapshots (30 per second) and events in time order
+- Last line: result and totals, including fuel per waypoint leg
+
+Fuel totals are added at every physics step, not from snapshots. A two-aircraft snapshot is about 0.8 kB, so 10 minutes is about 14 MB before compression.
+
+A partly written recording from a crash must still open up to the last complete line.
+
+### 17.3 Storage module
+
+Only `storage/` touches data files. Check every ID against `^[A-Za-z0-9_-]{1,64}$` before building a path. This keeps a later move to PostgreSQL small and blocks path tricks.
+
+---
+
+## 18. API and WebSocket
+
+### 18.1 REST
+
+| Request | Purpose |
+|---|---|
+| `GET /api/health` | Status and versions |
+| `GET /api/scenarios`, `GET /api/scenarios/{id}` | List, read |
+| `POST /api/scenarios` | Validate and save |
+| `POST /api/scenarios/validate` | Validate only; returns errors and warnings |
+| `DELETE /api/scenarios/{id}` | Delete a saved scenario, never a preset |
+| `POST /api/runs`, `GET /api/runs/{id}` | Start, read status |
+| `GET /api/recordings`, `GET /api/recordings/{id}` | List, load |
+| `GET /api/models`, `GET /api/models/{id}` | List, read |
+| `GET /api/training-options` | Allowed settings with ranges, for the page 4 form |
+| `POST /api/training-jobs`, `GET /api/training-jobs` | Start, list |
+| `POST /api/training-jobs/{id}/pause`, `/resume`, `/stop` | Control |
+| `POST /api/models/{id}/evaluate` | Start an evaluation |
+
+### 18.2 WebSocket
+
+| Address | Sends | Accepts |
+|---|---|---|
+| `/api/runs/{id}/live?view=spectator` | Everything, 30 per second | Pause, resume, stop, speed |
+| `/api/runs/{id}/live?view=player&aircraft=B` | Own jet and own contacts only, 60 per second | Controls, pause, resume, stop |
+| `/api/training-jobs/{id}/live` | Progress lines | Nothing |
+
+### 18.3 Rules
+
+- **View filter (MUST):** build the player message from an allowed list of fields. Do not delete fields from the full message, because a new field could then leak.
+- Browsers cannot slow down incoming WebSocket messages. Keep only the newest unsent snapshot per connection and drop older ones. Never drop events.
+- Use one API worker process. Several workers do not share memory, so a browser could reach one that does not know its run.
+- Listen on `127.0.0.1` only, and allow only the frontend's own address in CORS. There is no login, so do not expose the server to a network.
+- Limits: one live run and one training job at a time (**DEFAULT**). A second request gets a clear error.
+
+---
+
+## 19. Frontend: the four pages
+
+### 19.1 Shared rules
+
+- One store holds the latest state. The map, 3D view and panels all read from it, so they can never disagree.
+- **Smooth movement:** keep a few recent snapshots and draw slightly in the past, blending between two known states. Start with a 67 ms delay on page 2 and 33 ms on page 3. Use shortest-angle or quaternion blending for rotation. Do not predict the future.
+- **Fast updates:** change 3D objects inside `useFrame` through refs. Never put per-frame values in React state.
+- Refresh number panels 10 times a second.
+- **Precision:** convert latitude and longitude to metres from the map centre, and keep the followed jet near the origin. Graphics cards use 32-bit numbers, so Earth-centred coordinates make the jet shake.
+- Draw height directly from altitude above a flat sea. Do not place objects on a plane that touches the Earth, because at 200 km from the centre that would be about 3 km wrong.
+- Show clear loading, empty, error and disconnected states on every page.
+
+### 19.2 Page 1: Landing (`/`)
+
+A 3D jet over the sea, one short introduction and three buttons: Simulate, Play and Train. Recent recordings and accepted models below.
+
+### 19.3 Page 2: Simulate and replay (`/simulate`)
+
+| Area | Contents |
+|---|---|
+| Left | 2D map: jets with trails, carriers, radar cones and circles, waypoints |
+| Centre | 3D view of the chosen jet, with cockpit, chase, side, tower, fly-by and free cameras |
+| Right sidebar | Trained models: name, task, score, status. Choose a pilot for each jet |
+| Setup panel | Preset, map size, positions, heading, speed, fuel, radar range, carrier position and radius, jamming, seed |
+| Bottom | Run controls; for replays, a timeline and speed |
+
+- Users can drag jets, carriers and waypoints on the map, or type exact values. Both stay in step.
+- Show validation errors beside the field that caused them.
+- Lock the settings when a run starts, so each recording matches its scenario.
+- Draw each radar's **true** coverage, and draw contacts differently from true positions.
+- A live fuel panel shows flow, fuel left and fuel per waypoint leg.
+- Replays use the same screen as live runs.
+
+### 19.4 Page 3: Play (`/play`)
+
+| Area | Contents |
+|---|---|
+| Left | The player's 3D view, flight data, and a small round radar at the bottom right |
+| Right | Full 2D map for spectators |
+
+- The two halves use two separate connections: player and spectator.
+- Someone at the same screen can look across at the map, so add **Open map in second window** and a way to hide the right half.
+- **Assisted mode** (keyboard, default): keys set the bank and climb rate, and the Flight Controller holds them. **Direct mode** (gamepad): the stick goes straight to the aircraft's fly-by-wire.
+- The task is the waypoint race. Show both jets' progress to spectators only.
+
+### 19.5 Page 4: Models and training (`/train`)
+
+- **Models:** table with filters; detail page with inputs, settings, history and evaluation results; side-by-side comparison on the same scenarios.
+- **New training:** choose a stage or task, starting model, scenarios, reward values and PPO settings. The form is built from `GET /api/training-options`, so new settings need no frontend change.
+- **Live training:** progress, charts for every logged value, and pause, resume and stop.
+- Changing a model's inputs creates a new model. Say so in the form.
+- Show a high-reward model as `candidate` until it passes evaluation.
+
+---
+
+## 20. Failures and performance
+
+| Problem | Required behaviour |
+|---|---|
+| Browser slow | Drop old snapshots; the simulation is not affected |
+| Connection lost, page 2 | The run continues; reconnect to the latest state |
+| Connection lost, page 3 | The run pauses until the player returns |
+| Invalid command | Ignore it and send an error |
+| `run()` returns false, or any state value is not finite | End the run, keep the recording, report the last valid state |
+| Simulation process dies | The API reports it and stays up |
+| Training process dies | The job is marked failed; the last checkpoint can be resumed |
+| API server stops | Child processes stop too |
+
+**Targets to measure on the owner's laptop, not promises**
+
+| Measure | Target |
+|---|---|
+| Live run with two aircraft | Real time with less than half of one CPU core |
+| Command-line run | At least 20 times real time |
+| 3D view | 60 frames per second at 1080p |
+| Input to visible response, page 3 | Under 100 ms |
+
+---
+
+## 21. Testing
+
+| Part | Key tests |
+|---|---|
+| Engine | Unit conversions; level flight for 60 s holds height within 5 m; fuel flow near 0.31 kg/s at 7,000 m and 250 m/s; same inputs give identical states |
+| Fuel | Fuel lost equals the change in tank contents; mass falls by the same amount |
+| Controller | Step tests in section 10, with settling times no more than 20% slower; left and right turns; outputs always within limits; no NaN |
+| Geography | Distances and bearings against known values |
+| Scenarios | All six presets load; every validation rule has a passing and a failing case |
+| Radar | Contacts appear and vanish at the right range and angle; both carrier limits; jamming; same seed gives the same contacts |
+| Observation | Always 42 values, within -1 to 1, in all six presets; no true position of an undetected aircraft affects it |
+| Reward | Hand-calculated cases for every part; no false penalty when the waypoint changes |
+| Environment | Passes `check_env`; correct terminated and truncated flags |
+| Rules pilot | Finishes at least 9 of 10 generated calm-air courses |
+| Recorder | A replay equals the live snapshots; a cut-off file still opens |
+| API | Bad input names the right field; the player view never contains an undetected aircraft |
+| Processes | Start, stop and crash handling, on Windows and Linux |
+| Frontend | Interpolation across heading 359 to 1; form validation; reconnect |
+
+**The strongest leak test:** run the same scenario twice, moving an undetected aircraft in the second run. The other pilot's observation must be identical.
+
+CI runs ruff, mypy, pytest and the frontend build on Linux and Windows for every pull request. Keep the normal test run under 3 minutes; mark longer ones `slow`.
+
+---
+
+## 22. Build plan
+
+The backend comes first. Each milestone is one or more small pull requests. **Stop after each milestone and wait for the owner.**
+
+| # | Build | Done when |
+|---|---|---|
+| **0** | Repository, `CLAUDE.md`, README, Python project, CI | A clean install and an empty test run pass on Windows and Linux |
+| **1** | JSBSim engine, units, geography | `python -m aircraft.cli fly --seconds 60` prints a level flight with fuel; engine tests pass |
+| **2** | Flight Controller and afterburner setting | Step tests pass; a command plots height, heading, speed and fuel for each step test |
+| **3** | Contracts, scenarios, six presets, two aircraft in one world | All presets validate and run |
+| **4** | Radar, god mode, jamming, observation | Sensor and leak tests pass |
+| **5** | Rules pilot, events, recorder, command-line runs | `cli run preset_4 --a rules --b rules --seed 42` finishes, records and repeats exactly |
+| **6** | Reward, environment, training stages 1 and 2 | `check_env` passes; a stage 1 model passes its gate; results are reported honestly even if it fails |
+| **7** | Evaluation, model registry, stage 3 | A candidate is compared with the rules pilot, and a report is saved |
+| **8** | API, WebSocket, process management | A small test client starts a run and receives live state; view-filter tests pass |
+| **9** | Page 2: simulate and replay | The owner can set up, watch and replay a run |
+| **10** | Page 3: play | The owner can race the rules pilot and a model |
+| **11** | Page 4: models and training | A model trained from the page can fly on pages 2 and 3 |
+| **12** | Page 1, stage 4 training, polish | All pages work together on the owner's laptop |
+| **13** | Optional: LLM assistant | It explains a training report; everything still works without Ollama |
+
+Do not start a later milestone early. If a milestone shows that this design is wrong, stop, explain and propose a change to this file.
+
+---
+
+## 23. Working rules for Claude Code
+
+### Before coding
+
+1. Read this file, then `CLAUDE.md`, then the progress log.
+2. Work only on the milestone the owner asked for.
+3. State a short plan: files, main decisions, tests.
+
+### While coding
+
+- Write simple, readable code. Avoid abstractions with only one use.
+- Use type hints on every function, and short docstrings that say why.
+- Write tests with the code, not after it.
+- Never invent results. Run the code and report real output. If something was not run, say so.
+- Do not change golden rules, contracts or scope without approval.
+- If a VERIFIED value here does not match what you measure, report both numbers. Do not hide the difference by loosening a test.
+- Add a dependency only when needed, and explain why.
+- Never commit secrets, `data/`, model files or `node_modules/`.
+- Use branches named `m<number>-<topic>` and small commits with clear messages.
+
+### After a milestone
+
+1. Run all tests and checks.
+2. Update the progress log.
+3. Add one short page in `docs/` for each new module.
+4. Open a pull request.
+5. Explain it to the owner (below), then stop.
+
+### How to explain things to the owner
+
+The owner is a computer science student who wants to understand the project, not just receive code. Use simple English and short answers. For each new module, cover:
+
+1. What it is and why we need it
+2. What goes in, what happens, what comes out
+3. One practical example
+4. How to run it on Windows, and what he should see
+5. How it is tested
+
+When fixing a bug, find the cause first, explain it, then make the smallest reliable fix.
+
+---
+
+## 24. Progress log
+
+Update this table in every pull request.
+
+| Milestone | Status | Date | Notes |
+|---|---|---|---|
+| 0 | Not started | | |
+| 1 | Not started | | |
+| 2 | Not started | | |
+| 3 | Not started | | |
+| 4 | Not started | | |
+| 5 | Not started | | |
+| 6 | Not started | | |
+| 7 | Not started | | |
+| 8 | Not started | | |
+| 9 | Not started | | |
+| 10 | Not started | | |
+| 11 | Not started | | |
+| 12 | Not started | | |
+| 13 | Not started | | |
+
+---
+
+## 25. Open decisions
+
+Use the default until the owner decides.
+
+| Question | Default |
+|---|---|
+| Carrier coverage in presets 2 and 3 | No limit, otherwise they repeat 4 and 5 |
+| God mode in preset 6 | None, so jamming is tested alone |
+| What the AI controls | Height, heading and speed; bank and climb rate later |
+| Storage | Files; PostgreSQL only when files become a problem |
+| Page 3 spectator map | Beside the player, with a second-window button |
+| Real terrain | Visual only; no landing or ground contact |
+| 3D aircraft model | A simple generic jet at first; any downloaded model needs a suitable licence |
+
+---
+
+## 26. Glossary
+
+| Term | Meaning |
+|---|---|
+| **Afterburner** | Extra thrust that burns far more fuel |
+| **Angle of attack** | Angle between the nose and the direction the jet is really moving |
+| **Bank** | How far the jet is tilted to one side |
+| **Baseline** | The simple method that a new one must beat |
+| **Checkpoint** | A saved copy of a model during training |
+| **Fly-by-wire** | The jet's own computer that turns stick movement into safe surface movement |
+| **God mode** | Extra radar information sent by a carrier |
+| **Observation** | The numbers a pilot is allowed to see |
+| **PID / PI control** | Correcting an error using its size, its history and how fast it changes |
+| **PPO** | The learning algorithm that improves the AI in small, safe steps |
+| **Sideslip** | Flying slightly sideways |
+| **Snapshot** | The state of the simulation at one moment |
+| **Trim** | Settings that keep the jet flying level by itself |
+| **Truncated** | An episode stopped by the time limit, not by success or failure |
+
+---
+
+## 27. Appendix: tested Flight Controller prototype
+
+This is a prototype that was run against JSBSim 1.3.3. It proves that the signs, start-up order and gains work. Rewrite it with the interfaces above; do not copy it as final code.
+
+```python
+import math
+import jsbsim
+
+FT, LB, DT = 0.3048, 0.45359237, 1 / 120
+
+
+def clamp(v, lo, hi):
+    return max(lo, min(hi, v))
+
+
+def wrap(deg):
+    return (deg + 180) % 360 - 180
+
+
+class Prototype:
+    def __init__(self, lat=14.6, lon=87.0, alt=7000, speed=250, heading=90, fuel=3000):
+        f = self.f = jsbsim.FGFDMExec(None)
+        f.set_debug_level(0)
+        f.load_model("f16")
+        f.set_dt(DT)
+        f["ic/h-sl-ft"] = alt / FT
+        f["ic/vt-fps"] = speed / FT
+        f["ic/lat-geod-deg"] = lat
+        f["ic/long-gc-deg"] = lon
+        f["ic/psi-true-deg"] = heading
+        f["gear/gear-cmd-norm"] = 0
+        f["gear/gear-pos-norm"] = 0
+        for i in (0, 1):
+            f[f"propulsion/tank[{i}]/contents-lbs"] = fuel / LB / 2
+        f.run_ic()
+        f["propulsion/set-running"] = -1
+        f["simulation/do_simple_trim"] = 0
+        self.trim_throttle = f["fcs/throttle-cmd-norm"]
+        self.bank_cmd = self.climb_cmd = 0.0
+        self.i_roll = self.i_pitch = self.i_speed = 0.0
+
+    def step(self, alt, heading, speed):
+        f = self.f
+        roll = f["attitude/phi-deg"]
+
+        # Heading error -> bank -> aileron
+        want = clamp(3.0 * wrap(heading - f["attitude/psi-deg"]), -60, 60)
+        self.bank_cmd += clamp(want - self.bank_cmd, -30 * DT, 30 * DT)
+        err = self.bank_cmd - roll
+        self.i_roll = clamp(self.i_roll + 0.003 * err * DT, -0.2, 0.2)
+        aileron = 0.02 * err + self.i_roll - 0.1 * f["velocities/p-rad_sec"]
+
+        # Altitude error -> climb rate -> elevator (negative = nose up)
+        want = clamp(0.15 * (alt - f["position/h-sl-ft"] * FT), -50, 50)
+        self.climb_cmd += clamp(want - self.climb_cmd, -8 * DT, 8 * DT)
+        err = self.climb_cmd - f["velocities/h-dot-fps"] * FT
+        self.i_pitch = clamp(self.i_pitch + 0.02 * err * DT, -0.4, 0.4)
+        extra_g = 1 / math.cos(math.radians(min(abs(roll), 70))) - 1
+        elevator = -(0.03 * err + self.i_pitch + 0.12 * extra_g)
+        elevator += 0.3 * f["velocities/q-rad_sec"]
+
+        # Speed error -> throttle (above 0.5 = afterburner)
+        err = speed - f["velocities/vt-fps"] * FT
+        throttle = self.trim_throttle + 0.05 * err + self.i_speed
+        if 0 < throttle < 1 or throttle * err < 0:
+            self.i_speed += 0.01 * err * DT
+
+        f["fcs/aileron-cmd-norm"] = clamp(aileron, -1, 1)
+        f["fcs/elevator-cmd-norm"] = clamp(elevator, -1, 0.44)
+        f["fcs/rudder-cmd-norm"] = clamp(-0.5 * f["aero/beta-deg"], -1, 1)
+        f["fcs/throttle-cmd-norm"] = clamp(throttle, 0, 1)
+        return f.run()
+
+
+if __name__ == "__main__":
+    jet = Prototype()
+    for _ in range(60 * 120):  # climb 1,000 m and turn right by 90 degrees
+        jet.step(alt=8000, heading=180, speed=250)
+    f = jet.f
+    print(f"height  {f['position/h-sl-ft'] * FT:.0f} m")
+    print(f"heading {f['attitude/psi-deg']:.1f} deg")
+    print(f"speed   {f['velocities/vt-fps'] * FT:.1f} m/s")
+    print(f"fuel    {f['propulsion/total-fuel-lbs'] * LB:.0f} kg")
+```
