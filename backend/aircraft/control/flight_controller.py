@@ -44,6 +44,9 @@ class ControllerConfig:
     khdg: float
     bank_max_deg: float
     bank_rate_dps: float
+    protect_start_aoa_deg: float
+    protect_full_aoa_deg: float
+    protect_bank_deg: float
     kr: float
     kir: float
     kp: float
@@ -137,6 +140,8 @@ class FlightController:
             climb = target.climb_mps
 
         bank = self._limit("bank", bank, -cfg.bank_max_deg, cfg.bank_max_deg)
+        safe_bank = self._safe_bank(state.aoa_deg)
+        bank = self._limit("bank_to_keep_height", bank, -safe_bank, safe_bank)
         climb = self._limit("climb_rate", climb, -cfg.climb_max_mps, cfg.climb_max_mps)
         if not self.afterburner:
             climb = self._limit(
@@ -193,6 +198,16 @@ class FlightController:
         # Also handles the afterburner being switched off while the integrator is high.
         self._speed_i = _clamp(self._speed_i, -self._trim_throttle, highest - self._trim_throttle)
         return throttle
+
+    def _safe_bank(self, aoa_deg: float) -> float:
+        """Most bank the wing can carry. A high angle of attack means little lift is left.
+
+        The change must stay gradual: a steep one makes the bank swing to and fro.
+        """
+        cfg = self._config
+        aoa_range = cfg.protect_full_aoa_deg - cfg.protect_start_aoa_deg
+        share = _clamp((cfg.protect_full_aoa_deg - aoa_deg) / aoa_range, 0, 1)
+        return cfg.protect_bank_deg + share * (cfg.bank_max_deg - cfg.protect_bank_deg)
 
     def _dry_climb(self, speed_error: float) -> float:
         """Highest climb rate without afterburner: full while speed holds, 0 when far too slow."""

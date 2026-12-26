@@ -26,6 +26,7 @@ error.
 | Names | Meaning |
 |---|---|
 | `khdg`, `bank_max_deg`, `bank_rate_dps` | Bank per degree of heading error, the most bank, how fast it changes |
+| `protect_start_aoa_deg`, `protect_full_aoa_deg`, `protect_bank_deg` | Bank protection: the angle of attack where the bank limit starts to shrink, where it stops, and the bank that is always allowed |
 | `kr`, `kir`, `kp`, `roll_i_limit` | Aileron: error, built-up error, damping, limit on built-up error |
 | `kalt`, `climb_max_mps`, `climb_accel_mps2` | Climb rate per metre of height error, the most, how fast it changes |
 | `kvs`, `kivs`, `kq`, `pitch_i_limit` | Elevator: error, built-up error, damping, limit on built-up error |
@@ -37,8 +38,8 @@ error.
 | `dry_slow_start_mps`, `dry_slow_full_mps` | With afterburner off, climbing is reduced from the first and stops at the second, both in m/s below the target speed |
 | `alt_min_m`, `alt_max_m`, `speed_min_mps`, `speed_max_mps` | Targets outside these are moved to the edge |
 
-**Limit names:** `target_altitude`, `target_speed`, `bank`, `climb_rate`, `climb_to_keep_speed`,
-`bank_rate`, `climb_acceleration`, `aileron`, `elevator`, `rudder`, `throttle`. Seeing some of them is
+**Limit names:** `target_altitude`, `target_speed`, `bank`, `bank_to_keep_height`, `climb_rate`,
+`climb_to_keep_speed`, `bank_rate`, `climb_acceleration`, `aileron`, `elevator`, `rudder`, `throttle`. Seeing some of them is
 normal: every large turn reaches `bank`.
 
 The `limit_exceeded` event (above 9 g or 25 degrees angle of attack) belongs with the other events in
@@ -46,7 +47,7 @@ milestone 5. The highest values in the step tests were 3.8 g and 8.6 degrees.
 
 ## One gain was changed
 
-Section 10 of PROJECT.md gives `kivs` = 0.02. With that value the jet bobs up and down for ever when it is
+The first design in PROJECT.md had `kivs` = 0.02. With that value the jet bobs up and down for ever when it is
 heavy, high and slow. The prototype in section 27 does the same, so it is the gain and not the rewrite.
 
 | Climb from 9,000 to 10,000 m, 220 m/s, 3,000 kg of fuel | Climb rate still swinging at the end by |
@@ -89,33 +90,61 @@ leave it off, and saves much fuel in high climbs and when speeding up.
 
 With it off, speed comes first: more than 10 m/s below the target speed, the jet does not climb at all.
 
+## Bank protection
+
+A banked wing lifts partly sideways, so a 60 degree turn needs twice the normal lift. In thin air, at low speed
+or with much fuel, the wing cannot give that much, and the jet sinks.
+
+**Method:** limit the bank by angle of attack, the best sign of how much lift is left. Up to 9 degrees the full 60
+degrees of bank is allowed. From there the limit shrinks evenly, to 20 degrees of bank at 20 degrees angle of
+attack. When this happens, `bank_to_keep_height` is in the list of limits.
+
+**Why this method:** it needs one measured value and no tables of height, speed or weight, because all three
+already show in the angle of attack. Normal turns stay below 9 degrees, so they do not change at all.
+
+A steeper change was tried and rejected: it made the bank swing by up to 10 degrees. Estimating the bank from
+measured g and angle of attack was also tried. It jittered, and did not help at 250 m/s.
+
+90 degree turns at 11,000 m:
+
+| Start | Turn | Height error before | after | Turn time before | after |
+|---|---|---|---|---|---|
+| 150 m/s, 3,000 kg | Right | 653.9 m | 23.2 m | 46.4 s | 53.0 s |
+| 150 m/s, 3,000 kg | Left | 185.7 m | 33.9 m | 39.9 s | 50.1 s |
+| 150 m/s, 500 kg | Right | 322.1 m | 25.7 m | 36.8 s | 42.8 s |
+| 150 m/s, 500 kg | Left | 124.5 m | 29.0 m | 35.9 s | 40.2 s |
+| 250 m/s, 3,000 kg | Right | 15.4 m | 14.1 m | 49.2 s | 49.5 s |
+| 250 m/s, 3,000 kg | Left | 21.9 m | 17.9 m | 50.3 s | 51.1 s |
+| 250 m/s, 500 kg | Right | 11.3 m | 11.3 m | 48.2 s | 48.2 s |
+| 250 m/s, 500 kg | Left | 17.8 m | 17.8 m | 49.3 s | 49.3 s |
+
+At 7,000 m and 250 m/s nothing changes: 49.0 s right and 49.8 s left, before and after.
+
 ## Where it stops working well
 
-The most height lost in a 90 degree turn (the worse of left and right), afterburner allowed:
+The largest height error in metres in a 90 degree turn (the worst of left and right, 500 and 3,000 kg):
 
-| 3,000 kg of fuel | 150 m/s | 175 m/s | 200 m/s | 250 m/s | 300 m/s | 350 m/s |
-|---|---|---|---|---|---|---|
-| 1,000 m | 28 | 13 | 7 | 3 | 4 | 4 |
-| 5,000 m | 37 | 26 | 12 | 6 | 5 | 2 |
-| 7,000 m | 62 | 29 | 18 | 8 | 9 | 3 |
-| 9,000 m | 197 | 44 | 23 | 13 | 16 | 6 |
-| 11,000 m | 654 | 134 | 34 | 22 | 27 | 10 |
-| 12,000 m | cannot start | 314 | 49 | 27 | 37 | 14 |
+| Height | 150 m/s | 180 m/s | 200 m/s | 220 m/s | 240 m/s | 280 m/s | 300 m/s | 350 m/s |
+|---|---|---|---|---|---|---|---|---|
+| 1,000 m | 22 | 12 | 7 | 5 | 4 | 4 | 4 | 5 |
+| 5,000 m | 26 | 19 | 12 | 8 | 7 | 5 | 5 | 3 |
+| 7,000 m | 28 | 21 | 16 | 11 | 9 | 8 | 9 | 3 |
+| 9,000 m | 29 | 24 | 18 | 15 | 13 | 15 | 16 | 6 |
+| 11,000 m | 34 | 26 | 21 | 18 | 16 | 28 | 27 | 10 |
+| 12,000 m | cannot start | 26 | 22 | 19 | 18 | 34 | 37 | 17 |
 
-- **Good:** 200 m/s or more up to 7,000 m, and 220 m/s or more up to 9,000 m. Height error in turns stays
-  under 20 m with any fuel load.
-- **Usable:** 10,000 to 12,000 m at 250 m/s or more. Turns lose up to 40 m, then recover.
-- **Poor:** below 200 m/s, and worst from 9,000 m up. Slow, thin air cannot carry a 60 degree turn, so the jet sinks,
-  by up to 650 m, before it recovers, close to 20 degrees angle of attack. With heavy fuel it can also bob
-  by up to 8 m/s. The controller does not reduce the bank to prevent this.
+PROJECT.md section 10 turns this into a safe range for 20 m.
+
+- **Slow and high** turns still dip by 20 to 35 m, because the bank starts before the angle of attack has risen.
+- **From 11,000 m, at 260 to 320 m/s,** turns also move by 20 to 37 m. Bank protection is not the answer there,
+  as the angle of attack is low. The cause has not been studied.
+- **Climbing when slow, high and heavy** costs speed. From 11,000 m at 150 m/s with 3,000 kg of fuel, a 1,000 m
+  climb lets the speed drop to 122 m/s before it recovers. It still settles in 39 s.
 - **The last few degrees of a turn are slow.** Bank shrinks with the heading error, so a 20 degree turn takes
   28 s.
 - **No wind** has been tested. There is none until milestone 3.
 
-A 250 m/s left turn at 11,000 m with 3,000 kg loses 21.9 m, just over the 20 m the tests allow. That test is
-marked as an expected failure instead of being given a looser limit. Other values of `kivs` do not fix it.
-
 ## Tests
 
 `backend/tests/test_flight_controller.py`: the step tests with the limits from section 10 plus 20%, light and
-heavy, low and high, afterburner, assisted flying, every limit, and bad input.
+heavy, low and high, bank protection, afterburner, assisted flying, every limit, and bad input.

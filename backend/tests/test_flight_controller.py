@@ -130,7 +130,6 @@ CONDITIONS = [
     ]
     for fuel_kg in (500, 3000)
 ]
-HIGH_AND_HEAVY = (11000, 250, 3000)
 
 
 @pytest.mark.parametrize(("alt_m", "speed_mps", "fuel_kg"), CONDITIONS)
@@ -145,26 +144,8 @@ def test_climb_elsewhere(alt_m: float, speed_mps: float, fuel_kg: float) -> None
 def test_left_turn_elsewhere(alt_m: float, speed_mps: float, fuel_kg: float) -> None:
     result = fly(StepTest("", "", 0, -90, alt_m=alt_m, speed_mps=speed_mps, fuel_kg=fuel_kg))
     assert result.heading_settle_s is not None
-    assert result.climb_swing_mps < 1
-
-
-@pytest.mark.parametrize(
-    ("alt_m", "speed_mps", "fuel_kg"),
-    [
-        pytest.param(
-            *condition,
-            marks=pytest.mark.xfail(
-                condition == HIGH_AND_HEAVY,
-                strict=True,
-                reason="Known limitation: loses 21.9 m. See docs/flight_controller.md",
-            ),
-        )
-        for condition in CONDITIONS
-    ],
-)
-def test_left_turn_elsewhere_keeps_height(alt_m: float, speed_mps: float, fuel_kg: float) -> None:
-    result = fly(StepTest("", "", 0, -90, alt_m=alt_m, speed_mps=speed_mps, fuel_kg=fuel_kg))
     assert result.alt_overshoot_m < 20
+    assert result.climb_swing_mps < 1
 
 
 @pytest.mark.parametrize(("alt_m", "speed_mps", "fuel_kg"), CONDITIONS)
@@ -178,6 +159,40 @@ def test_everything_at_once_elsewhere(alt_m: float, speed_mps: float, fuel_kg: f
     assert result.heading_settle_s is not None
     assert result.speed_settle_s is not None
     assert result.climb_swing_mps < 1
+
+
+# Bank protection
+
+NO_PROTECTION = dataclasses.replace(CONFIG, protect_bank_deg=CONFIG.bank_max_deg)
+
+
+@pytest.mark.parametrize("fuel_kg", [500, 3000])
+@pytest.mark.parametrize("turn_deg", [90, -90])
+def test_bank_protection_saves_a_slow_high_turn(turn_deg: float, fuel_kg: float) -> None:
+    test = StepTest("", "", 0, turn_deg, alt_m=11000, speed_mps=150, fuel_kg=fuel_kg)
+    before, after = run_step_test(test, NO_PROTECTION), fly(test)
+    assert before.alt_overshoot_m > 100
+    assert after.alt_overshoot_m < before.alt_overshoot_m / 4
+    assert "bank_to_keep_height" in after.limits
+    assert after.heading_settle_s is not None
+    # The protection must not make the jet rock from side to side.
+    final_banks = [state.roll_deg for state in after.states[-10 * STEPS_PER_S :]]
+    assert max(final_banks) - min(final_banks) < 1
+
+
+@pytest.mark.parametrize("name", ["turn_right", "turn_left", "combined"])
+def test_bank_protection_does_not_change_normal_flying(name: str) -> None:
+    protected = fly(BY_NAME[name])
+    assert "bank_to_keep_height" not in protected.limits
+    assert protected.states == run_step_test(BY_NAME[name], NO_PROTECTION).states
+
+
+def test_bank_protection_also_guards_assisted_flying() -> None:
+    steep = AssistTarget(60, 0, 250)
+    assert "bank_to_keep_height" not in first_step(steep, aoa_deg=9.0).limits
+    assert "bank_to_keep_height" in first_step(steep, aoa_deg=12.0).limits
+    # Even at the highest angle of attack a gentle turn stays possible.
+    assert "bank_to_keep_height" not in first_step(AssistTarget(20, 0, 250), aoa_deg=30.0).limits
 
 
 # Afterburner

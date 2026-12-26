@@ -2,6 +2,7 @@
   "version": 1,
 
   "khdg": 3.0, "bank_max_deg": 60, "bank_rate_dps": 30,
+  "protect_start_aoa_deg": 9, "protect_full_aoa_deg": 20, "protect_bank_deg": 20,
   "kr": 0.02, "kir": 0.003, "kp": 0.1, "roll_i_limit": 0.2,
 
   "kalt": 0.15, "climb_max_mps": 50, "climb_accel_mps2": 8,
