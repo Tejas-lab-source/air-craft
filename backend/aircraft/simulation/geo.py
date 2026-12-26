@@ -37,6 +37,11 @@ def wrap_360(angle_deg: float) -> float:
     return 0.0 if wrapped == 360.0 else wrapped
 
 
+def shortest_turn(from_deg: float, to_deg: float) -> float:
+    """Degrees to turn between two headings the short way: positive = right, -180 to 180."""
+    return wrap_360(to_deg - from_deg + 180) - 180
+
+
 def distance_m(start: LatLon, end: LatLon) -> float:
     """Shortest distance along the surface."""
     return _inverse(start, end)[0]

@@ -3,11 +3,12 @@
 import ast
 import dataclasses
 import math
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 
-from aircraft.cli import hold_level
+from aircraft.control.flight_controller import FlightController, Target, load_config
 from aircraft.simulation.geo import LatLon, bearing_deg, distance_m
 from aircraft.simulation.jsbsim_engine import (
     AircraftEngine,
@@ -25,12 +26,17 @@ def make_engine(start: StartState = START, fuel_kg: float = 3000) -> AircraftEng
     return AircraftEngine("f16", start, fuel_kg)
 
 
+def level_pilot(engine: AircraftEngine) -> Callable[[], Controls]:
+    """The Flight Controller, holding the height, heading and speed the engine has now."""
+    controller = FlightController(load_config(), engine.trim_throttle)
+    now = engine.state
+    target = Target(now.alt_m, now.heading_deg, now.speed_mps)
+    return lambda: controller.step(target, engine.state).controls
+
+
 def fly_level(engine: AircraftEngine, seconds: float) -> list[AircraftState]:
-    alt_m = engine.state.alt_m
-    return [
-        engine.step(hold_level(engine.state, alt_m, engine.trim_throttle))
-        for _ in range(round(seconds * STEPS_PER_S))
-    ]
+    pilot = level_pilot(engine)
+    return [engine.step(pilot()) for _ in range(round(seconds * STEPS_PER_S))]
 
 
 def apply_for_half_a_second(
@@ -140,8 +146,9 @@ def test_rudder_opposite_to_sideslip_reduces_it() -> None:
 def test_afterburner_starts_above_half_throttle() -> None:
     def after_five_seconds(throttle: float) -> AircraftState:
         engine = make_engine()
+        pilot = level_pilot(engine)
         for _ in range(5 * STEPS_PER_S):
-            engine.step(hold_level(engine.state, 7000, throttle))
+            engine.step(dataclasses.replace(pilot(), throttle=throttle))
         return engine.state
 
     dry, wet = after_five_seconds(0.5), after_five_seconds(0.51)
@@ -189,11 +196,11 @@ def test_two_engines_do_not_disturb_each_other() -> None:
     alone = [fly_level(make_engine(), 5), fly_level(make_engine(west), 5)]
 
     engines = [make_engine(), make_engine(west)]
-    heights = [engine.state.alt_m for engine in engines]
+    pilots = [level_pilot(engine) for engine in engines]
     together: list[list[AircraftState]] = [[], []]
     for _ in range(5 * STEPS_PER_S):
-        for engine, alt_m, states in zip(engines, heights, together, strict=True):
-            states.append(engine.step(hold_level(engine.state, alt_m, engine.trim_throttle)))
+        for engine, pilot, states in zip(engines, pilots, together, strict=True):
+            states.append(engine.step(pilot()))
     assert together == alone
 
 

@@ -4,7 +4,7 @@ This file is the single source of truth for the project. It says what to build, 
 
 - **Owner:** Tejas
 - **Repository:** `air-craft`
-- **Status:** milestones 0 and 1 built. See [section 24](#24-progress-log) for live progress.
+- **Status:** milestones 0 and 1 done, milestone 2 in review. See [section 24](#24-progress-log) for live progress.
 - **Written:** 27 December 2026
 
 **How to read the labels**
@@ -498,7 +498,7 @@ If trim fails, raise a clear error that includes the start conditions.
 ### How it works
 
 1. **Check and limit** the target to the envelope below.
-2. **Heading to bank:** `bank = khdg * shortest heading error`, limited, then changed at no more than 30 deg/s.
+2. **Heading to bank:** `bank = khdg * shortest heading error`, limited, then changed at no more than 30 deg/s. **Bank protection:** the limit shrinks from 60 degrees to 20 as angle of attack rises from 9 to 20 degrees, so the jet can hold height when it is short of lift.
 3. **Altitude to climb rate:** `climb = kalt * altitude error`, limited, then changed at no more than 8 m/s per second.
 4. **Bank to aileron:** PI on bank error, damped by roll rate.
 5. **Climb rate to elevator:** PI on climb error, plus extra pull in turns (`1/cos(bank) - 1`), damped by pitch rate.
@@ -506,26 +506,37 @@ If trim fails, raise a clear error that includes the start conditions.
 7. **Sideslip to rudder:** proportional.
 8. **Clamp** every output. Integrators have limits and stop growing when the output is saturated.
 
-### Tested starting gains (VERIFIED)
+### Gains and limits
 
 `config/controller.f16.json`
 
 ```json
 {
+  "version": 1,
+
   "khdg": 3.0, "bank_max_deg": 60, "bank_rate_dps": 30,
+  "protect_start_aoa_deg": 9, "protect_full_aoa_deg": 20, "protect_bank_deg": 20,
   "kr": 0.02, "kir": 0.003, "kp": 0.1, "roll_i_limit": 0.2,
+
   "kalt": 0.15, "climb_max_mps": 50, "climb_accel_mps2": 8,
-  "kvs": 0.03, "kivs": 0.02, "kq": 0.3, "turn_pull": 0.12, "pitch_i_limit": 0.4,
+  "kvs": 0.03, "kivs": 0.007, "kq": 0.3, "pitch_i_limit": 0.4,
+  "turn_pull": 0.12, "turn_pull_bank_max_deg": 70, "elevator_max": 0.44,
+
   "kv": 0.05, "kiv": 0.01, "throttle_max": 1.0,
-  "kbeta": 0.5
+  "kbeta": 0.5,
+
+  "dry_throttle_max": 0.5, "dry_slow_start_mps": 2, "dry_slow_full_mps": 10,
+
+  "alt_min_m": 1000, "alt_max_m": 12000,
+  "speed_min_mps": 150, "speed_max_mps": 350
 }
 ```
 
-These were tested from 5,000 to 9,000 m and 220 to 280 m/s with 3,000 kg of fuel. Outside that range, test before trusting them.
+`kivs` was 0.02 in the first design. That made the jet bob up and down for ever when heavy, high and slow, so milestone 2 lowered it. `docs/flight_controller.md` explains every value.
 
 ### Measured results (VERIFIED)
 
-Start: 7,000 m, 250 m/s, heading 90.
+Start: 7,000 m, 250 m/s, heading 90. These are the prototype's results. The finished controller settles within 1 second of them; a left turn moves 8.5 m from its height.
 
 | Change | Time to settle | Notes |
 |---|---|---|
@@ -547,7 +558,25 @@ Start: 7,000 m, 250 m/s, heading 90.
 
 Raise `limit_exceeded` above 9 g or 25 degrees angle of attack.
 
-**Improvement to make in milestone 2:** add an afterburner setting. With afterburner off, cap throttle at 0.5 and reduce the climb-rate target if speed falls. Test races showed fuel use of 140 to 370 kg over the same distance, mostly because of afterburner, so this setting matters.
+### Safe range for turns
+
+Speeds at which a 90 degree turn, left or right, stays within 20 m of its height with 500 or 3,000 kg of fuel. Measured in milestone 2 on a grid of 10 to 30 m/s.
+
+| Altitude | Safe speed |
+|---|---|
+| 1,000 and 3,000 m | 170 to 350 m/s |
+| 5,000 m | 180 to 350 m/s |
+| 7,000 m | 190 to 350 m/s |
+| 9,000 m | 200 to 350 m/s |
+| 10,000 m | 210 to 260 m/s, and from 320 |
+| 11,000 m | 210 to 240 m/s, and from 320 |
+| 12,000 m | 220 to 240 m/s, and 350 |
+
+Outside this range the error was at most 37 m, and the jet returned to its height. A start at 12,000 m, 150 m/s and 3,000 kg cannot be trimmed.
+
+### Afterburner setting
+
+With afterburner off, throttle is capped at 0.5 and the climb-rate target is reduced if speed falls. Test races showed fuel use of 140 to 370 kg over the same distance, mostly because of afterburner, so this setting matters.
 
 A working prototype is in [section 27](#27-appendix-tested-flight-controller-prototype). Rewrite it cleanly; keep its behaviour.
 
@@ -1075,9 +1104,9 @@ Update this table in every pull request.
 
 | Milestone | Status | Date | Notes |
 |---|---|---|---|
-| 0 | Built, waiting for owner's review | 27 Dec 2026 | Python project, CLAUDE.md, README, CI on Windows and Linux |
-| 1 | Built, waiting for owner's review | 27 Dec 2026 | Engine, units, geography and `cli fly`. Measurements corrected sections 7, 8.1, 9, 11, 14.2 and 21, with the owner's approval; details in `docs/measurements.md` |
-| 2 | Not started | | |
+| 0 | Done | 27 Dec 2026 | Python project, CLAUDE.md, README, CI on Windows and Linux |
+| 1 | Done | 27 Dec 2026 | Engine, units, geography and `cli fly`. Measurements corrected sections 7, 8.1, 9, 11, 14.2 and 21, with the owner's approval; details in `docs/measurements.md` |
+| 2 | Built, waiting for owner's review | 27 Dec 2026 | Flight Controller, afterburner setting and `cli step-tests`; `hold_level` is gone. `kivs` changed from 0.02 to 0.007 with the owner's approval, and bank protection was added at the owner's request. Safe range in section 10, details in `docs/flight_controller.md` |
 | 3 | Not started | | |
 | 4 | Not started | | |
 | 5 | Not started | | |
@@ -1132,6 +1161,8 @@ Use the default until the owner decides.
 ## 27. Appendix: tested Flight Controller prototype
 
 This is a prototype that was run against JSBSim 1.3.3. It proves that the signs, start-up order and gains work. Rewrite it with the interfaces above; do not copy it as final code.
+
+**Known fault:** its climb integrator gain of 0.02 (`self.i_pitch`) makes the jet bob up and down without stopping when it is heavy and slow, for example at 9,000 m and 220 m/s with 3,000 kg of fuel. The finished controller uses 0.007 (`kivs` in section 10). The prototype is left as it was tested.
 
 ```python
 import math

@@ -3,8 +3,8 @@
 A 3D aircraft simulation platform. JSBSim calculates the flight physics, Python
 runs the simulation, and a React page (later) shows it.
 
-The full design is in [PROJECT.md](PROJECT.md). Milestones 0 and 1 are built:
-one F-16 can be flown from the command line.
+The full design is in [PROJECT.md](PROJECT.md). Milestones 0 to 2 are built:
+one F-16 flies to a height, heading and speed you choose, from the command line.
 
 ## Install on Windows
 
@@ -43,6 +43,18 @@ Run everything from the `backend` folder with the environment active.
 python -m aircraft.cli fly --seconds 60
 ```
 
+Fly to 8,000 m and heading 120:
+
+```
+python -m aircraft.cli fly --to-alt-m 8000 --to-heading-deg 120
+```
+
+Run the controller's step tests and save a plot of each in `data/step_tests` (about 25 seconds):
+
+```
+python -m aircraft.cli step-tests
+```
+
 `python -m aircraft.cli fly --help` lists the other options.
 
 ## Test
@@ -57,6 +69,7 @@ mypy
 ## Documentation
 
 - [JSBSim engine](docs/jsbsim_engine.md)
+- [Flight Controller](docs/flight_controller.md)
 - [Units](docs/units.md)
 - [Geography](docs/geo.md)
 - [Measured values compared with PROJECT.md](docs/measurements.md)

@@ -13,6 +13,7 @@ from aircraft.simulation.geo import (
     destination,
     distance_m,
     from_local,
+    shortest_turn,
     to_local,
     wrap_360,
 )
@@ -90,3 +91,11 @@ def test_local_round_trip_over_the_whole_map(east: float, north: float) -> None:
 )
 def test_wrap_360(angle: float, expected: float) -> None:
     assert wrap_360(angle) == expected
+
+
+@pytest.mark.parametrize(
+    ("start", "end", "turn"),
+    [(350, 10, 20), (10, 350, -20), (90, 180, 90), (0, 270, -90), (5, 725, 0)],
+)
+def test_shortest_turn(start: float, end: float, turn: float) -> None:
+    assert shortest_turn(start, end) == turn
