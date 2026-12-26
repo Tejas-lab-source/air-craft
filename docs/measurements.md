@@ -10,7 +10,7 @@ said before.
 | PROJECT.md said | Measured | Effect |
 |---|---|---|
 | Sections 7 and 9: `accelerations/Nz` is about **-1** in level flight, so `g = -Nz` | **+0.99**, and it rises when the nose is pulled up | The engine uses `g = +Nz`. With the minus sign, level flight would show -1 g. `accelerations/n-pilot-z-norm` is the property that reads -0.99 |
-| Section 21, engine: level flight for 60 s holds height within 5 m | Trim alone: lost 2,013 m. Wings held level: 25 m. Wings and height held: 0.02 m | The engine alone cannot pass this test, so `hold_level` in `cli.py` does the minimum until milestone 2 |
+| Section 21, engine: level flight for 60 s holds height within 5 m | Trim alone: lost 2,013 m. Wings held level: 25 m. Wings and height held: 0.02 m | The engine alone cannot pass this test, so the test uses the Flight Controller |
 | Section 8.1: starts from 1,000 to 12,000 m and 150 to 350 m/s are valid | 12,000 m at 150 m/s with 3,000 kg of fuel cannot be trimmed. It was the only failure on a grid of every 1,000 m and 10 m/s; with 1,500 kg all passed | Milestone 3 validation will also reject a start that cannot be trimmed |
 
 The elevator limit of -1 to +0.44 is right, but applies to the command **plus** the trim setting.

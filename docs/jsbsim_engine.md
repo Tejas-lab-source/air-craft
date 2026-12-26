@@ -21,8 +21,7 @@ print(state.alt_m, state.fuel_kg)
 
 - **Negative elevator pulls the nose up.** The elevator is added to the trim setting.
 - **Nobody holds the jet level.** With fixed controls it slowly rolls over: after 60 s it was upside
-  down and 2,000 m lower. The `fly` command corrects this with a tiny `hold_level` function until
-  the Flight Controller arrives in milestone 2.
+  down and 2,000 m lower. The [Flight Controller](flight_controller.md) corrects this.
 - **Speed is through the air.** There is no wind yet.
 - **Fuel flow is 0 before the first step**, because nothing has burned yet.
 - **JSBSim does not report a crash.** It keeps running after the jet hits the sea, so a later

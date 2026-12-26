@@ -4,7 +4,7 @@ This file is the single source of truth for the project. It says what to build, 
 
 - **Owner:** Tejas
 - **Repository:** `air-craft`
-- **Status:** milestones 0 and 1 built. See [section 24](#24-progress-log) for live progress.
+- **Status:** milestones 0 and 1 done, milestone 2 in review. See [section 24](#24-progress-log) for live progress.
 - **Written:** 27 December 2026
 
 **How to read the labels**
@@ -1075,9 +1075,9 @@ Update this table in every pull request.
 
 | Milestone | Status | Date | Notes |
 |---|---|---|---|
-| 0 | Built, waiting for owner's review | 27 Dec 2026 | Python project, CLAUDE.md, README, CI on Windows and Linux |
-| 1 | Built, waiting for owner's review | 27 Dec 2026 | Engine, units, geography and `cli fly`. Measurements corrected sections 7, 8.1, 9, 11, 14.2 and 21, with the owner's approval; details in `docs/measurements.md` |
-| 2 | Not started | | |
+| 0 | Done | 27 Dec 2026 | Python project, CLAUDE.md, README, CI on Windows and Linux |
+| 1 | Done | 27 Dec 2026 | Engine, units, geography and `cli fly`. Measurements corrected sections 7, 8.1, 9, 11, 14.2 and 21, with the owner's approval; details in `docs/measurements.md` |
+| 2 | Built, waiting for owner's review | 27 Dec 2026 | Flight Controller, afterburner setting and `cli step-tests`; `hold_level` is gone. **Differs from section 10:** `kivs` is 0.007, not 0.02, because 0.02 makes the jet bob up and down for ever at 9,000 m and 220 m/s with 3,000 kg of fuel. The config file also has new entries for the envelope and the afterburner. Details and known limits in `docs/flight_controller.md` |
 | 3 | Not started | | |
 | 4 | Not started | | |
 | 5 | Not started | | |

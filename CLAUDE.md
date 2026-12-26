@@ -24,4 +24,5 @@ ruff format --check .
 mypy
 pytest
 python -m aircraft.cli fly --seconds 60
+python -m aircraft.cli step-tests
 ```

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+
+  "khdg": 3.0, "bank_max_deg": 60, "bank_rate_dps": 30,
+  "kr": 0.02, "kir": 0.003, "kp": 0.1, "roll_i_limit": 0.2,
+
+  "kalt": 0.15, "climb_max_mps": 50, "climb_accel_mps2": 8,
+  "kvs": 0.03, "kivs": 0.007, "kq": 0.3, "pitch_i_limit": 0.4,
+  "turn_pull": 0.12, "turn_pull_bank_max_deg": 70, "elevator_max": 0.44,
+
+  "kv": 0.05, "kiv": 0.01, "throttle_max": 1.0,
+  "kbeta": 0.5,
+
+  "dry_throttle_max": 0.5, "dry_slow_start_mps": 2, "dry_slow_full_mps": 10,
+
+  "alt_min_m": 1000, "alt_max_m": 12000,
+  "speed_min_mps": 150, "speed_max_mps": 350
+}
