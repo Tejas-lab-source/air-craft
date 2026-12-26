@@ -4,11 +4,14 @@ Measured on 27 December 2026 with JSBSim 1.3.3 and Python 3.12 on a Linux cloud 
 
 ## Differences
 
-| PROJECT.md says | Measured | Effect |
+The owner approved these corrections, and PROJECT.md now includes them. The first column shows what it
+said before.
+
+| PROJECT.md said | Measured | Effect |
 |---|---|---|
 | Sections 7 and 9: `accelerations/Nz` is about **-1** in level flight, so `g = -Nz` | **+0.99**, and it rises when the nose is pulled up | The engine uses `g = +Nz`. With the minus sign, level flight would show -1 g. `accelerations/n-pilot-z-norm` is the property that reads -0.99 |
 | Section 21, engine: level flight for 60 s holds height within 5 m | Trim alone: lost 2,013 m. Wings held level: 25 m. Wings and height held: 0.02 m | The engine alone cannot pass this test, so `hold_level` in `cli.py` does the minimum until milestone 2 |
-| Section 8.1: starts from 1,000 to 12,000 m and 150 to 350 m/s are valid | 12,000 m at 150 m/s with 3,000 kg of fuel cannot be trimmed. It was the only failure on a grid of every 1,000 m and 10 m/s; with 1,500 kg all passed | Such a scenario would pass validation and then fail to start. To settle in milestone 3 |
+| Section 8.1: starts from 1,000 to 12,000 m and 150 to 350 m/s are valid | 12,000 m at 150 m/s with 3,000 kg of fuel cannot be trimmed. It was the only failure on a grid of every 1,000 m and 10 m/s; with 1,500 kg all passed | Milestone 3 validation will also reject a start that cannot be trimmed |
 
 The elevator limit of -1 to +0.44 is right, but applies to the command **plus** the trim setting.
 
@@ -42,5 +45,5 @@ within the limits in section 10.
 
 ## Not checked
 
-Section 14.2 (rules pilot scores on 10 random courses): the courses are not recorded, and rewards
-belong to milestone 6.
+Section 14.2 (rules pilot scores on 10 random courses): the course seeds were not saved, so the
+scores are now marked provisional. Milestone 5 saves the seeds and measures them again.

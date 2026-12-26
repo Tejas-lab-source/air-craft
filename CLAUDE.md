@@ -9,7 +9,7 @@ The ones most easily broken:
 - Only `backend/aircraft/simulation/jsbsim_engine.py` may know about JSBSim,
   feet or pounds. Everything else uses metres, m/s, kg, seconds and degrees.
 - Never invent results. If a VERIFIED value does not match, report both numbers.
-  Known differences are listed in `docs/measurements.md`.
+  Past differences are listed in `docs/measurements.md`.
 - Weapons, targeting and combat tactics are out of scope.
 - Explain finished work to the owner in simple English.
 

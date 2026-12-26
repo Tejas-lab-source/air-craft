@@ -156,7 +156,7 @@ class AircraftEngine:
             yaw_rate_rps=fdm["velocities/r-rad_sec"],
             speed_mps=feet_to_metres(fdm["velocities/vt-fps"]),
             climb_mps=feet_to_metres(fdm["velocities/h-dot-fps"]),
-            # Measured +1 in level flight. PROJECT.md says -1; see docs/measurements.md.
+            # About +1 in level flight. The similar n-pilot-z-norm has the opposite sign.
             g=fdm["accelerations/Nz"],
             aoa_deg=fdm["aero/alpha-deg"],
             sideslip_deg=fdm["aero/beta-deg"],
