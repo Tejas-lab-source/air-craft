@@ -38,6 +38,18 @@ class StartState:
 
 
 @dataclass(frozen=True, slots=True)
+class Wind:
+    """Steady wind, the same everywhere. As in weather reports, the direction is where it blows
+    from: a wind from 270 (west) pushes the aircraft east."""
+
+    speed_mps: float = 0.0
+    from_deg: float = 0.0
+
+
+CALM = Wind()
+
+
+@dataclass(frozen=True, slots=True)
 class Controls:
     """Pilot controls with JSBSim's signs. All zero except throttle means "stay trimmed".
 
@@ -78,6 +90,8 @@ class AircraftState:
     pitch_rate_rps: float
     yaw_rate_rps: float
     speed_mps: float
+    """Through the air. With wind, the speed over the ground is different."""
+    ground_speed_mps: float
     climb_mps: float
     g: float
     aoa_deg: float
@@ -94,12 +108,19 @@ class AircraftEngine:
     """Owns one JSBSim instance, trimmed for level flight and ready to step."""
 
     def __init__(
-        self, model: str, start: StartState, fuel_kg: float, dt: float = DEFAULT_DT_S
+        self,
+        model: str,
+        start: StartState,
+        fuel_kg: float,
+        dt: float = DEFAULT_DT_S,
+        wind: Wind = CALM,
     ) -> None:
         if model != "f16":
             raise ValueError(f"Unknown aircraft model {model!r}: only 'f16' is supported")
         if not all(math.isfinite(value) for value in astuple(start)):
             raise ValueError(f"Start values must be finite numbers, got {start}")
+        if not (math.isfinite(wind.from_deg) and 0 <= wind.speed_mps < math.inf):
+            raise ValueError(f"Wind must be a finite direction and a speed from 0, got {wind}")
         if not 0 < fuel_kg <= MAX_FUEL_KG:
             raise ValueError(
                 f"Fuel must be more than 0 and at most {MAX_FUEL_KG:.0f} kg, got {fuel_kg}"
@@ -109,7 +130,7 @@ class AircraftEngine:
 
         self._dt = dt
         self._steps = 0
-        self._fdm = _start_jsbsim(model, start, fuel_kg, dt)
+        self._fdm = _start_jsbsim(model, start, fuel_kg, dt, wind)
         self.trim_throttle: float = self._fdm["fcs/throttle-cmd-norm"]
         """Throttle that holds the start speed in level flight."""
         self._state = self._read_state()
@@ -155,6 +176,7 @@ class AircraftEngine:
             pitch_rate_rps=fdm["velocities/q-rad_sec"],
             yaw_rate_rps=fdm["velocities/r-rad_sec"],
             speed_mps=feet_to_metres(fdm["velocities/vt-fps"]),
+            ground_speed_mps=feet_to_metres(fdm["velocities/vg-fps"]),
             climb_mps=feet_to_metres(fdm["velocities/h-dot-fps"]),
             # About +1 in level flight. The similar n-pilot-z-norm has the opposite sign.
             g=fdm["accelerations/Nz"],
@@ -169,7 +191,9 @@ class AircraftEngine:
         )
 
 
-def _start_jsbsim(model: str, start: StartState, fuel_kg: float, dt: float) -> jsbsim.FGFDMExec:
+def _start_jsbsim(
+    model: str, start: StartState, fuel_kg: float, dt: float, wind: Wind
+) -> jsbsim.FGFDMExec:
     """Create and trim a JSBSim aircraft. The order of these steps matters."""
     # Stops the banner that FGFDMExec prints when created. JSBSim gives this class no type hints.
     jsbsim.FGJSBBase().debug_lvl = 0  # type: ignore[no-untyped-call]
@@ -180,10 +204,9 @@ def _start_jsbsim(model: str, start: StartState, fuel_kg: float, dt: float) -> j
     fdm.set_dt(dt)
 
     fdm["ic/h-sl-ft"] = metres_to_feet(start.alt_m)
-    fdm["ic/vt-fps"] = metres_to_feet(start.speed_mps)
     fdm["ic/lat-geod-deg"] = start.lat
     fdm["ic/long-gc-deg"] = start.lon
-    fdm["ic/psi-true-deg"] = start.heading_deg
+    _set_heading_speed_and_wind(fdm, start, wind)
     fdm["gear/gear-cmd-norm"] = 0
     fdm["gear/gear-pos-norm"] = 0
     for tank in (0, 1):
@@ -196,6 +219,25 @@ def _start_jsbsim(model: str, start: StartState, fuel_kg: float, dt: float) -> j
         fdm["simulation/do_simple_trim"] = 0  # 0 means full trim in the air
     except jsbsim.TrimFailureError as error:
         raise EngineError(
-            f"The aircraft cannot fly level from these start conditions: {start}, fuel {fuel_kg} kg"
+            f"JSBSim finds no level flight from these start conditions: {start}, fuel {fuel_kg} kg"
         ) from error
     return fdm
+
+
+def _set_heading_speed_and_wind(fdm: jsbsim.FGFDMExec, start: StartState, wind: Wind) -> None:
+    """Start with the wanted airspeed along the nose, already drifting with the wind.
+
+    JSBSim changes one of these values when another is set, so the order matters. Setting the
+    airspeed directly gives a wrong airspeed or a sideways start as soon as there is wind.
+    """
+    fdm["ic/psi-true-deg"] = start.heading_deg
+    # The speed must come first: JSBSim ignores a direction while the wind speed is 0.
+    fdm["ic/vw-mag-fps"] = metres_to_feet(wind.speed_mps)
+    fdm["ic/vw-dir-deg"] = wrap_360(wind.from_deg + 180)  # JSBSim wants where it blows to
+
+    heading, wind_from = math.radians(start.heading_deg), math.radians(wind.from_deg)
+    north_mps = start.speed_mps * math.cos(heading) - wind.speed_mps * math.cos(wind_from)
+    east_mps = start.speed_mps * math.sin(heading) - wind.speed_mps * math.sin(wind_from)
+    fdm["ic/vn-fps"] = metres_to_feet(north_mps)
+    fdm["ic/ve-fps"] = metres_to_feet(east_mps)
+    fdm["ic/psi-true-deg"] = start.heading_deg  # setting the velocity turned the nose

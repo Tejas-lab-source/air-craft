@@ -142,7 +142,8 @@ PROJECT.md section 10 turns this into a safe range for 20 m.
   climb lets the speed drop to 122 m/s before it recovers. It still settles in 39 s.
 - **The last few degrees of a turn are slow.** Bank shrinks with the heading error, so a 20 degree turn takes
   28 s.
-- **No wind** has been tested. There is none until milestone 3.
+- **Wind:** holding height, heading and speed works in steady wind of 20 m/s. The controller holds where the
+  nose points, not the path over the sea, so a side wind makes the jet drift.
 
 ## Tests
 

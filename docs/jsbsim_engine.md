@@ -22,7 +22,7 @@ print(state.alt_m, state.fuel_kg)
 - **Negative elevator pulls the nose up.** The elevator is added to the trim setting.
 - **Nobody holds the jet level.** With fixed controls it slowly rolls over: after 60 s it was upside
   down and 2,000 m lower. The [Flight Controller](flight_controller.md) corrects this.
-- **Speed is through the air.** There is no wind yet.
+- **Speed is through the air.** With [wind](world.md), `ground_speed_mps` is different.
 - **Fuel flow is 0 before the first step**, because nothing has burned yet.
 - **JSBSim does not report a crash.** It keeps running after the jet hits the sea, so a later
   milestone must check the height itself.
