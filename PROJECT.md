@@ -4,7 +4,7 @@ This file is the single source of truth for the project. It says what to build, 
 
 - **Owner:** Tejas
 - **Repository:** `air-craft`
-- **Status:** design complete, nothing built yet. See [section 24](#24-progress-log) for live progress.
+- **Status:** milestones 0 and 1 built. See [section 24](#24-progress-log) for live progress.
 - **Written:** 27 December 2026
 
 **How to read the labels**
@@ -270,7 +270,7 @@ air-craft/
 | `fcs/elevator-cmd-norm` | **Negative = nose up.** The model limits it to -1 to +0.44 |
 | `fcs/aileron-cmd-norm` | Positive = roll right |
 | `fcs/rudder-cmd-norm` | A command of the opposite sign to `aero/beta-deg` reduces sideslip |
-| `accelerations/Nz` | About **-1** in level flight. Report `g = -Nz` |
+| `accelerations/Nz` | About **+0.99** in level flight, and higher when pulling up. Report `g = +Nz` |
 | `fcs/throttle-cmd-norm` | 0 to 0.5 = normal power. **Above 0.5 = afterburner** |
 
 ---
@@ -342,6 +342,7 @@ Jet B's course is jet A's course rotated half a turn about the map centre, so bo
 | Each aircraft has a course with at least one waypoint | Reject |
 | Start altitude 1,000 to 12,000 m; start speed 150 to 350 m/s | Reject |
 | Aircraft start at least 5 km apart | Reject |
+| Each aircraft can trim for level flight at its start height, speed and fuel | Reject, naming the aircraft and its start conditions |
 | Carrier coverage reaches past the whole map | Warn: the limit has no effect |
 | Waypoint closer than 8 km to the one before it | Warn: tighter than the jet can turn comfortably |
 
@@ -462,7 +463,7 @@ If trim fails, raise a clear error that includes the start conditions.
 | Heading, pitch, roll | `attitude/psi-deg`, `attitude/theta-deg`, `attitude/phi-deg` |
 | Body rates | `velocities/p-rad_sec`, `velocities/q-rad_sec`, `velocities/r-rad_sec` |
 | Angle of attack, sideslip | `aero/alpha-deg`, `aero/beta-deg` |
-| G | minus `accelerations/Nz` |
+| G | `accelerations/Nz` |
 | Fuel, fuel flow | `propulsion/total-fuel-lbs`, `propulsion/engine/fuel-flow-rate-pps` |
 | Mass, thrust | `inertia/weight-lbs`, `propulsion/engine/thrust-lbs` |
 
@@ -555,6 +556,8 @@ A working prototype is in [section 27](#27-appendix-tested-flight-controller-pro
 ## 11. Scenarios
 
 **Files:** `scenarios/loader.py`, `validator.py`, `generator.py`. The loader reads JSON, the validator applies section 8.1, and the runner builds the world from the result.
+
+The validator also asks the JSBSim engine to trim each aircraft at its start conditions, and rejects the scenario with a clear error if it cannot. Being inside the height and speed limits is not enough: 12,000 m at 150 m/s with 3,000 kg of fuel cannot be trimmed.
 
 ### The six presets
 
@@ -715,7 +718,9 @@ After a waypoint is reached, reset the progress distance to the next waypoint. O
 
 God mode and radar give no points. They help only if the pilot uses the information well.
 
-### 14.2 What a good score looks like (VERIFIED)
+### 14.2 What a good score looks like (PROVISIONAL)
+
+**These scores are provisional.** The course seeds were not saved, so the result cannot be repeated. In milestone 5, save the seeds and measure the baseline again.
 
 The rule-based prototype flew 10 random courses of 5 waypoints, 20 km apart, at 250 m/s with no wind:
 
@@ -976,7 +981,7 @@ A 3D jet over the sea, one short introduction and three buttons: Simulate, Play 
 
 | Part | Key tests |
 |---|---|
-| Engine | Unit conversions; level flight for 60 s holds height within 5 m; fuel flow near 0.31 kg/s at 7,000 m and 250 m/s; same inputs give identical states |
+| Engine | Unit conversions; level flight for 60 s holds height within 5 m, flown with a level hold or the Flight Controller, not with fixed controls; fuel flow near 0.31 kg/s at 7,000 m and 250 m/s; same inputs give identical states |
 | Fuel | Fuel lost equals the change in tank contents; mass falls by the same amount |
 | Controller | Step tests in section 10, with settling times no more than 20% slower; left and right turns; outputs always within limits; no NaN |
 | Geography | Distances and bearings against known values |
@@ -1005,10 +1010,10 @@ The backend comes first. Each milestone is one or more small pull requests. **St
 |---|---|---|
 | **0** | Repository, `CLAUDE.md`, README, Python project, CI | A clean install and an empty test run pass on Windows and Linux |
 | **1** | JSBSim engine, units, geography | `python -m aircraft.cli fly --seconds 60` prints a level flight with fuel; engine tests pass |
-| **2** | Flight Controller and afterburner setting | Step tests pass; a command plots height, heading, speed and fuel for each step test |
-| **3** | Contracts, scenarios, six presets, two aircraft in one world | All presets validate and run |
+| **2** | Flight Controller and afterburner setting; it replaces the temporary `hold_level`, which is removed | Step tests pass; `hold_level` is gone; a command plots height, heading, speed and fuel for each step test |
+| **3** | Contracts, scenarios, six presets, two aircraft in one world | All presets validate and run; a start that cannot trim is rejected with a clear error |
 | **4** | Radar, god mode, jamming, observation | Sensor and leak tests pass |
-| **5** | Rules pilot, events, recorder, command-line runs | `cli run preset_4 --a rules --b rules --seed 42` finishes, records and repeats exactly |
+| **5** | Rules pilot, events, recorder, command-line runs; save the course seeds and measure the section 14.2 baseline again | `cli run preset_4 --a rules --b rules --seed 42` finishes, records and repeats exactly |
 | **6** | Reward, environment, training stages 1 and 2 | `check_env` passes; a stage 1 model passes its gate; results are reported honestly even if it fails |
 | **7** | Evaluation, model registry, stage 3 | A candidate is compared with the rules pilot, and a report is saved |
 | **8** | API, WebSocket, process management | A small test client starts a run and receives live state; view-filter tests pass |
@@ -1070,8 +1075,8 @@ Update this table in every pull request.
 
 | Milestone | Status | Date | Notes |
 |---|---|---|---|
-| 0 | Not started | | |
-| 1 | Not started | | |
+| 0 | Built, waiting for owner's review | 27 Dec 2026 | Python project, CLAUDE.md, README, CI on Windows and Linux |
+| 1 | Built, waiting for owner's review | 27 Dec 2026 | Engine, units, geography and `cli fly`. Measurements corrected sections 7, 8.1, 9, 11, 14.2 and 21, with the owner's approval; details in `docs/measurements.md` |
 | 2 | Not started | | |
 | 3 | Not started | | |
 | 4 | Not started | | |

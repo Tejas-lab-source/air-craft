@@ -1,0 +1,19 @@
+# Tool settings only. Dependencies are pinned in requirements.txt.
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "--strict-markers"
+markers = ["slow: takes longer than a few seconds"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "ANN", "PTH", "NPY", "RUF"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["aircraft", "tests"]
+strict = true
