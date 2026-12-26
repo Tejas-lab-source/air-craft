@@ -25,4 +25,6 @@ mypy
 pytest
 python -m aircraft.cli fly --seconds 60
 python -m aircraft.cli step-tests
+python -m aircraft.cli validate ../scenarios/presets/preset_4.json
+python -m aircraft.cli run preset_4
 ```

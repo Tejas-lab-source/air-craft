@@ -4,7 +4,7 @@ This file is the single source of truth for the project. It says what to build, 
 
 - **Owner:** Tejas
 - **Repository:** `air-craft`
-- **Status:** milestones 0 and 1 done, milestone 2 in review. See [section 24](#24-progress-log) for live progress.
+- **Status:** milestones 0 to 2 done, milestone 3 in review. See [section 24](#24-progress-log) for live progress.
 - **Written:** 27 December 2026
 
 **How to read the labels**
@@ -1106,8 +1106,8 @@ Update this table in every pull request.
 |---|---|---|---|
 | 0 | Done | 27 Dec 2026 | Python project, CLAUDE.md, README, CI on Windows and Linux |
 | 1 | Done | 27 Dec 2026 | Engine, units, geography and `cli fly`. Measurements corrected sections 7, 8.1, 9, 11, 14.2 and 21, with the owner's approval; details in `docs/measurements.md` |
-| 2 | Built, waiting for owner's review | 27 Dec 2026 | Flight Controller, afterburner setting and `cli step-tests`; `hold_level` is gone. `kivs` changed from 0.02 to 0.007 with the owner's approval, and bank protection was added at the owner's request. Safe range in section 10, details in `docs/flight_controller.md` |
-| 3 | Not started | | |
+| 2 | Done | 27 Dec 2026 | Flight Controller, afterburner setting and `cli step-tests`; `hold_level` is gone. `kivs` changed from 0.02 to 0.007 with the owner's approval, and bank protection was added at the owner's request. Safe range in section 10, details in `docs/flight_controller.md` |
+| 3 | Built, waiting for owner's review | 27 Dec 2026 | Contracts, scenario rules, six presets, generator, two aircraft in one world, wind, `cli validate` and `cli run`. **Differs from section 9:** start-up sets the wind, then `ic/vn-fps` and `ic/ve-fps` instead of `ic/vt-fps` (see `docs/world.md`). **Correction to sections 8.1, 10 and 11:** the start at 12,000 m and 150 m/s fails because of JSBSim's trim search, not because the jet cannot fly there (see `docs/measurements.md`) |
 | 4 | Not started | | |
 | 5 | Not started | | |
 | 6 | Not started | | |

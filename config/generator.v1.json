@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "alt_m": [5000, 9000],
+  "speed_mps": [220, 280],
+  "fuel_kg": [1500, 3000],
+  "wind_mps": [0, 20],
+  "leg_km": [15, 25],
+  "turn_max_deg": 60,
+  "climb_per_leg_max_m": 1000,
+  "waypoints": 5,
+  "start_from_centre_max_km": 20
+}
