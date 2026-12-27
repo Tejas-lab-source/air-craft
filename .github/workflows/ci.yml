@@ -35,3 +35,4 @@ jobs:
       - run: python -m aircraft.cli step-tests
       - run: python -m aircraft.cli validate ../scenarios/presets/preset_4.json
       - run: python -m aircraft.cli run preset_4
+      - run: python -m aircraft.cli sense preset_4

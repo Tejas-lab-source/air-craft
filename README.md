@@ -3,8 +3,8 @@
 A 3D aircraft simulation platform. JSBSim calculates the flight physics, Python
 runs the simulation, and a React page (later) shows it.
 
-The full design is in [PROJECT.md](PROJECT.md). Milestones 0 to 3 are built:
-JSON scenarios with two F-16s in one world, flown from the command line.
+The full design is in [PROJECT.md](PROJECT.md). Milestones 0 to 4 are built:
+JSON scenarios with two F-16s in one world, and radar that decides what each jet knows about the other.
 
 ## Install on Windows
 
@@ -62,6 +62,12 @@ python -m aircraft.cli validate ../scenarios/presets/preset_4.json
 python -m aircraft.cli run preset_4
 ```
 
+See what each jet detects, and from which source:
+
+```
+python -m aircraft.cli sense preset_4
+```
+
 `python -m aircraft.cli fly --help` lists the other options.
 
 ## Test
@@ -80,6 +86,8 @@ mypy
 - [JSON messages](docs/contracts.md)
 - [Scenarios](docs/scenarios.md)
 - [World and wind](docs/world.md)
+- [Radar, god mode and jamming](docs/sensors.md)
+- [Observation](docs/observation.md)
 - [Units](docs/units.md)
 - [Geography](docs/geo.md)
 - [Measured values compared with PROJECT.md](docs/measurements.md)

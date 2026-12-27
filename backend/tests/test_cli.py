@@ -89,3 +89,17 @@ def test_run_every_preset(preset_id: str, capsys: pytest.CaptureFixture[str]) ->
         assert float(row[5]) == pytest.approx(heading, abs=0.2)
         assert float(row[6]) == pytest.approx(250, abs=0.5)
         assert float(row[9]) == pytest.approx(2.5, abs=0.01)
+
+
+def test_sense_prints_sources_and_the_reason(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["sense", "preset_2", "--seconds", "10", "--every", "5"]) == 0
+    output = capsys.readouterr().out
+    assert "0.0 s  C1: B is inside coverage" in output
+    assert "0.5 s  A carrier: contact found" in output
+    assert "No jet detected" not in output
+    (row,) = [line for line in output.splitlines() if line.startswith("    10  ")]
+    assert row.split()[1] == "-"  # own radar of A sees nothing, its carrier does
+    assert "km" in row
+
+    assert main(["sense", "preset_1", "--seconds", "2"]) == 0
+    assert "No jet detected the other" in capsys.readouterr().out

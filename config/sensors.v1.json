@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "own": { "update_every_s": 1, "delay_s": 0, "error_m": 100 },
+  "carrier": { "update_every_s": 2, "delay_s": 0.5, "error_m": 400 },
+  "drop_after_s": 10,
+  "jamming": { "range_factor": 0.5, "error_factor": 5, "miss_chance": 0.3 }
+}
