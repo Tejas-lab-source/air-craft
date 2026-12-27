@@ -10,6 +10,7 @@ export const hasLeftoverRace = () => localStorage.getItem(RACE_KEY) !== null;
 export async function endLeftoverRace(): Promise<void> {
   const id = localStorage.getItem(RACE_KEY);
   if (id === null) return;
-  localStorage.removeItem(RACE_KEY);
   await stopRun(id);
+  // Only now: a page that is being closed never gets here, and the next page must still find it.
+  if (localStorage.getItem(RACE_KEY) === id) localStorage.removeItem(RACE_KEY);
 }

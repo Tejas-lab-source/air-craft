@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import keyboard from "../../../config/keyboard.v1.json";
 import { fromLocal } from "../map2d/geo";
 import { Play } from "../pages/Play";
+import { RACE_KEY } from "../services/race";
 import { useLive } from "../store/live";
 import { ownPart, playerClock, usePlayer } from "../store/player";
 import { useServer } from "../store/server";
@@ -296,5 +297,10 @@ describe("a race", () => {
     const stopper = FakeSocket.all.at(-1)!;
     stopper.onopen();
     expect(stopper.sent).toEqual([{ type: "stop" }]);
+    // If the page dies now, the next page still knows which race to end.
+    expect(localStorage.getItem(RACE_KEY)).toBe("race-1");
+    stopper.onclose({ code: 1000 });
+    await vi.advanceTimersByTimeAsync(10);
+    expect(localStorage.getItem(RACE_KEY)).toBeNull();
   });
 });

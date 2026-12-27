@@ -75,8 +75,8 @@ The screen itself adds some milliseconds that a page cannot measure.
 
 | Measured on the build machine, without a graphics card | Pictures per second | Key to picture |
 |---|---|---|
-| Normal window with the map | 26 | 167 ms, **over the target** |
-| Small window without the map | 60 | 67 ms |
+| Normal window with the map | 25 | 146 ms, **over the target** |
+| Small window without the map | 60 | 62 ms |
 
 Of this, the server's answer takes about 11 ms, and 33 ms are the smoothing of section 19.1. The rest
 is drawing. So the target needs about 60 pictures per second. **It is not measured on the owner's
@@ -97,4 +97,4 @@ socket held small messages back.
 - `test_quick_race.py`: equal courses; a player that can only hold and release the keys finishes from
   both sides. It reads the same `config/keyboard.v1.json` as the page.
 - `test_server.py`: a real player connection never contains the undetected jet.
-- By hand in a real browser: the whole quick race with real key events, 4:06.8 against 4:30.3.
+- By hand in a real browser: the whole quick race with real key events, 4:06.3 against 4:17.2.
