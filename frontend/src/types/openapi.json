@@ -353,6 +353,120 @@
      }
     ]
    },
+   "Comparison": {
+    "additionalProperties": false,
+    "properties": {
+     "comparison_id": {
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "title": "Comparison Id",
+      "type": "string"
+     },
+     "created": {
+      "title": "Created",
+      "type": "string"
+     },
+     "first_seed": {
+      "title": "First Seed",
+      "type": "integer"
+     },
+     "pairs": {
+      "items": {
+       "$ref": "#/components/schemas/PairResult"
+      },
+      "title": "Pairs",
+      "type": "array"
+     },
+     "pilots": {
+      "items": {
+       "$ref": "#/components/schemas/PilotResult"
+      },
+      "title": "Pilots",
+      "type": "array"
+     },
+     "reference": {
+      "title": "Reference",
+      "type": "string"
+     },
+     "reward_version": {
+      "minimum": 1.0,
+      "title": "Reward Version",
+      "type": "integer"
+     },
+     "scenarios": {
+      "minimum": 1.0,
+      "title": "Scenarios",
+      "type": "integer"
+     },
+     "stage": {
+      "title": "Stage",
+      "type": "string"
+     },
+     "version": {
+      "const": 1,
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "comparison_id",
+     "created",
+     "stage",
+     "reward_version",
+     "first_seed",
+     "scenarios",
+     "reference",
+     "pilots",
+     "pairs"
+    ],
+    "title": "Comparison",
+    "type": "object"
+   },
+   "ComparisonRequest": {
+    "additionalProperties": false,
+    "description": "There is no field for seeds on purpose: a comparison always uses the validation seeds.",
+    "properties": {
+     "pilots": {
+      "items": {
+       "pattern": "^[A-Za-z0-9_-]{1,64}$",
+       "type": "string"
+      },
+      "maxItems": 6,
+      "minItems": 2,
+      "title": "Pilots",
+      "type": "array"
+     },
+     "reward_version": {
+      "title": "Reward Version",
+      "type": "integer"
+     },
+     "scenarios": {
+      "default": 100,
+      "enum": [
+       20,
+       50,
+       100
+      ],
+      "title": "Scenarios",
+      "type": "integer"
+     },
+     "stage": {
+      "default": "3",
+      "enum": [
+       "2",
+       "3"
+      ],
+      "title": "Stage",
+      "type": "string"
+     }
+    },
+    "required": [
+     "pilots",
+     "reward_version"
+    ],
+    "title": "ComparisonRequest",
+    "type": "object"
+   },
    "Contact": {
     "additionalProperties": false,
     "description": "What a radar believes about another aircraft. Never its true position.",
@@ -589,6 +703,17 @@
       ],
       "title": "Git Commit"
      },
+     "honest_fuel_kg": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Honest Fuel Kg"
+     },
      "report": {
       "title": "Report",
       "type": "string"
@@ -612,6 +737,17 @@
      "stage": {
       "title": "Stage",
       "type": "string"
+     },
+     "throttle_travel": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Throttle Travel"
      }
     },
     "required": [
@@ -739,6 +875,17 @@
    "Health": {
     "additionalProperties": false,
     "properties": {
+     "busy": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Busy"
+     },
      "status": {
       "const": "ok",
       "title": "Status",
@@ -754,7 +901,8 @@
     },
     "required": [
      "status",
-     "versions"
+     "versions",
+     "busy"
     ],
     "title": "Health",
     "type": "object"
@@ -772,6 +920,31 @@
      "type"
     ],
     "title": "HumanPilotChoice",
+    "type": "object"
+   },
+   "InputGroup": {
+    "additionalProperties": false,
+    "description": "Some of the 42 numbers that every model sees.",
+    "properties": {
+     "count": {
+      "title": "Count",
+      "type": "integer"
+     },
+     "help": {
+      "title": "Help",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "count",
+     "help"
+    ],
+    "title": "InputGroup",
     "type": "object"
    },
    "Interval": {
@@ -940,6 +1113,17 @@
       "title": "Reward Versions",
       "type": "object"
      },
+     "saved_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Saved At"
+     },
      "stage": {
       "title": "Stage",
       "type": "string"
@@ -1021,6 +1205,10 @@
      "card": {
       "$ref": "#/components/schemas/ModelCard"
      },
+     "date": {
+      "title": "Date",
+      "type": "string"
+     },
      "evaluating": {
       "title": "Evaluating",
       "type": "boolean"
@@ -1035,14 +1223,50 @@
        }
       ],
       "title": "Evaluation Error"
+     },
+     "needs_evaluation": {
+      "title": "Needs Evaluation",
+      "type": "boolean"
+     },
+     "reward_version": {
+      "title": "Reward Version",
+      "type": "integer"
      }
     },
     "required": [
      "card",
+     "date",
+     "reward_version",
+     "needs_evaluation",
      "evaluating",
      "evaluation_error"
     ],
     "title": "ModelView",
+    "type": "object"
+   },
+   "PairResult": {
+    "additionalProperties": false,
+    "description": "One pilot minus the reference, scenario by scenario.",
+    "properties": {
+     "better_on": {
+      "minimum": 0.0,
+      "title": "Better On",
+      "type": "integer"
+     },
+     "difference": {
+      "$ref": "#/components/schemas/Interval"
+     },
+     "pilot": {
+      "title": "Pilot",
+      "type": "string"
+     }
+    },
+    "required": [
+     "pilot",
+     "difference",
+     "better_on"
+    ],
+    "title": "PairResult",
     "type": "object"
    },
    "PauseCommand": {
@@ -1058,6 +1282,74 @@
      "type"
     ],
     "title": "PauseCommand",
+    "type": "object"
+   },
+   "PilotResult": {
+    "additionalProperties": false,
+    "description": "Mean values over all scenarios.",
+    "properties": {
+     "completed": {
+      "title": "Completed",
+      "type": "number"
+     },
+     "crash_rate": {
+      "title": "Crash Rate",
+      "type": "number"
+     },
+     "fuel_kg": {
+      "title": "Fuel Kg",
+      "type": "number"
+     },
+     "honest_fuel_kg": {
+      "title": "Honest Fuel Kg",
+      "type": "number"
+     },
+     "pilot": {
+      "title": "Pilot",
+      "type": "string"
+     },
+     "rewards": {
+      "items": {
+       "type": "number"
+      },
+      "title": "Rewards",
+      "type": "array"
+     },
+     "score": {
+      "title": "Score",
+      "type": "number"
+     },
+     "spread": {
+      "title": "Spread",
+      "type": "number"
+     },
+     "throttle_travel": {
+      "title": "Throttle Travel",
+      "type": "number"
+     },
+     "time_s": {
+      "title": "Time S",
+      "type": "number"
+     },
+     "worst": {
+      "title": "Worst",
+      "type": "number"
+     }
+    },
+    "required": [
+     "pilot",
+     "score",
+     "spread",
+     "worst",
+     "completed",
+     "crash_rate",
+     "time_s",
+     "fuel_kg",
+     "honest_fuel_kg",
+     "throttle_travel",
+     "rewards"
+    ],
+    "title": "PilotResult",
     "type": "object"
    },
    "PlayerAircraft": {
@@ -1564,6 +1856,123 @@
      "type"
     ],
     "title": "ResumeCommand",
+    "type": "object"
+   },
+   "RewardRequest": {
+    "additionalProperties": false,
+    "description": "Values that are left out stay as they are in the version it is based on.",
+    "properties": {
+     "based_on": {
+      "title": "Based On",
+      "type": "integer"
+     },
+     "name": {
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "title": "Name",
+      "type": "string"
+     },
+     "values": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "title": "Values",
+      "type": "object"
+     }
+    },
+    "required": [
+     "name",
+     "based_on",
+     "values"
+    ],
+    "title": "RewardRequest",
+    "type": "object"
+   },
+   "RewardValue": {
+    "additionalProperties": false,
+    "properties": {
+     "help": {
+      "title": "Help",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "max": {
+      "title": "Max",
+      "type": "number"
+     },
+     "min": {
+      "title": "Min",
+      "type": "number"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "label",
+     "min",
+     "max",
+     "help"
+    ],
+    "title": "RewardValue",
+    "type": "object"
+   },
+   "RewardView": {
+    "additionalProperties": false,
+    "properties": {
+     "based_on": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Based On"
+     },
+     "help": {
+      "title": "Help",
+      "type": "string"
+     },
+     "honest_fuel": {
+      "title": "Honest Fuel",
+      "type": "boolean"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "read_only": {
+      "title": "Read Only",
+      "type": "boolean"
+     },
+     "values": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "title": "Values",
+      "type": "object"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "name",
+     "help",
+     "read_only",
+     "based_on",
+     "honest_fuel",
+     "values"
+    ],
+    "title": "RewardView",
     "type": "object"
    },
    "RulesPilotChoice": {
@@ -2115,6 +2524,56 @@
      }
     ]
    },
+   "StageInfo": {
+    "additionalProperties": false,
+    "properties": {
+     "gate": {
+      "title": "Gate",
+      "type": "string"
+     },
+     "help": {
+      "title": "Help",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "suggested_parent": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Suggested Parent"
+     },
+     "task": {
+      "enum": [
+       "hold",
+       "waypoints"
+      ],
+      "title": "Task",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "help",
+     "gate",
+     "id",
+     "task",
+     "suggested_parent"
+    ],
+    "title": "StageInfo",
+    "type": "object"
+   },
    "Start": {
     "additionalProperties": false,
     "properties": {
@@ -2366,6 +2825,12 @@
      "config": {
       "$ref": "#/components/schemas/TrainingConfig"
      },
+     "first_scenario": {
+      "default": 0,
+      "minimum": 0.0,
+      "title": "First Scenario",
+      "type": "integer"
+     },
      "git_commit": {
       "anyOf": [
        {
@@ -2405,6 +2870,12 @@
       ],
       "title": "Parent Model"
      },
+     "scenarios": {
+      "default": 1000000,
+      "minimum": 1.0,
+      "title": "Scenarios",
+      "type": "integer"
+     },
      "seed": {
       "minimum": 0.0,
       "title": "Seed",
@@ -2429,6 +2900,18 @@
       "const": 1,
       "title": "Version",
       "type": "integer"
+     },
+     "waypoint_reward_version": {
+      "anyOf": [
+       {
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Waypoint Reward Version"
      }
     },
     "required": [
@@ -2461,8 +2944,20 @@
       ],
       "title": "Default"
      },
+     "group": {
+      "enum": [
+       "basic",
+       "advanced"
+      ],
+      "title": "Group",
+      "type": "string"
+     },
      "help": {
       "title": "Help",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
       "type": "string"
      },
      "max": {
@@ -2488,6 +2983,8 @@
     },
     "required": [
      "name",
+     "label",
+     "group",
      "type",
      "min",
      "max",
@@ -2499,14 +2996,36 @@
    "TrainingOptions": {
     "additionalProperties": false,
     "properties": {
-     "defaults": {
-      "$ref": "#/components/schemas/TrainingConfig"
+     "cores": {
+      "title": "Cores",
+      "type": "integer"
+     },
+     "inputs": {
+      "items": {
+       "$ref": "#/components/schemas/InputGroup"
+      },
+      "title": "Inputs",
+      "type": "array"
      },
      "parent_models": {
       "items": {
        "type": "string"
       },
       "title": "Parent Models",
+      "type": "array"
+     },
+     "reward_values": {
+      "items": {
+       "$ref": "#/components/schemas/RewardValue"
+      },
+      "title": "Reward Values",
+      "type": "array"
+     },
+     "rewards": {
+      "items": {
+       "$ref": "#/components/schemas/RewardView"
+      },
+      "title": "Rewards",
       "type": "array"
      },
      "settings": {
@@ -2518,17 +3037,42 @@
      },
      "stages": {
       "items": {
-       "type": "string"
+       "$ref": "#/components/schemas/StageInfo"
       },
       "title": "Stages",
       "type": "array"
+     },
+     "standard_reward": {
+      "title": "Standard Reward",
+      "type": "integer"
+     },
+     "steps_per_second": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Steps Per Second"
+     },
+     "training_scenarios": {
+      "title": "Training Scenarios",
+      "type": "integer"
      }
     },
     "required": [
      "stages",
      "parent_models",
      "settings",
-     "defaults"
+     "reward_values",
+     "rewards",
+     "standard_reward",
+     "inputs",
+     "training_scenarios",
+     "cores",
+     "steps_per_second"
     ],
     "title": "TrainingOptions",
     "type": "object"
@@ -2536,6 +3080,12 @@
    "TrainingRequest": {
     "additionalProperties": false,
     "properties": {
+     "first_scenario": {
+      "default": 0,
+      "minimum": 0.0,
+      "title": "First Scenario",
+      "type": "integer"
+     },
      "job_id": {
       "pattern": "^[A-Za-z0-9_-]{1,64}$",
       "title": "Job Id",
@@ -2558,6 +3108,23 @@
        }
       ],
       "title": "Parent Model"
+     },
+     "reward_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reward Version"
+     },
+     "scenarios": {
+      "default": 1000000,
+      "minimum": 1.0,
+      "title": "Scenarios",
+      "type": "integer"
      },
      "seed": {
       "default": 0,
@@ -2587,6 +3154,10 @@
    "TrainingView": {
     "additionalProperties": false,
     "properties": {
+     "has_model": {
+      "title": "Has Model",
+      "type": "boolean"
+     },
      "job": {
       "$ref": "#/components/schemas/TrainingJob"
      },
@@ -2613,12 +3184,42 @@
        }
       ],
       "title": "Last Validation"
+     },
+     "seconds_left": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seconds Left"
+     },
+     "steps": {
+      "title": "Steps",
+      "type": "integer"
+     },
+     "steps_per_second": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Steps Per Second"
      }
     },
     "required": [
      "job",
+     "steps",
+     "steps_per_second",
+     "seconds_left",
      "last_update",
-     "last_validation"
+     "last_validation",
+     "has_model"
     ],
     "title": "TrainingView",
     "type": "object"
@@ -2723,6 +3324,45 @@
     ],
     "title": "WaypointRace",
     "type": "object"
+   },
+   "Work": {
+    "additionalProperties": false,
+    "description": "The evaluation or comparison that is going on, and how many flights are done.",
+    "properties": {
+     "done": {
+      "title": "Done",
+      "type": "integer"
+     },
+     "kind": {
+      "enum": [
+       "evaluation",
+       "comparison"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "seconds": {
+      "title": "Seconds",
+      "type": "number"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "kind",
+     "name",
+     "done",
+     "total",
+     "seconds"
+    ],
+    "title": "Work",
+    "type": "object"
    }
   }
  },
@@ -2732,6 +3372,113 @@
  },
  "openapi": "3.1.0",
  "paths": {
+  "/api/comparisons": {
+   "get": {
+    "operationId": "comparisons_api_comparisons_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Comparison"
+         },
+         "title": "Response Comparisons Api Comparisons Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Comparisons",
+    "tags": [
+     "comparisons"
+    ]
+   },
+   "post": {
+    "operationId": "start_comparison_api_comparisons_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ComparisonRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Work"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Start Comparison",
+    "tags": [
+     "comparisons"
+    ]
+   }
+  },
+  "/api/comparisons/{comparison_id}": {
+   "get": {
+    "operationId": "comparison_api_comparisons__comparison_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "comparison_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[A-Za-z0-9_-]{1,64}$",
+       "title": "Comparison Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Comparison"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Comparison",
+    "tags": [
+     "comparisons"
+    ]
+   }
+  },
   "/api/health": {
    "get": {
     "operationId": "health_api_health_get",
@@ -2818,9 +3565,53 @@
     ]
    }
   },
+  "/api/models/{model_id}/decide": {
+   "post": {
+    "description": "Accept or reject it. The evaluation decides, not the person who asks.",
+    "operationId": "decide_model_api_models__model_id__decide_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "model_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[A-Za-z0-9_-]{1,64}$",
+       "title": "Model Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ModelView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Decide Model",
+    "tags": [
+     "models"
+    ]
+   }
+  },
   "/api/models/{model_id}/evaluate": {
    "post": {
-    "description": "Fly the 100 validation courses. The result appears in the model's card after some minutes.",
+    "description": "Fly the 100 validation courses. The result appears in the model's card after some minutes.\n\nThe final test cannot be started here: it counts only once, and never for tuning.",
     "operationId": "evaluate_model_api_models__model_id__evaluate_post",
     "parameters": [
      {
@@ -2922,6 +3713,70 @@
     "summary": "Load Recording",
     "tags": [
      "recordings"
+    ]
+   }
+  },
+  "/api/rewards": {
+   "get": {
+    "operationId": "list_rewards_api_rewards_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/RewardView"
+         },
+         "title": "Response List Rewards Api Rewards Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Rewards",
+    "tags": [
+     "rewards"
+    ]
+   },
+   "post": {
+    "operationId": "save_reward_api_rewards_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RewardRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RewardView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Reward",
+    "tags": [
+     "rewards"
     ]
    }
   },
@@ -3217,6 +4072,55 @@
     ]
    }
   },
+  "/api/training-jobs/{job_id}/progress": {
+   "get": {
+    "description": "Every line so far, for the curves of a training that is over.",
+    "operationId": "training_progress_api_training_jobs__job_id__progress_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "job_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[A-Za-z0-9_-]{1,64}$",
+       "title": "Job Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "title": "Response Training Progress Api Training Jobs  Job Id  Progress Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Training Progress",
+    "tags": [
+     "training"
+    ]
+   }
+  },
   "/api/training-jobs/{job_id}/{action}": {
    "post": {
     "operationId": "control_training_api_training_jobs__job_id___action__post",
@@ -3293,6 +4197,35 @@
     "summary": "Training Options",
     "tags": [
      "training"
+    ]
+   }
+  },
+  "/api/work": {
+   "get": {
+    "operationId": "read_work_api_work_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/Work"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "title": "Response Read Work Api Work Get"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Read Work",
+    "tags": [
+     "comparisons"
     ]
    }
   }

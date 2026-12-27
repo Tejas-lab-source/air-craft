@@ -1,18 +1,24 @@
 """Start, watch and stop the processes that do the work."""
 
 import asyncio
+import json
+import sys
 import threading
+import time
 from collections.abc import Callable
 from datetime import datetime
 from multiprocessing import get_context
 from multiprocessing.connection import Connection
 from multiprocessing.context import SpawnProcess
 from pathlib import Path
+from typing import Literal
+
+import psutil  # type: ignore[import-untyped]
 
 from aircraft.api.errors import ApiError
 from aircraft.api.mailbox import Mailbox
 from aircraft.api.view_filter import player_event, player_snapshot
-from aircraft.contracts.api import RunView
+from aircraft.contracts.api import ComparisonRequest, RunView, Work
 from aircraft.contracts.base import AircraftId, Message
 from aircraft.contracts.commands import Command, PauseCommand, ResumeCommand, StopCommand
 from aircraft.contracts.events import Event
@@ -31,6 +37,7 @@ from aircraft.rl.jobs import (
 )
 from aircraft.simulation.children import end_child, start_child
 from aircraft.simulation.live import LiveJob, fly_live
+from aircraft.storage.files import replace_text, work_path
 
 ENDED: tuple[RunState, ...] = ("finished", "stopped", "failed")
 RUNS_TO_REMEMBER = 20
@@ -240,81 +247,144 @@ class RunManager:
 
 
 def _train(job_id: str, data_folder: Path) -> None:
+    _be_polite()
     from aircraft.rl.train import Trainer  # PyTorch is loaded in this process only
 
     Trainer(job_id, data_folder).run()
 
 
 def _evaluate(model_id: str, processes: int, data_folder: Path) -> None:
+    _be_polite()
     from aircraft.evaluation.registry import evaluate
 
-    evaluate(model_id, "3", "validation", processes, data_folder)
+    evaluate(model_id, "3", "validation", processes, data_folder, _reporter(data_folder))
+
+
+def _compare(comparison_id: str, request_json: str, processes: int, data_folder: Path) -> None:
+    _be_polite()
+    from aircraft.evaluation.comparison import compare
+
+    wish = ComparisonRequest.model_validate_json(request_json)
+    compare(
+        comparison_id,
+        wish.pilots,
+        wish.stage,
+        wish.reward_version,
+        wish.scenarios,
+        processes,
+        data_folder,
+        _reporter(data_folder),
+    )
+
+
+def _be_polite() -> None:
+    """A live flight goes first when both want the processor. Workers inherit this."""
+    low = psutil.BELOW_NORMAL_PRIORITY_CLASS if sys.platform == "win32" else 10
+    psutil.Process().nice(low)
+
+
+def _reporter(data_folder: Path) -> Callable[[int, int], None]:
+    """Writes how many flights are done, where the server can read it."""
+    return lambda done, total: replace_text(work_path(data_folder), json.dumps([done, total]))
 
 
 class JobManager:
-    """One heavy job at a time: a training or an evaluation."""
+    """One heavy job at a time: a training, an evaluation or a comparison."""
 
     def __init__(self, data_folder: Path) -> None:
         self._data = data_folder
         self._process: SpawnProcess | None = None
-        self._training: str | None = None
-        self.evaluating: str | None = None
-        self.evaluation_errors: dict[str, str] = {}
+        self._kind: Literal["training", "evaluation", "comparison"] = "training"
+        self._name = ""
+        self._since = 0.0
+        self.errors: dict[str, str] = {}
+        """Why the last evaluation or comparison with this name failed."""
 
     def train(self, job_id: str) -> None:
         self.check_free()
         forget_wishes(job_id, self._data)
         job = read_job(job_id, self._data)
-        self._process = start_child(_train, job_id, self._data)
-        self._training = job_id
+        process = self._start("training", job_id, _train, job_id, self._data)
         # The process does this as well, but only after some seconds of loading PyTorch.
-        write_process(job_id, self._process.pid, self._data)
+        write_process(job_id, process.pid, self._data)
         write_job(job.model_copy(update={"status": "running"}), self._data)
 
     def evaluate(self, model_id: str, processes: int) -> None:
+        self._start("evaluation", model_id, _evaluate, model_id, processes, self._data)
+
+    def compare(self, comparison_id: str, request: ComparisonRequest, processes: int) -> None:
+        text = request.model_dump_json()
+        self._start(
+            "comparison", comparison_id, _compare, comparison_id, text, processes, self._data
+        )
+
+    def _start(
+        self,
+        kind: Literal["training", "evaluation", "comparison"],
+        name: str,
+        work: Callable[..., None],
+        *arguments: object,
+    ) -> SpawnProcess:
         self.check_free()
-        self.evaluation_errors.pop(model_id, None)
-        self._process = start_child(_evaluate, model_id, processes, self._data)
-        self.evaluating = model_id
+        self.errors.pop(name, None)
+        work_path(self._data).unlink(missing_ok=True)
+        self._process = start_child(work, *arguments)
+        self._kind, self._name, self._since = kind, name, time.monotonic()
+        return self._process
+
+    @property
+    def busy(self) -> str | None:
+        """What uses the computer now, for a person to read."""
+        self.look()
+        return None if self._process is None else f"{self._kind} {self._name}"
+
+    def work(self) -> Work | None:
+        """How far an evaluation or comparison is. A training has its own progress file."""
+        self.look()
+        if self._process is None or self._kind == "training":
+            return None
+        try:
+            done, total = json.loads(work_path(self._data).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            done, total = 0, 0  # it is still starting
+        seconds = time.monotonic() - self._since
+        return Work(kind=self._kind, name=self._name, done=done, total=total, seconds=seconds)
 
     def look(self) -> None:
         """Notice a process that has ended. Called before every answer about jobs."""
         if self._process is None or self._process.is_alive():
             return
-        failed = self._process.exitcode != 0
-        if self._training is not None:
-            job = read_job(self._training, self._data)
+        if self._kind == "training":
+            job = read_job(self._name, self._data)
             if job.status == "running":  # it died without a word; the last checkpoint is safe
                 write_job(job.model_copy(update={"status": "failed"}), self._data)
-        if self.evaluating is not None and failed:
-            self.evaluation_errors[self.evaluating] = "The evaluation process ended with an error"
-        self._process = self._training = self.evaluating = None
+        elif self._process.exitcode != 0:
+            self.errors[self._name] = f"The {self._kind} ended with an error"
+        self._process = None
 
     def shut_down(self) -> None:
         """A training is paused, so it can be resumed later. Then make sure that it is gone."""
         self.look()
         if self._process is None:
             return
-        if self._training is not None:
+        is_training = self._kind == "training"
+        if is_training:
             try:
-                ask_job(self._training, "pause", self._data)
+                ask_job(self._name, "pause", self._data)
             except ValueError:
                 pass  # it has just ended by itself
-        end_child(self._process, patience_s=8 if self._training else 0)
-        if self._training is not None:
-            job = read_job(self._training, self._data)
+        end_child(self._process, patience_s=8 if is_training else 0)
+        if is_training:
+            job = read_job(self._name, self._data)
             if job.status == "running":
                 write_job(job.model_copy(update={"status": "paused"}), self._data)
-        self._process = self._training = self.evaluating = None
+        self._process = None
 
     def check_free(self) -> None:
         """Raise an error when another heavy job is going on."""
-        self.look()
-        if self._process is not None:
-            what = (
-                f"training {self._training}" if self._training else f"evaluating {self.evaluating}"
-            )
-            raise ApiError(409, "job_active", f"The server is {what}. Wait, or stop it first")
+        busy = self.busy
+        if busy is not None:
+            raise ApiError(409, "job_active", f"The server is busy: {busy}. Wait, or stop it first")
         for job in list_jobs(self._data):
             if job.status == "running":  # started from the command line
                 raise ApiError(409, "job_active", f"Job {job.job_id} is running already")

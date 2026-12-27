@@ -10,7 +10,16 @@ import pytest
 from fastapi.testclient import TestClient
 
 from aircraft.api.main import HOST, create_app, make_server, open_socket
-from aircraft.rl.jobs import create_job, load_training_config, read_job, write_job
+from aircraft.rl.jobs import (
+    create_job,
+    load_training_config,
+    measured_speed,
+    read_job,
+    seconds_left,
+    write_job,
+)
+from aircraft.rl.observation import OBSERVATION_SIZE
+from aircraft.rl.reward import CONFIG_FOLDER, load_waypoint_reward
 from aircraft.scenarios.loader import BUILT_IN_IDS, PRESET_FOLDER
 
 BASE = "http://127.0.0.1"
@@ -122,7 +131,9 @@ def test_recordings_skip_broken_files(api: TestClient, tmp_path: Path) -> None:
 
 def test_training_options_match_the_real_settings(api: TestClient) -> None:
     options = api.get("/api/training-options").json()
-    assert options["stages"] == ["1", "2", "3"]
+    assert [stage["id"] for stage in options["stages"]] == ["1", "2", "3"]
+    assert sum(group["count"] for group in options["inputs"]) == OBSERVATION_SIZE
+    assert options["standard_reward"] == 3
     defaults = load_training_config().model_dump()
     for option in options["settings"]:
         assert option["min"] <= option["default"] <= option["max"]
@@ -139,7 +150,12 @@ def test_training_requests_are_checked(api: TestClient, tmp_path: Path) -> None:
     assert refused(settings={"n_envs": 1.5}) == "settings.n_envs"
     assert refused(settings={"batch_size": "NaN"}) == "settings.batch_size"
     assert refused(settings={"secret": 1}) == "settings.secret"
-    refused(stage="99")
+    assert refused(stage="99") == "stage"
+    assert refused(parent_model="nothing") == "parent_model"
+    assert refused(reward_version=99) == "reward_version"
+    assert refused(settings={"batch_size": 8192, "n_envs": 1, "n_steps": 64}) == (
+        "settings.batch_size"
+    )
     assert not (tmp_path / "training").exists() or not list((tmp_path / "training").iterdir())
     assert api.post("/api/training-jobs/nothing/pause").status_code == 404
 
@@ -149,3 +165,86 @@ def test_a_job_whose_process_died_is_marked_failed(api: TestClient, tmp_path: Pa
     write_job(read_job("dead", tmp_path).model_copy(update={"status": "running"}), tmp_path)
     assert api.get("/api/training-jobs").json()[0]["job"]["status"] == "failed"
     assert read_job("dead", tmp_path).status == "failed"
+
+
+@pytest.mark.parametrize(("first", "count"), [(1_000_000, 100), (2_000_000, 100), (999_999, 2)])
+def test_a_training_can_never_use_the_scenarios_that_judge_it(
+    api: TestClient, tmp_path: Path, first: int, count: int
+) -> None:
+    """Neither the validation seeds nor the final test seeds (PROJECT.md section 16.1)."""
+    wish = {"job_id": "cheat", "stage": "3", "first_scenario": first, "scenarios": count}
+    reply = api.post("/api/training-jobs", json=wish)
+    assert (reply.status_code, reply.json()["field"]) == (422, "scenarios")
+    assert not (tmp_path / "training" / "cheat").exists()
+
+
+def test_no_address_of_the_page_takes_other_seeds(api: TestClient) -> None:
+    """The final test counts only once. From the page it cannot even be asked for."""
+    wish = {"pilots": ["rules", "tuned_rules"], "reward_version": 3}
+    for extra in ({"seeds": [2_000_000]}, {"first_seed": 2_000_000}, {"scenarios": 1000}):
+        assert api.post("/api/comparisons", json=wish | extra).status_code == 422
+    description = json.dumps(api.get("/openapi.json").json()["paths"])
+    assert "seed_set" not in description
+    assert "final" not in description.replace("The final test cannot be started here", "")
+
+
+def test_changed_reward_values_become_a_new_version(api: TestClient, tmp_path: Path) -> None:
+    before = {path.name: path.read_bytes() for path in CONFIG_FOLDER.glob("reward.*")}
+    wish = {"name": "less-fuel", "based_on": 3, "values": {"fuel_per_kg": -0.3}}
+    made = api.post("/api/rewards", json=wish).json()
+    assert (made["version"], made["based_on"], made["read_only"]) == (101, 3, False)
+    assert made["values"]["fuel_per_kg"] == -0.3
+    assert made["honest_fuel"] is True
+    saved = load_waypoint_reward(101, tmp_path)
+    assert (saved.name, saved.waypoint) == ("less-fuel", 10)
+
+    second = api.post("/api/rewards", json=wish | {"name": "more", "values": {"waypoint": 20}})
+    assert second.json()["version"] == 102
+    assert load_waypoint_reward(101, tmp_path) == saved  # the first one has not changed
+    assert {path.name: path.read_bytes() for path in CONFIG_FOLDER.glob("reward.*")} == before
+    assert [reward["version"] for reward in api.get("/api/rewards").json()] == [1, 2, 3, 101, 102]
+
+
+def test_wrong_reward_versions_name_the_field(api: TestClient) -> None:
+    def refused(**changes: object) -> str:
+        wish = {"name": "new", "based_on": 3, "values": {"fuel_per_kg": -0.3}}
+        reply = api.post("/api/rewards", json=wish | changes)
+        assert reply.status_code == 422
+        return str(reply.json()["field"])
+
+    assert refused(values={"fuel_per_kg": 1}) == "values.fuel_per_kg"  # points for wasting fuel
+    assert refused(values={"magic": 1}) == "values.magic"
+    assert refused(based_on=77) == "based_on"
+    assert refused(name="../v3") == "name"
+    assert refused(values={}) == "name"  # exactly version 3 again
+    api.post("/api/rewards", json={"name": "new", "based_on": 3, "values": {"waypoint": 11}})
+    assert refused() == "name"  # the name is taken
+
+
+def test_comparisons_are_checked(api: TestClient) -> None:
+    def refused(**changes: object) -> str:
+        wish = {"pilots": ["rules", "tuned_rules"], "reward_version": 3, "scenarios": 20}
+        reply = api.post("/api/comparisons", json=wish | changes)
+        assert reply.status_code == 422
+        return str(reply.json()["field"])
+
+    assert refused(pilots=["rules"]) == "pilots"
+    assert refused(pilots=["rules", "rules"]) == "pilots"
+    assert refused(pilots=["rules", "nothing"]) == "pilots[1]"
+    assert refused(reward_version=50) == "reward_version"
+
+
+def test_the_time_left_comes_from_the_measured_speed(tmp_path: Path) -> None:
+    job = create_job("timed", "1", load_training_config(), 0, None, "", tmp_path)
+    running = job.model_copy(update={"status": "running"})
+    lines = [
+        {"type": "start", "steps": 0, "at": 0.0},
+        {"type": "update", "steps": 100_000, "at": 100.0},
+        {"type": "start", "steps": 100_000, "at": 5000.0},  # a long pause does not count
+        {"type": "update", "steps": 200_000, "at": 5100.0},
+    ]
+    assert measured_speed(lines) is None  # one round after the start is not enough
+    lines += [{"type": "validation", "steps": 200_000, "at": 5200.0}]  # but its time counts
+    assert measured_speed(lines) == 500
+    assert seconds_left(running, lines) == (3_000_000 - 200_000) / 500
+    assert seconds_left(job, lines) is None  # it does not run

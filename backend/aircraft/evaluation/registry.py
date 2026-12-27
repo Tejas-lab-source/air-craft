@@ -3,7 +3,8 @@
 Each model is a folder in data/models with its network and a card, model.json.
 """
 
-from collections.abc import Sequence
+import statistics
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Literal
 
@@ -13,6 +14,7 @@ from aircraft.evaluation.report import Results, write_report
 from aircraft.evaluation.score import check_gate, fly_all
 from aircraft.recording.recorder import git_commit
 from aircraft.rl.episode import Summary
+from aircraft.rl.reward import WaypointReward
 from aircraft.rl.tasks import VALIDATION_SEEDS, load_stages
 from aircraft.storage.files import (
     DATA_FOLDER,
@@ -64,6 +66,8 @@ def fly_pilots(
     seeds: Sequence[int],
     processes: int,
     data_folder: Path = DATA_FOLDER,
+    reward: WaypointReward | None = None,
+    on_flight: Callable[[], None] | None = None,
 ) -> tuple[Results, dict[str, str]]:
     """Every pilot on the same seeds, with the same reward version."""
     policies = {name: policy_of(name, data_folder) for name in names}
@@ -71,8 +75,22 @@ def fly_pilots(
     results: dict[str, Sequence[Summary]] = {}
     for name, policy in policies.items():
         print(f"Flying {name}: {len(seeds)} scenarios", flush=True)
-        results[name] = fly_all(stage, policy, seeds, afterburner, processes)
+        results[name] = fly_all(stage, policy, seeds, afterburner, processes, reward, on_flight)
     return results, policies
+
+
+class Counted:
+    """Counts flights and tells how many are done."""
+
+    def __init__(self, total: int, report: Callable[[int, int], None] | None) -> None:
+        self._done, self._total, self._report = 0, total, report
+        if report is not None:
+            report(0, total)
+
+    def add(self) -> None:
+        self._done += 1
+        if self._report is not None:
+            self._report(self._done, self._total)
 
 
 def policy_of(name: str, data_folder: Path = DATA_FOLDER) -> str:
@@ -83,7 +101,12 @@ def policy_of(name: str, data_folder: Path = DATA_FOLDER) -> str:
 
 
 def evaluate(
-    model_id: str, stage: str, seed_set: SeedSet, processes: int, data_folder: Path = DATA_FOLDER
+    model_id: str,
+    stage: str,
+    seed_set: SeedSet,
+    processes: int,
+    data_folder: Path = DATA_FOLDER,
+    report_progress: Callable[[int, int], None] | None = None,
 ) -> Evaluation:
     """Compare a model with the baselines on 100 seeds, and write the result into its card."""
     card = read_card(model_id, data_folder)
@@ -95,7 +118,11 @@ def evaluate(
         baselines.append(accepted.model_id)
 
     seeds = VALIDATION_SEEDS if seed_set == "validation" else FINAL_TEST_SEEDS
-    results, policies = fly_pilots([model_id, *baselines], stage, seeds, processes, data_folder)
+    names = [model_id, *baselines]
+    counter = Counted(len(names) * len(seeds), report_progress)
+    results, policies = fly_pilots(
+        names, stage, seeds, processes, data_folder, on_flight=counter.add
+    )
     decisions = [decide(results[model_id], results[name], name) for name in baselines]
     version = load_stages().waypoint_reward_version
     name = f"{model_id}_stage{stage}_{seed_set}"
@@ -120,6 +147,8 @@ def evaluate(
         baseline_scores={name: _mean(results, name) for name in baselines},
         decisions=tuple(decisions),
         report=name,
+        honest_fuel_kg=statistics.mean(s.fuel_needed_kg for s in results[model_id]),
+        throttle_travel=statistics.mean(s.throttle_travel for s in results[model_id]),
     )
     kept = [old for old in card.evaluations if (old.seeds, old.stage) != (seed_set, stage)]
     write_card(card.model_copy(update={"evaluations": (*kept, evaluation)}), data_folder)
@@ -134,6 +163,12 @@ def settle(model_id: str, stage: str, data_folder: Path = DATA_FOLDER) -> ModelC
     )
     if evaluation is None:
         raise ValueError(f"Evaluate {model_id!r} on stage {stage} first")
+    standard = load_stages().waypoint_reward_version
+    if evaluation.reward_version != standard:
+        raise ValueError(
+            f"The evaluation of {model_id!r} used reward version {evaluation.reward_version}. "
+            f"Models are judged with version {standard} now, so evaluate it again"
+        )
     accepted = all(decision.accepted for decision in evaluation.decisions)
     card = card.model_copy(update={"status": "accepted" if accepted else "rejected"})
     write_card(card, data_folder)

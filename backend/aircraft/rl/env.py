@@ -10,7 +10,7 @@ from aircraft.control.flight_controller import load_config
 from aircraft.rl.action import ACTION_SIZE, to_target
 from aircraft.rl.episode import FAILURES, Episode
 from aircraft.rl.observation import OBSERVATION_SIZE, Action, ObservationVector
-from aircraft.rl.reward import load_hold_reward, load_waypoint_reward
+from aircraft.rl.reward import WaypointReward, load_hold_reward, load_waypoint_reward
 from aircraft.rl.tasks import TRAINING_SEEDS, load_stages, make_task
 from aircraft.scenarios.generator import load_generator_config
 
@@ -22,7 +22,15 @@ class FlightEnv(gymnasium.Env[ObservationVector, ActionVector]):
 
     metadata = {"render_modes": []}  # noqa: RUF012  (Gymnasium asks for exactly this)
 
-    def __init__(self, stage: str) -> None:
+    def __init__(
+        self,
+        stage: str,
+        reward: WaypointReward | None = None,
+        scenarios: range = TRAINING_SEEDS,
+    ) -> None:
+        if not (scenarios and scenarios[0] in TRAINING_SEEDS and scenarios[-1] in TRAINING_SEEDS):
+            raise ValueError("A pilot may only learn from the training seeds")
+        self._scenarios = scenarios
         self.observation_space = gymnasium.spaces.Box(-1, 1, (OBSERVATION_SIZE,), np.float32)
         self.action_space = gymnasium.spaces.Box(-1, 1, (ACTION_SIZE,), np.float32)
         self._config = load_stages()
@@ -30,7 +38,7 @@ class FlightEnv(gymnasium.Env[ObservationVector, ActionVector]):
         self._generator = load_generator_config()
         self._limits = load_config()
         self._rewards = (
-            load_waypoint_reward(self._config.waypoint_reward_version),
+            reward or load_waypoint_reward(self._config.waypoint_reward_version),
             load_hold_reward(),
         )
         self._episode: Episode | None = None
@@ -43,7 +51,9 @@ class FlightEnv(gymnasium.Env[ObservationVector, ActionVector]):
         if options and "scenario_seed" in options:
             scenario_seed = int(options["scenario_seed"])
         else:
-            scenario_seed = int(self.np_random.integers(TRAINING_SEEDS.start, TRAINING_SEEDS.stop))
+            scenario_seed = int(
+                self.np_random.integers(self._scenarios.start, self._scenarios.stop)
+            )
         task = make_task(self._stage, scenario_seed, self._generator, self._config.hold)
         self._episode = Episode(task, scenario_seed, self._config.afterburner, *self._rewards)
         return self._episode.observe().vector(), {"scenario_seed": scenario_seed}
@@ -68,6 +78,6 @@ class FlightEnv(gymnasium.Env[ObservationVector, ActionVector]):
         return episode.observe().vector(), sum(parts.values()), terminated, truncated, info
 
 
-def make_env(stage: str) -> FlightEnv:
+def make_env(stage: str, reward: WaypointReward, scenarios: range) -> FlightEnv:
     """A plain function, because Windows has to send it to new processes."""
-    return FlightEnv(stage)
+    return FlightEnv(stage, reward, scenarios)

@@ -259,6 +259,7 @@ def summary(**changes: Any) -> Summary:  # noqa: ANN401
         seed=1,
         reason="time_limit",
         reward=0,
+        honest_reward=0,
         parts={"height": 0},
         decisions=1200,
         time_s=120,
@@ -326,13 +327,15 @@ def test_metrics_of_a_flight() -> None:
 def test_the_action_format_can_fly_as_well_as_the_rules_pilot() -> None:
     """If this fails, no network could do it either."""
     for stage, seed in (("1", VALIDATION_SEEDS[0]), ("3", VALIDATION_SEEDS[1])):
-        direct = fly(Flight(stage, seed, "rules", False, 1))
-        squeezed = fly(Flight(stage, seed, "rules_as_actions", False, 1))
+        direct = fly(Flight(stage, seed, "rules", False, load_waypoint_reward(1)))
+        squeezed = fly(Flight(stage, seed, "rules_as_actions", False, load_waypoint_reward(1)))
         assert squeezed.reward == pytest.approx(direct.reward, abs=0.5)
         assert squeezed.reason == direct.reason
 
 
 def test_scores_are_the_same_in_other_processes() -> None:
     seeds = VALIDATION_SEEDS[:3]
-    parallel = fly_all("1", "random", seeds, False, 2, reward_version=1)
-    assert parallel == [fly(Flight("1", seed, "random", False, 1)) for seed in seeds]
+    parallel = fly_all("1", "random", seeds, False, 2, load_waypoint_reward(1))
+    assert parallel == [
+        fly(Flight("1", seed, "random", False, load_waypoint_reward(1))) for seed in seeds
+    ]

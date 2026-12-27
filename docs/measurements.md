@@ -73,6 +73,4 @@ free. A real engine does not do this.
 
 **Why it matters:** an AI that collects points for saving fuel can learn this trick, and then looks better than it is.
 
-**What we do:** the physics stays as it is. `AircraftState.fuel_needed_kgps` is what the thrust costs when it is held,
-from JSBSim's own fuel use per thrust. With a steady throttle it equals the burned fuel. Evaluations report both, as
-"Fuel" and "Honest fuel".
+**What we do:** see [The fuel loophole, and honest fuel](fuel_loophole.md).

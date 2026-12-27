@@ -298,3 +298,75 @@ def test_no_training_process_is_left_behind(server: Server, way: str) -> None:
     expected = "paused" if way == "stop" else "failed"
     assert list_jobs(server.data)[0].status == expected
     assert read_job("endless", server.data).status == expected
+
+
+def test_a_training_from_the_page_until_its_model_flies(server: Server) -> None:
+    """Started, paused, resumed and stopped as the page does it. The model then flies in a race,
+    with a second pilot as on page 2 and with a person as on page 3."""
+    settings = {"n_envs": 2, "n_steps": 64, "batch_size": 64, "total_steps": 1_000_000}
+    request = {"job_id": "short", "stage": "1", "reward_version": 3, "settings": settings}
+    server.ask("POST", "/api/training-jobs", request)
+
+    def job() -> dict[str, Any]:
+        jobs = server.ask("GET", "/api/training-jobs")
+        return dict(next(entry for entry in jobs if entry["job"]["job_id"] == "short"))
+
+    with connect(f"ws://127.0.0.1:{server.port}/api/training-jobs/short/live") as page:
+        lines = [json.loads(page.recv(timeout=60)) for _ in range(4)]
+    assert [line["type"] for line in lines[:2]] == ["start", "update"]
+    assert server.ask("GET", "/api/health")["busy"] == "training short"
+
+    seen = job()["steps"]  # the page is closed now, and the training goes on
+    wait_until(lambda: job()["steps"] > seen + 1000, "more steps without a page")
+    assert job()["seconds_left"] > 0
+
+    server.ask("POST", "/api/training-jobs/short/pause")
+    wait_until(lambda: job()["job"]["status"] == "paused", "the pause")
+    paused_at = job()["steps"]
+    time.sleep(1)
+    assert job()["steps"] == paused_at
+
+    server.ask("POST", "/api/training-jobs/short/resume")
+    wait_until(lambda: job()["steps"] > paused_at + 200, "steps after the pause")
+    starts = [
+        line["steps"]
+        for line in server.ask("GET", "/api/training-jobs/short/progress")
+        if line["type"] == "start"
+    ]
+    assert starts == [0, paused_at]  # it went on, and did not begin again
+
+    server.ask("POST", "/api/training-jobs/short/stop")
+    wait_until(lambda: job()["job"]["status"] == "stopped", "the check of the model", 240)
+    model = server.ask("GET", "/api/models/short")
+    assert (model["card"]["status"], model["needs_evaluation"]) == ("candidate", True)
+    with pytest.raises(ValueError, match="409 needs_evaluation"):
+        server.ask("POST", "/api/models/short/decide")
+
+    learned = {"type": "model", "model_id": "short"}
+    for other in (RULES, HUMAN):
+        run_id = server.start_run(a=learned, b=other)
+        view = "view=player&aircraft=B" if other == HUMAN else "view=spectator"
+        with server.watch(run_id, view) as page:
+            server.wait_for_state(run_id, "running")
+            wait_until(lambda run_id=run_id: server.run(run_id)["sim_time_s"] > 1, "the flight")  # type: ignore[misc]
+            page.send('{"type": "stop"}')
+            for _ in page:
+                pass
+
+
+def test_a_comparison_scores_everybody_the_same_way(server: Server) -> None:
+    pilots = ["rules", "tuned_rules"]
+    wish = {"pilots": pilots, "reward_version": 3, "scenarios": 20}
+    name = server.ask("POST", "/api/comparisons", wish)["name"]
+    with pytest.raises(ValueError, match="409 job_active"):
+        server.ask("POST", "/api/comparisons", wish)
+    wait_until(lambda: (server.ask("GET", "/api/work") or {}).get("done", 0) > 0, "a flight")
+    wait_until(lambda: server.ask("GET", "/api/work") is None, "the comparison", 200)
+    result = server.ask("GET", f"/api/comparisons/{name}")
+    assert (result["reward_version"], result["first_seed"]) == (3, 1_000_000)
+    assert result["reference"] == "tuned_rules"
+    rules, tuned = result["pilots"]
+    assert tuned["score"] > rules["score"]  # its speed was chosen for this score
+    assert len(rules["rewards"]) == len(tuned["rewards"]) == 20
+    mean = result["pairs"][0]["difference"]["mean"]
+    assert mean == pytest.approx(rules["score"] - tuned["score"])

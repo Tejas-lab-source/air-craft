@@ -6,6 +6,7 @@ from itertools import pairwise
 
 import pytest
 
+from aircraft.control.flight_controller import FlightController, Target, load_config
 from aircraft.rl.reward import (
     HoldFlown,
     WaypointFlown,
@@ -14,6 +15,7 @@ from aircraft.rl.reward import (
     load_waypoint_reward,
     waypoint_reward,
 )
+from aircraft.simulation.jsbsim_engine import AircraftEngine, StartState
 
 WAYPOINTS = load_waypoint_reward(1)
 HOLD = load_hold_reward()
@@ -24,6 +26,7 @@ QUIET = WaypointFlown(
     failed=False,
     progress_m=0,
     fuel_kg=0,
+    fuel_needed_kg=0,
     waypoints_reached=0,
     too_close=False,
 )
@@ -112,6 +115,59 @@ def test_version_2_changes_only_the_smoothness() -> None:
     assert new.model_copy(update={"version": 1, "smoothness": old.smoothness}) == old
 
 
+def test_version_3_changes_only_which_fuel_is_counted() -> None:
+    old, new = load_waypoint_reward(2), load_waypoint_reward(3)
+    assert (old.fuel_counted, new.fuel_counted) == ("burned", "needed")
+    assert new.model_copy(update={"version": 2, "fuel_counted": "burned"}) == old
+    flown = dataclasses.replace(QUIET, fuel_kg=0.03, fuel_needed_kg=0.05)
+    assert waypoint_reward(flown, old)["fuel"] == pytest.approx(-0.003)
+    assert waypoint_reward(flown, new)["fuel"] == pytest.approx(-0.005)
+
+
+def fuel_points(version: int, pump: float, period_s: float = 4) -> tuple[float, float]:
+    """Fuel points and mean thrust of 100 s of level flight at 250 m/s.
+
+    The throttle goes up and down by `pump` in every period. A slow correction keeps the speed, so
+    the average thrust is the same with and without pumping.
+    """
+    engine = AircraftEngine("f16", StartState(15, 88, 7000, 90, 250), 3000)
+    controller = FlightController(load_config(), engine.trim_throttle, afterburner=False)
+    config = load_waypoint_reward(version)
+    points = thrust = correction = 0.0
+    settle, count = 100 * 120, 100 * 120
+    for step in range(settle + count):
+        before = engine.state
+        error = 250 - before.speed_mps
+        correction += 0.002 * error / 120
+        side = 1 if int(step / 60 / period_s) % 2 else -1
+        throttle = engine.trim_throttle + 0.02 * error + 5 * correction + side * pump
+        controls = controller.step(Target(7000, 90, 250), before).controls
+        after = engine.step(dataclasses.replace(controls, throttle=max(0.0, min(0.5, throttle))))
+        if step >= settle:  # judged only when both flights are steady
+            flown = dataclasses.replace(
+                QUIET,
+                fuel_kg=before.fuel_kg - after.fuel_kg,
+                fuel_needed_kg=after.fuel_needed_kgps / 120,
+            )
+            points += waypoint_reward(flown, config)["fuel"]
+            thrust += after.thrust_n / count
+    return points, thrust
+
+
+@pytest.mark.parametrize(
+    ("pump", "period_s"), [(0.05, 4), (0.1, 1), (0.1, 4), (0.17, 4), (0.17, 10)]
+)
+def test_pumping_the_throttle_no_longer_pays(pump: float, period_s: float) -> None:
+    steady, steady_thrust = fuel_points(2, 0)
+    cheated, thrust = fuel_points(2, pump, period_s)
+    assert thrust == pytest.approx(steady_thrust, rel=0.01)
+    assert cheated > 0.92 * steady  # version 2: pumping loses at least 8% fewer points
+
+    honest_steady, honest_pumped = fuel_points(3, 0)[0], fuel_points(3, pump, period_s)[0]
+    assert honest_steady == pytest.approx(steady, rel=0.001)  # steady flying scores as before
+    assert honest_pumped <= honest_steady  # version 3: pumping is never better
+
+
 def test_unknown_version() -> None:
-    with pytest.raises(FileNotFoundError):
+    with pytest.raises(ValueError, match="no waypoint reward"):
         load_waypoint_reward(99)

@@ -1,9 +1,14 @@
 // Every REST request to the server goes through this file.
 import type {
+  Comparison,
+  ComparisonRequest,
   ErrorReply,
   Health,
   ModelView,
+  ProgressLine,
   RecordingInfo,
+  RewardRequest,
+  RewardView,
   RunRequest,
   RunView,
   Scenario,
@@ -11,6 +16,10 @@ import type {
   ScenarioReport,
   ScenarioSaved,
   ScenarioView,
+  TrainingOptions,
+  TrainingRequest,
+  TrainingView,
+  Work,
 } from "../types";
 
 export const API_URL: string = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
@@ -19,11 +28,14 @@ export const API_URL: string = import.meta.env.VITE_API_URL ?? "http://127.0.0.1
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
+  /** The field that caused it, such as "settings.learning_rate", or null. */
+  readonly field: string | null;
 
   constructor(status: number, reply: ErrorReply) {
     super(reply.message);
     this.status = status;
     this.code = reply.error;
+    this.field = reply.field ?? null;
   }
 }
 
@@ -66,6 +78,20 @@ export const api = {
     request<ScenarioReport>("POST", "/scenarios/validate", scenario),
   save: (scenario: Scenario) => request<ScenarioSaved>("POST", "/scenarios", scenario),
   models: () => request<ModelView[]>("GET", "/models"),
+  model: (id: string) => request<ModelView>("GET", `/models/${id}`),
+  evaluate: (id: string) => request<ModelView>("POST", `/models/${id}/evaluate`),
+  decide: (id: string) => request<ModelView>("POST", `/models/${id}/decide`),
+  trainingOptions: () => request<TrainingOptions>("GET", "/training-options"),
+  trainings: () => request<TrainingView[]>("GET", "/training-jobs"),
+  startTraining: (job: TrainingRequest) => request<TrainingView>("POST", "/training-jobs", job),
+  controlTraining: (id: string, action: "pause" | "resume" | "stop") =>
+    request<TrainingView>("POST", `/training-jobs/${id}/${action}`),
+  trainingProgress: (id: string) =>
+    request<ProgressLine[]>("GET", `/training-jobs/${id}/progress`),
+  saveReward: (reward: RewardRequest) => request<RewardView>("POST", "/rewards", reward),
+  comparisons: () => request<Comparison[]>("GET", "/comparisons"),
+  startComparison: (wish: ComparisonRequest) => request<Work>("POST", "/comparisons", wish),
+  work: () => request<Work | null>("GET", "/work"),
   startRun: (run: RunRequest) => request<RunView>("POST", "/runs", run),
   recordings: () => request<RecordingInfo[]>("GET", "/recordings"),
   /** All lines of a recording as text. */

@@ -75,6 +75,37 @@ def read_first_recording_line(run_id: str, data_folder: Path = DATA_FOLDER) -> b
     return text.split(b"\n", 1)[0]
 
 
+def reward_path(version: int, data_folder: Path = DATA_FOLDER) -> Path:
+    """A reward version that somebody made on page 4. The project's own ones are in config/."""
+    return data_folder / "rewards" / f"waypoint.v{version}.json"
+
+
+def reward_numbers(data_folder: Path = DATA_FOLDER) -> list[int]:
+    paths = (data_folder / "rewards").glob("waypoint.v*.json")
+    return sorted(int(path.stem.removeprefix("waypoint.v")) for path in paths)
+
+
+def create_only(path: Path, text: str) -> None:
+    """Write a new file. Fails when it exists, so nothing can ever be replaced this way."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("x", encoding="utf-8") as file:
+        file.write(text)
+
+
+def comparison_path(comparison_id: str, data_folder: Path = DATA_FOLDER) -> Path:
+    return data_folder / "comparisons" / f"{check_id(comparison_id)}.json"
+
+
+def comparison_ids(data_folder: Path = DATA_FOLDER) -> list[str]:
+    """The newest first: the names begin with the date."""
+    return sorted((p.stem for p in (data_folder / "comparisons").glob("*.json")), reverse=True)
+
+
+def work_path(data_folder: Path = DATA_FOLDER) -> Path:
+    """How far the present evaluation or comparison is."""
+    return data_folder / "work.json"
+
+
 def report_folder(name: str, data_folder: Path = DATA_FOLDER) -> Path:
     return data_folder / "reports" / check_id(name)
 
