@@ -33,7 +33,12 @@ export class MapScene {
   private dragged: string | null = null;
   private view: MapView | null = null;
 
-  constructor(container: HTMLElement, onDrag: OnDrag, onPointer: (at: Point) => void) {
+  constructor(
+    container: HTMLElement,
+    onDrag: OnDrag,
+    onPointer: (at: Point) => void,
+    usesKeys: boolean,
+  ) {
     this.onDrag = onDrag;
     this.map = new MapLibre({
       container,
@@ -45,10 +50,11 @@ export class MapScene {
       pitchWithRotate: false,
       touchPitch: false,
       renderWorldCopies: false,
+      keyboard: usesKeys,
       attributionControl: { compact: false },
     });
     this.map.touchZoomRotate.disableRotation();
-    this.map.keyboard.disableRotation();
+    if (usesKeys) this.map.keyboard.disableRotation();
     this.map.addControl(new ScaleControl({ unit: "metric", maxWidth: 120 }), "bottom-left");
     this.map.on("mousemove", ({ lngLat }) => onPointer({ lat: lngLat.lat, lon: lngLat.lng }));
     this.map.once("load", () => this.view && this.drawShapes(this.view));

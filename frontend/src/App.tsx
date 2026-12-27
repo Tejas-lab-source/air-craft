@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { BrowserRouter, NavLink, Route, Routes } from "react-router";
+import { Play } from "./pages/Play";
 import { Simulate } from "./pages/Simulate";
+import { Spectate } from "./pages/Spectate";
 import { Unfinished } from "./pages/Unfinished";
 import { useServer, watchServer } from "./store/server";
 
@@ -32,17 +34,13 @@ export function App() {
           element={
             <Unfinished
               title="Air-Craft"
-              text="Two F-16s race over the Bay of Bengal, with real flight physics. This start page is not finished yet. Simulate works already."
+              text="Two F-16s race over the Bay of Bengal, with real flight physics. This start page is not finished yet. Simulate and Play work already."
             />
           }
         />
         <Route path="/simulate" element={<Simulate />} />
-        <Route
-          path="/play"
-          element={
-            <Unfinished title="Play" text="Fly a jet yourself. This page is not finished yet." />
-          }
-        />
+        <Route path="/play" element={<Play />} />
+        <Route path="/spectate" element={<Spectate />} />
         <Route
           path="/train"
           element={

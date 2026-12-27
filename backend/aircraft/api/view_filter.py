@@ -8,7 +8,7 @@ later could leak. A new field stays hidden until it is written here.
 from aircraft.contracts.base import AircraftId
 from aircraft.contracts.events import Event, EventName
 from aircraft.contracts.live import PlayerAircraft, PlayerEvent, PlayerSnapshot
-from aircraft.contracts.snapshot import Contact, Snapshot, TargetView
+from aircraft.contracts.snapshot import Contact, Snapshot, Surfaces, TargetView
 
 OWN_EVENTS: frozenset[EventName] = frozenset(
     {
@@ -59,6 +59,14 @@ def player_snapshot(snapshot: Snapshot, aircraft_id: AircraftId) -> PlayerSnapsh
                 speed_mps=own.target.speed_mps,
             ),
             waypoint=own.waypoint,
+            surfaces=Surfaces(
+                aileron_deg=own.surfaces.aileron_deg,
+                elevator_deg=own.surfaces.elevator_deg,
+                rudder_deg=own.surfaces.rudder_deg,
+            )
+            if own.surfaces
+            else None,
+            input_seq=own.input_seq,
         ),
         contacts=tuple(
             Contact(

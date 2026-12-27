@@ -34,8 +34,9 @@ export interface LiveState {
   /** The server's answer to a command that it refused, or another problem with this run. */
   error: string | null;
 
-  /** Show a run. The scenario is loaded when the page does not know it yet. */
-  watch(run: RunView, scenario?: Scenario): Promise<void>;
+  /** Show a run. The scenario is loaded when the page does not know it yet. Page 2 finds a run
+   * again after a reload, unless `remember` is false. */
+  watch(run: RunView, scenario?: Scenario, remember?: boolean): Promise<void>;
   /** Look for the run that this browser watched last, for example after a reload. */
   resume(): Promise<void>;
   send(command: Command): void;
@@ -58,7 +59,7 @@ function legsOf(message: FuelTotals): Legs {
   return { A: of("A"), B: of("B") };
 }
 
-let connection: LiveConnection | null = null;
+let connection: LiveConnection<SpectatorMessage> | null = null;
 
 export const useLive = create<LiveState>()((set, get) => {
   function onOpen(): void {
@@ -103,12 +104,12 @@ export const useLive = create<LiveState>()((set, get) => {
     ...EMPTY,
     frames: new Frames(),
 
-    async watch(run, known) {
+    async watch(run, known, remember = true) {
       const scenario = known ?? (await api.scenario(run.request.scenario_id)).scenario;
       get().leave(); // after waiting, so that two calls cannot leave two connections open
-      localStorage.setItem(REMEMBERED_RUN, run.run_id);
+      if (remember) localStorage.setItem(REMEMBERED_RUN, run.run_id);
       set({ connection: "connecting", run, scenario });
-      connection = new LiveConnection(run.run_id, {
+      connection = new LiveConnection<SpectatorMessage>(run.run_id, "view=spectator", {
         onOpen,
         onMessage,
         onLost: () => set({ connection: "reconnecting" }),

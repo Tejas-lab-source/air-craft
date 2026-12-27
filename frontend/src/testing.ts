@@ -60,6 +60,7 @@ export function snapshot(time: number, changes: Partial<AircraftSnapshot> = {}):
       waypoint: 0,
       contacts: [],
       surfaces: { aileron_deg: 0, elevator_deg: 0, rudder_deg: 0 },
+      input_seq: null,
       ...(jet.id === "A" ? changes : {}),
     })),
   };

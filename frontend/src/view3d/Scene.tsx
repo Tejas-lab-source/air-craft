@@ -3,9 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useCallback, useEffect, useMemo, useRef, type RefObject } from "react";
 import { Quaternion, Vector3, type Group, type PerspectiveCamera } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { onFrame, type Moment } from "../store/clock";
-import { useLive } from "../store/live";
-import { useReplay } from "../store/replay";
+import type { Clock, Moment } from "../store/moment";
 import { useView, type CameraKind } from "../store/view";
 import { AIRCRAFT_IDS, type AircraftId, type AircraftSnapshot, type Scenario } from "../types";
 import { FIXED_CAMERAS, FlyBy, type CameraInput } from "./cameras";
@@ -18,12 +16,18 @@ import { buildCoast, buildSea, buildShip, buildSky, buildWaypoint, HAZE, HAZE_M,
 const COLORS: Record<string, string> = { A: "#5ba8f5", B: "#f0964b" };
 const PLAIN = "#93a7ba";
 
-interface Props {
+export interface SceneProps {
   scenario: Scenario;
-  labels: RefObject<HTMLDivElement | null>;
+  /** Tells what to show. The scene never asks another store. */
+  clock: Clock;
+  camera: CameraKind;
+  follow: AircraftId;
+  /** Mark what the followed jet's sensors report. For a player, who does not get the other jet. */
+  showContacts?: boolean;
 }
 
-export function Scene({ scenario, labels }: Props) {
+export function Scene(props: SceneProps & { labels: RefObject<HTMLDivElement | null> }) {
+  const { scenario, clock, camera: kind, follow, showContacts = false, labels } = props;
   const quality = useView((state) => state.quality);
   const advance = useThree((state) => state.advance);
   const world = useRef<Group>(null);
@@ -34,17 +38,17 @@ export function Scene({ scenario, labels }: Props) {
   const jetA = useModel(useCallback(() => buildJet("A", quality), [quality]));
   const jetB = useModel(useCallback(() => buildJet("B", quality), [quality]));
   const models: Record<AircraftId, JetModel> = useMemo(() => ({ A: jetA, B: jetB }), [jetA, jetB]);
-  const eye = useEye();
+  const eye = useEye(kind, follow);
   const layer = useLabels(labels);
 
   // The shared clock decides when a picture is drawn, so this view shows the same moment as the map.
   useEffect(
     () =>
-      onFrame((now, time) => {
+      clock.onFrame((now, time) => {
         moment.current = now;
         advance(time);
       }),
-    [advance],
+    [advance, clock],
   );
 
   useFrame(({ camera }) => {
@@ -52,7 +56,7 @@ export function Scene({ scenario, labels }: Props) {
     if (now === null || world.current === null) return;
     const { center } = now.scenario.map;
     const jets = now.state.aircraft;
-    const followed = jets.find((jet) => jet.id === useView.getState().follow) ?? jets[0];
+    const followed = jets.find((jet) => jet.id === follow) ?? jets[0];
     if (!followed) return;
 
     // The followed jet stays at 0, 0, 0 and the world moves. Graphics cards count with few digits:
@@ -75,11 +79,11 @@ export function Scene({ scenario, labels }: Props) {
       at,
       speed_mps: followed.speed_mps,
       waypoint: nextWaypoint(now.scenario, followed),
-      playSpeed: playSpeed(now),
+      playSpeed: now.playSpeed,
     });
     sky.object.position.copy(view.position);
     sea.moveTo(view.position.clone().add(at));
-    layer.current?.draw(labelsOf(now, followed, at), view);
+    layer.current?.draw(labelsOf(now, followed, at, showContacts), view);
   });
 
   return (
@@ -100,11 +104,6 @@ export function Scene({ scenario, labels }: Props) {
   );
 }
 
-function playSpeed(moment: Moment): number {
-  if (moment.mode === "replay") return useReplay.getState().speed;
-  return useLive.getState().status?.speed ?? 1;
-}
-
 function nextWaypoint(scenario: Scenario, jet: AircraftSnapshot): Vector3 {
   const course = scenario.task.courses[jet.id] ?? [];
   const waypoint = course[Math.min(jet.waypoint, course.length - 1)] ?? jet;
@@ -112,11 +111,9 @@ function nextWaypoint(scenario: Scenario, jet: AircraftSnapshot): Vector3 {
 }
 
 /** Moves the camera. Fly-by and free have a memory, which is fresh after every change. */
-function useEye() {
+function useEye(kind: CameraKind, follow: AircraftId) {
   const canvas = useThree((state) => state.gl.domElement);
   const camera = useThree((state) => state.camera);
-  const kind = useView((state) => state.camera);
-  const follow = useView((state) => state.follow);
   const flyBy = useRef(new FlyBy());
   const controls = useRef<OrbitControls | null>(null);
 
@@ -171,7 +168,12 @@ function useLabels(parent: RefObject<HTMLDivElement | null>) {
   return layer;
 }
 
-function labelsOf({ scenario, state }: Moment, followed: AircraftSnapshot, at: Vector3): Label[] {
+function labelsOf(
+  { scenario, state }: Moment,
+  followed: AircraftSnapshot,
+  at: Vector3,
+  showContacts: boolean,
+): Label[] {
   const { center } = scenario.map;
   const from = (point: { lat: number; lon: number }, alt_m: number) =>
     place(center, point, alt_m).sub(at);
@@ -182,6 +184,17 @@ function labelsOf({ scenario, state }: Moment, followed: AircraftSnapshot, at: V
     const text = isOther ? `${jet.id}  ${distanceText(position.length())}` : jet.id;
     list.push({
       key: `jet-${jet.id}`, kind: "jet", owner: jet.id, position, text, size_m: JET_LENGTH_M,
+    });
+  }
+  for (const contact of showContacts ? followed.contacts : []) {
+    const position = from(contact, contact.alt_m);
+    list.push({
+      key: `contact-${contact.id}`,
+      kind: "contact",
+      owner: followed.id === "A" ? "B" : "A",
+      position,
+      text: `${distanceText(position.length())}, ${contact.age_s.toFixed(0)} s ago`,
+      size_m: 0,
     });
   }
   const course = scenario.task.courses[followed.id] ?? [];
@@ -207,7 +220,7 @@ function labelsOf({ scenario, state }: Moment, followed: AircraftSnapshot, at: V
   }
   // The most useful ones first, because they win when two would cover each other.
   const rank = (label: Label) =>
-    label.kind === "jet" ? 0 : label.key === `waypoint-${followed.waypoint}` ? 1 : 2;
+    label.kind === "jet" || label.kind === "contact" ? 0 : label.key === `waypoint-${followed.waypoint}` ? 1 : 2;
   return list.sort((a, b) => rank(a) - rank(b));
 }
 

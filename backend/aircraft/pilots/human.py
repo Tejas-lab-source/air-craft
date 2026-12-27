@@ -22,6 +22,8 @@ class HumanPilot:
         self._is_new = False
         self._heard_at_s = 0.0
         self._level_speed_mps: float | None = None
+        self.applied_seq: int | None = None
+        """The newest command that the jet follows. The page uses it to measure the delay."""
 
     def receive(self, command: HumanCommand) -> None:
         """Keep the newest command. One that was overtaken on the way is ignored."""
@@ -35,6 +37,7 @@ class HumanPilot:
             self._is_new = False
             self._heard_at_s = now
         command = self._command
+        self.applied_seq = command.input_seq if command is not None else None
         if command is None or now - self._heard_at_s > SILENCE_S:
             if self._level_speed_mps is None:
                 self._level_speed_mps = own.speed_mps

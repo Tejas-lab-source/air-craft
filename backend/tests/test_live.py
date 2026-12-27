@@ -40,6 +40,7 @@ def test_a_player_gets_only_the_own_jet() -> None:
     text = player_snapshot(full, "B").model_dump_json()
     message = json.loads(text)
     assert set(message) == {"type", "version", "seq", "sim_time_s", "own", "contacts"}
+    assert "mass_kg" not in message["own"]  # nobody has allowed it
     assert message["own"]["id"] == "B"
     assert message["contacts"] == []
     for number in (a.lat, a.lon, a.mass_kg):
@@ -229,3 +230,12 @@ def test_flying_by_hand_obeys_the_afterburner_setting(allowed: bool) -> None:
     )
     fly_as_human(human, simulation, 0.4)
     assert simulation.state("B").afterburner is allowed
+
+
+def test_the_page_can_see_which_command_the_jet_follows() -> None:
+    human, simulation = human_race()
+    human.receive(assist(7, 20))
+    message = next(m for m in simulation.advance() + simulation.advance() if m.type == "state")
+    assert isinstance(message, Snapshot)
+    assert player_snapshot(message, "B").own.input_seq == 7
+    assert message.aircraft[0].input_seq is None  # the rules pilot has no keyboard

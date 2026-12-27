@@ -1,6 +1,7 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
-import { onFrame, type Moment } from "../store/clock";
+import { mainClock, type Moment } from "../store/clock";
+import { NO_TRAILS } from "../store/moment";
 import { useSetup } from "../store/setup";
 import { useShown } from "../store/shown";
 import { moveMarker, type MapView } from "./content";
@@ -8,9 +9,9 @@ import type { Point } from "./geo";
 import { MapScene } from "./scene";
 
 const SHAPES_EVERY_MS = 100;
-const NO_TRAILS = { A: [], B: [] };
 
-export function BattleMap() {
+/** With `usesKeys` off, the arrow keys belong to the player and never move the map. */
+export function BattleMap({ usesKeys = true }: { usesKeys?: boolean }) {
   const container = useRef<HTMLDivElement>(null);
   const scene = useRef<MapScene | null>(null);
   const pointer = useRef<HTMLSpanElement>(null);
@@ -27,13 +28,14 @@ export function BattleMap() {
       container.current!,
       (marker, to) => useSetup.getState().change((scenario) => moveMarker(scenario, marker, to)),
       showPointer,
+      usesKeys,
     );
     scene.current = map;
 
     // Outside React, because this happens at every frame.
     let last: Moment | null = null;
     let lastShapes = 0;
-    const stop = onFrame((moment, now) => {
+    const stop = mainClock.onFrame((moment, now) => {
       const isSame = last?.scenario === moment.scenario && last.state === moment.state;
       if (isSame && last?.mode === moment.mode) return;
       const isNew = last?.mode !== moment.mode || moment.mode === "setup";
@@ -56,7 +58,7 @@ export function BattleMap() {
       scene.current = null;
       map.destroy();
     };
-  }, [canDraw]);
+  }, [canDraw, usesKeys]);
 
   // Go to the battle area when another scenario is loaded, but not while the user edits it.
   useEffect(() => {

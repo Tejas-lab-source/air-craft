@@ -34,3 +34,7 @@ export type RecordingHeader = Schemas["RecordingHeader"];
 export type RecordingInfo = Schemas["RecordingInfo"];
 export type RecordingLine = Schemas["RecordingLine"];
 export type RunResult = Schemas["RunResult"];
+
+export type PlayerMessage = Schemas["PlayerMessage"];
+export type PlayerSnapshot = Schemas["PlayerSnapshot"];
+export type PlayerEvent = Schemas["PlayerEvent"];

@@ -123,6 +123,19 @@
       "title": "Id",
       "type": "string"
      },
+     "input_seq": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Input Seq"
+     },
      "lat": {
       "maximum": 90,
       "minimum": -90,
@@ -1095,6 +1108,18 @@
       "title": "Id",
       "type": "string"
      },
+     "input_seq": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Input Seq"
+     },
      "lat": {
       "maximum": 90,
       "minimum": -90,
@@ -1123,6 +1148,16 @@
       "minimum": 0,
       "title": "Speed Mps",
       "type": "number"
+     },
+     "surfaces": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Surfaces"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "target": {
       "$ref": "#/components/schemas/TargetView"
@@ -1155,7 +1190,9 @@
      "fuel_kg",
      "fuel_flow_kgps",
      "target",
-     "waypoint"
+     "waypoint",
+     "surfaces",
+     "input_seq"
     ],
     "title": "PlayerAircraft",
     "type": "object"

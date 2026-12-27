@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "bank_deg": 60,
+  "climb_mps": 50,
+  "speed_change_mps2": 15,
+  "speed_min_mps": 150,
+  "speed_max_mps": 350
+}

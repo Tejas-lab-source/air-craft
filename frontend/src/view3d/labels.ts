@@ -5,7 +5,7 @@ import type { AircraftId } from "../types";
 
 export interface Label {
   key: string;
-  kind: "jet" | "waypoint" | "ship";
+  kind: "jet" | "contact" | "waypoint" | "ship";
   owner: AircraftId | null;
   /** In metres from the followed jet. */
   position: Vector3;

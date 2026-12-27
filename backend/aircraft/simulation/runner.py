@@ -175,6 +175,7 @@ class Simulation:
     def _aircraft_snapshot(self, aircraft_id: AircraftId, state: AircraftState) -> AircraftSnapshot:
         """Rounded, because more digits only make recordings larger."""
         target = _shown_target(self._decisions[aircraft_id], state)
+        pilot = self._pilots[aircraft_id]
         return AircraftSnapshot(
             id=aircraft_id,
             lat=round(state.lat, 7),
@@ -205,6 +206,7 @@ class Simulation:
                 elevator_deg=round(state.elevator_deg, 2),
                 rudder_deg=round(state.rudder_deg, 2),
             ),
+            input_seq=pilot.applied_seq if isinstance(pilot, HumanPilot) else None,
         )
 
 

@@ -1,12 +1,8 @@
 import { bank, heading } from "../panels/format";
-import { useMoment } from "../store/clock";
-import { useView } from "../store/view";
+import type { AircraftSnapshot } from "../types";
 
-/** Flight data over the cockpit view. */
-export function Hud() {
-  const follow = useView((state) => state.follow);
-  const jet = useMoment()?.state.aircraft.find((entry) => entry.id === follow);
-  if (!jet) return null;
+/** Flight data over the picture. The mark shows where the nose points, so it needs the cockpit. */
+export function Hud({ jet, isCockpit }: { jet: AircraftSnapshot; isCockpit: boolean }) {
   const climb = Math.round(jet.climb_mps);
   return (
     <div className="hud">
@@ -20,10 +16,12 @@ export function Hud() {
         <dt>G</dt>
         <dd>{jet.g.toFixed(1)}</dd>
       </dl>
-      <svg className="hud-mark" viewBox="-50 -20 100 40" aria-hidden="true">
-        <path d="M-40 0h22l6 8 6-8M40 0H18l-6 8-6-8" />
-        <circle r="1.6" />
-      </svg>
+      {isCockpit && (
+        <svg className="hud-mark" viewBox="-50 -20 100 40" aria-hidden="true">
+          <path d="M-40 0h22l6 8 6-8M40 0H18l-6 8-6-8" />
+          <circle r="1.6" />
+        </svg>
+      )}
       <dl className="hud-right">
         <dt>Height, m</dt>
         <dd>{Math.round(jet.alt_m).toLocaleString("en-US")}</dd>

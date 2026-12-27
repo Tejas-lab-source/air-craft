@@ -60,6 +60,8 @@ class AircraftSnapshot(Message):
     contacts: tuple[Contact, ...]
     surfaces: Surfaces | None = None
     """None in recordings that were made before this field existed."""
+    input_seq: Annotated[int, Field(ge=0)] | None = None
+    """The number of the newest command that this jet follows, when a person flies it."""
 
 
 class Snapshot(Message):

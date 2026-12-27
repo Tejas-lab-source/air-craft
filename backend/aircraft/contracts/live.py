@@ -6,7 +6,7 @@ from pydantic import Field
 
 from aircraft.contracts.base import AircraftId, Heading, Latitude, Longitude, Message
 from aircraft.contracts.events import EventName
-from aircraft.contracts.snapshot import Contact, TargetView
+from aircraft.contracts.snapshot import Contact, Surfaces, TargetView
 
 NotNegative = Annotated[float, Field(ge=0)]
 
@@ -59,6 +59,8 @@ class PlayerAircraft(Message):
     fuel_flow_kgps: NotNegative
     target: TargetView
     waypoint: Annotated[int, Field(ge=0)]
+    surfaces: Surfaces | None
+    input_seq: Annotated[int, Field(ge=0)] | None
 
 
 class PlayerSnapshot(Message):

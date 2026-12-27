@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ApiError, api, messageOf } from "../services/api";
+import { endLeftoverRace, hasLeftoverRace } from "../services/race";
 import { useMoment } from "../store/clock";
 import { useLive } from "../store/live";
 import { useReplay } from "../store/replay";
@@ -22,10 +23,12 @@ export function RunControls() {
 function BeforeRun() {
   const setup = useSetup();
   const [error, setError] = useState<string | null>(null);
+  const [isBlocked, setIsBlocked] = useState(false); // by a race of page 3
   const problem = whyNotReady(setup);
 
   const start = async () => {
     setError(null);
+    setIsBlocked(false);
     const request = await setup.prepareRun();
     const { scenario } = useSetup.getState();
     if (request === null || scenario === null) return; // the setup panel shows why
@@ -34,6 +37,7 @@ function BeforeRun() {
       await useLive.getState().watch(await api.startRun(request), scenario);
     } catch (reason) {
       const isBusy = reason instanceof ApiError && reason.code === "run_active";
+      setIsBlocked(isBusy && hasLeftoverRace());
       setError(isBusy ? "Another run is still going on. Stop it first." : messageOf(reason));
     } finally {
       useSetup.setState({ busy: null });
@@ -54,6 +58,11 @@ function BeforeRun() {
       <p className={error === null ? "hint" : "error-text"} role="status">
         {error ?? problem ?? "Ready"}
       </p>
+      {isBlocked && (
+        <button type="button" onClick={() => void endLeftoverRace().then(start)}>
+          End the race of page 3 and start
+        </button>
+      )}
     </>
   );
 }

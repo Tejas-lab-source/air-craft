@@ -12,6 +12,8 @@ interface ViewState {
   follow: AircraftId;
   quality: Quality;
   showFps: boolean;
+  /** On page 3: how long a key press takes to reach the picture. */
+  showDelay: boolean;
 }
 
 const SAVED = "air-craft.view";
@@ -30,10 +32,11 @@ export const useView = create<ViewState>()(() => ({
   follow: "A",
   quality: "high",
   showFps: false,
+  showDelay: false,
   ...saved(),
 }));
 
 // The settings of the computer are kept; what was looked at last is not.
-useView.subscribe(({ quality, showFps, is3dOpen }) =>
-  localStorage.setItem(SAVED, JSON.stringify({ quality, showFps, is3dOpen })),
+useView.subscribe(({ quality, showFps, showDelay, is3dOpen }) =>
+  localStorage.setItem(SAVED, JSON.stringify({ quality, showFps, showDelay, is3dOpen })),
 );

@@ -1,29 +1,33 @@
 // The WebSocket of one run. It reconnects by itself until the run has ended.
-import type { Command, SpectatorMessage } from "../types";
+import type { Command, PlayerMessage, SpectatorMessage } from "../types";
 import { API_URL } from "./api";
 
 const WAITS_MS = [500, 1000, 2000, 4000];
 const UNKNOWN_RUN = 4404; // the server's own close code
 
-export interface LiveHandlers {
+export interface LiveHandlers<Message> {
   /** A connection is open. The server now repeats all events and the newest state. */
   onOpen(): void;
-  onMessage(message: SpectatorMessage): void;
+  onMessage(message: Message): void;
   onLost(): void;
   /** The server has restarted and forgotten the run, so trying again is useless. */
   onUnknownRun(): void;
 }
 
-export class LiveConnection {
+const addressOf = (runId: string, view: string) =>
+  `${API_URL.replace(/^http/, "ws")}/api/runs/${runId}/live?${view}`;
+
+export class LiveConnection<Message extends SpectatorMessage | PlayerMessage> {
   private socket: WebSocket | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private failures = 0;
   private isClosed = false;
-  private readonly runId: string;
-  private readonly handlers: LiveHandlers;
+  private readonly address: string;
+  private readonly handlers: LiveHandlers<Message>;
 
-  constructor(runId: string, handlers: LiveHandlers) {
-    this.runId = runId;
+  /** `view` says who is looking, such as "view=spectator". */
+  constructor(runId: string, view: string, handlers: LiveHandlers<Message>) {
+    this.address = addressOf(runId, view);
     this.handlers = handlers;
     this.connect();
   }
@@ -40,8 +44,7 @@ export class LiveConnection {
   }
 
   private connect(): void {
-    const address = API_URL.replace(/^http/, "ws");
-    const socket = new WebSocket(`${address}/api/runs/${this.runId}/live?view=spectator`);
+    const socket = new WebSocket(this.address);
     this.socket = socket;
     socket.onopen = () => {
       if (this.isClosed) return;
@@ -49,7 +52,7 @@ export class LiveConnection {
       this.handlers.onOpen();
     };
     socket.onmessage = (event: MessageEvent<string>) => {
-      if (!this.isClosed) this.handlers.onMessage(JSON.parse(event.data) as SpectatorMessage);
+      if (!this.isClosed) this.handlers.onMessage(JSON.parse(event.data) as Message);
     };
     socket.onclose = (event) => {
       if (this.isClosed) return;
@@ -64,4 +67,17 @@ export class LiveConnection {
       this.timer = setTimeout(() => this.connect(), wait);
     };
   }
+}
+
+/** End a run that this page does not watch, and wait until it is over. */
+export function stopRun(runId: string): Promise<void> {
+  return new Promise((resolve) => {
+    const socket = new WebSocket(addressOf(runId, "view=spectator"));
+    const giveUp = setTimeout(() => socket.close(), 5000);
+    socket.onopen = () => socket.send(JSON.stringify({ type: "stop" } satisfies Command));
+    socket.onclose = () => {
+      clearTimeout(giveUp); // the server closes when the run has ended, or when it is unknown
+      resolve();
+    };
+  });
 }
