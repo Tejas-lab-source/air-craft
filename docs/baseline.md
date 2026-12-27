@@ -1,6 +1,7 @@
 # Baseline: the rules pilot
 
-**Why:** a trained model is only good if it beats something simple on the same courses. These are the numbers to beat.
+**Why:** a trained model is only good if it beats something simple on the same courses. **The numbers to beat are those
+with afterburner off.**
 
 **What was flown:** the 100 validation seeds of PROJECT.md section 16.1 (1,000,000 to 1,000,099), each with afterburner
 allowed and off. One jet, 5 waypoints 15 to 25 km apart, with random start, wind up to 20 m/s and 1,500 to 3,000 kg of
@@ -34,16 +35,19 @@ Rules pilot against rules pilot, seed 42, afterburner allowed. Both jets reach a
 
 | Preset | Winner | Time A / B | Fuel A / B | Closest | Own radar A / B | Carrier A / B |
 |---|---|---|---|---|---|---|
-| 1 | B | 978.8 / 976.7 s | 331.6 / 331.7 kg | 43.1 km | 103 / 105 s | 0 / 0 s |
-| 2 | B | 978.8 / 976.7 s | 331.6 / 331.7 kg | 43.1 km | 103 / 105 s | 978 / 0 s |
-| 3 | B | 978.8 / 976.7 s | 331.6 / 331.7 kg | 43.1 km | 103 / 105 s | 0 / 978 s |
-| 4 | B | 978.8 / 976.7 s | 331.6 / 331.7 kg | 43.1 km | 103 / 105 s | 64 / 0 s |
-| 5 | B | 978.8 / 976.7 s | 331.6 / 331.7 kg | 43.1 km | 103 / 105 s | 0 / 64 s |
-| 6 | B | 978.8 / 976.7 s | 331.6 / 331.7 kg | 43.1 km | **0 / 0 s** | 0 / 0 s |
+| 1 | A, by 0.008 s | 978.78 / 978.79 s | 331.6 / 332.3 kg | 43.1 km | 191 / 193 s | 0 / 0 s |
+| 2 | A, by 0.008 s | 978.78 / 978.79 s | 331.6 / 332.3 kg | 43.1 km | 191 / 193 s | 978 / 0 s |
+| 3 | A, by 0.008 s | 978.78 / 978.79 s | 331.6 / 332.3 kg | 43.1 km | 191 / 193 s | 0 / 978 s |
+| 4 | A, by 0.008 s | 978.78 / 978.79 s | 331.6 / 332.3 kg | 43.1 km | 191 / 193 s | 64 / 0 s |
+| 5 | A, by 0.008 s | 978.78 / 978.79 s | 331.6 / 332.3 kg | 43.1 km | 191 / 193 s | 0 / 64 s |
+| 6 | A, by 0.008 s | 978.78 / 978.79 s | 331.6 / 332.3 kg | 43.1 km | **54 / 57** s | 0 / 0 s |
 
-- **Preset 6 does not show jamming.** Jamming halves the radar range to 40 km, but the jets never come closer than
-  43.1 km. With 120 km radars, the jammed jets have contact for 54 and 57 s, and unjammed ones for 191 and 193 s.
-- **Contacts never change the race.** The rules pilot reacts below 15 km, and the jets stay 43 km apart. That is why all
-  six races have the same times.
-- **B wins by 2.1 s because its course is shorter.** On the curved Earth it is 521 m shorter, which takes 2.1 s at
-  250 m/s.
+- **Preset 6 shows its jamming.** Presets 1 and 6 differ only by jamming, and the contact is about 70% shorter: 54 and
+  57 s instead of 191 and 193 s. The contacts are also less precise, with an error of 500 m instead of 100 m.
+- **The courses are equally long:** 242,751 and 242,752 m. A wins by one time step (0.008 s), so between two
+  equal pilots the race is a dead heat.
+- **Contacts never change these races.** The rules pilot reacts below 15 km, and the jets stay 43 km apart. That is why
+  all six races have the same times.
+
+Until this was corrected, B's course was 521 m shorter and B always won by 2.1 s, and the radars reached 80 km, so
+that the jammed ones never saw anything.

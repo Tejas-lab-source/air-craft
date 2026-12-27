@@ -274,6 +274,28 @@ def test_presets_share_the_section_8_geometry() -> None:
         assert [a.start for a in scenario.aircraft] == [a.start for a in example.aircraft]
 
 
+@pytest.mark.parametrize("preset_id", PRESET_IDS)
+def test_both_courses_are_equally_long(preset_id: str) -> None:
+    """Otherwise one jet wins only because it has less far to fly."""
+    scenario = load_preset(preset_id).scenario
+    lengths = []
+    for jet in scenario.aircraft:
+        course = scenario.task.courses[jet.id]
+        places = [LatLon(point.lat, point.lon) for point in (jet.start, *course)]
+        lengths.append(sum(distance_m(a, b) for a, b in pairwise(places)))
+    assert lengths[0] == pytest.approx(lengths[1], abs=10)
+
+
+def test_presets_1_and_6_differ_only_by_jamming() -> None:
+    clear, jammed = (load_preset(name).scenario for name in ("preset_1", "preset_6"))
+    assert [jet.radar.range_km for jet in clear.aircraft] == [120, 120]
+    unjammed = tuple(
+        jet.model_copy(update={"radar": jet.radar.model_copy(update={"jammed": False})})
+        for jet in jammed.aircraft
+    )
+    assert jammed.model_copy(update={"aircraft": unjammed, "name": clear.name}) == clear
+
+
 def test_presets_are_read_only() -> None:
     before = {path.name: path.read_bytes() for path in PRESET_FOLDER.iterdir()}
     assert sorted(before) == [f"{preset_id}.json" for preset_id in PRESET_IDS]

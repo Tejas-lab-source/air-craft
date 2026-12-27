@@ -256,6 +256,19 @@ def test_waypoint_capture_includes_height() -> None:
     assert watch(scenario, [{"A": place(CENTRE)}])[1] == []
 
 
+def test_jamming_shortens_the_contact_in_preset_6() -> None:
+    """Presets 1 and 6 are the same race, so only jamming can make this difference."""
+
+    def own_contact_s(preset_id: str) -> list[float]:
+        # Every own-radar contact of these races is over after 400 s.
+        scenario = load_preset(preset_id).scenario.model_copy(update={"time_limit_s": 400.0})
+        simulation, _ = fly(scenario, seed=42)
+        return [jet.own_contact_s for jet in simulation.result.aircraft]
+
+    for clear, jammed in zip(own_contact_s("preset_1"), own_contact_s("preset_6"), strict=True):
+        assert 20 < jammed < clear / 2
+
+
 # When one jet has finished
 
 SHORT = race([start(CENTRE, 90), start(at(0, 50), 90)], [[waypoint(CENTRE)], FAR])

@@ -27,12 +27,15 @@ Both jets hold their start course. The ship supports A.
 
 | Time | What happens |
 |---|---|
-| 0 s | A is linked to the ship. B is outside coverage, and too far away for A's own radar |
+| 0 s | A is linked to the ship. B is outside coverage, and 192 km away, too far for A's own radar |
+| 183 s | Both jets see each other with their own radar (120 km), until about 251 s |
 | 581 s | B flies into the ship's coverage. A gets its first contact at 582.5 s |
 | 608 s | A flies out of data-link range. The last contact grows old |
 | 616 s | The last report is 10 s old, so the contact is dropped |
 
-The jets pass 88 km apart, so their own radars (80 km) never see anything in this flight.
+The own radars lose the contact when the other jet leaves the cone in front of the nose. The jets pass 88 km apart, so
+jammed radars (60 km, preset 6) see nothing in this flight. In a real race the jets come closer, see
+[the baseline page](baseline.md).
 
 ## Rules that stop leaks
 
