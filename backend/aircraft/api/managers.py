@@ -380,6 +380,17 @@ class JobManager:
                 write_job(job.model_copy(update={"status": "paused"}), self._data)
         self._process = None
 
+    async def let_it_end(self, patience_s: float = 15) -> None:
+        """Wait for a training that says "paused" or "stopped", while its process still closes.
+
+        The page offers the next step as soon as it reads that word, so the next step must not be
+        refused. Call this before every start."""
+        end = time.monotonic() + patience_s
+        while self.busy is not None and self._kind == "training" and time.monotonic() < end:
+            if read_job(self._name, self._data).status == "running":
+                return
+            await asyncio.sleep(0.05)
+
     def check_free(self) -> None:
         """Raise an error when another heavy job is going on."""
         busy = self.busy

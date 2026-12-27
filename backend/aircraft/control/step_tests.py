@@ -149,13 +149,11 @@ def _settle(
     return 0.0
 
 
-def save_plot(with_afterburner: StepResult, without: StepResult, folder: Path) -> Path:
+def save_plot(with_afterburner: StepResult, without: StepResult, path: Path) -> None:
     """Draw one step test, with the afterburner allowed and off."""
     test = with_afterburner.test
-    path = folder / f"{test.name}.png"
     runs = {"Afterburner allowed": with_afterburner.states, "Afterburner off": without.states}
     draw_flights(test.title, test.target, runs, path)
-    return path
 
 
 def draw_flights(

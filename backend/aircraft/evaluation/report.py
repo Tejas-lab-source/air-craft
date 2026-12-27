@@ -22,13 +22,14 @@ from aircraft.rl.episode import Summary
 from aircraft.rl.tasks import load_stages, make_task
 from aircraft.scenarios.generator import load_generator_config
 from aircraft.simulation.jsbsim_engine import AircraftState
+from aircraft.storage.files import ReportFiles
 
 Results = Mapping[str, Sequence[Summary]]
 """Pilot name to its results, always on the same seeds."""
 
 
 def write_report(
-    folder: Path,
+    files: ReportFiles,
     title: str,
     stage: str,
     reward_version: int,
@@ -37,7 +38,7 @@ def write_report(
     policies: dict[str, str],
 ) -> Path:
     """The first pilot is the one that is judged. The others are compared with it."""
-    folder.mkdir(parents=True, exist_ok=True)
+    files.text.parent.mkdir(parents=True, exist_ok=True)
     names = list(results)
     candidate, *others = names
     seeds = [summary.seed for summary in results[candidate]]
@@ -92,13 +93,13 @@ def write_report(
         lines += ["", "## Decision (PROJECT.md section 16.3)", "", *decisions]
 
     lines += ["", "## In which conditions", "", _conditions(results, candidate, others[0], stage)]
-    _plot_differences(results, candidate, others[0], folder / "differences.png")
+    _plot_differences(results, candidate, others[0], files.differences)
     lines += ["", "![Difference on every scenario](differences.png)", ""]
     example = _middle_scenario(results, candidate, others[0])
     _plot_flight(
         {name: fly_track(stage, example, policies[name]) for name in (candidate, others[0])},
         f"Seed {example}",
-        folder / "flight.png",
+        files.flight,
     )
     lines += [
         "## One flight next to the other",
@@ -109,10 +110,10 @@ def write_report(
         "![One flight of both pilots](flight.png)",
         "",
     ]
-    (folder / "report.md").write_text("\n".join(lines), encoding="utf-8")
+    files.text.write_text("\n".join(lines), encoding="utf-8")
     raw = {name: [dataclasses.asdict(s) for s in summaries] for name, summaries in results.items()}
-    (folder / "results.json").write_text(json.dumps(raw), encoding="utf-8")
-    return folder / "report.md"
+    files.results.write_text(json.dumps(raw), encoding="utf-8")
+    return files.text
 
 
 def _row(name: str, cells: list[str]) -> str:

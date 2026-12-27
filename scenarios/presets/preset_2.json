@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "name": "Scenario 2: carrier support without a limit (A)",
+  "name": "Scenario 2: ship support without a limit (A)",
   "map": {"center": {"lat": 15.0, "lon": 88.0}, "width_km": 400, "height_km": 300},
   "environment": {"wind_mps": 0, "wind_from_deg": 0},
   "time_limit_s": 1200,

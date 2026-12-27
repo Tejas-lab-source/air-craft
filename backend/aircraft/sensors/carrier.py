@@ -1,4 +1,4 @@
-"""Can a carrier see the target and tell the jet that it supports? This is god mode."""
+"""Can a support ship see the target and tell the jet that it supports?"""
 
 from aircraft.contracts.scenario import Carrier
 from aircraft.simulation.geo import LatLon, distance_m

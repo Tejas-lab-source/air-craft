@@ -197,7 +197,7 @@ def test_moving_an_undetected_jet_changes_nothing(preset_id: str) -> None:
 
 def test_moving_a_detected_jet_is_noticed() -> None:
     """The leak test would be worthless if the observation never changed."""
-    scenario = load_preset("preset_2").scenario  # god mode without a limit for A
+    scenario = load_preset("preset_2").scenario  # ship support without a limit for A
     before, after = observe(scenario, 5), observe(move_b(scenario, **HIDDEN_MOVE), 5)
     assert not np.array_equal(before["A"], after["A"])
 

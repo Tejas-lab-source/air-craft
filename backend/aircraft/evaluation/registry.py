@@ -18,11 +18,11 @@ from aircraft.rl.reward import WaypointReward
 from aircraft.rl.tasks import VALIDATION_SEEDS, load_stages
 from aircraft.storage.files import (
     DATA_FOLDER,
-    model_folder,
+    card_file,
     model_ids,
     policy_file,
     replace_text,
-    report_folder,
+    report_files,
 )
 
 # PROJECT.md section 16.1. Used once for an accepted model, and nowhere else in the project.
@@ -33,14 +33,14 @@ SeedSet = Literal["validation", "final_test"]
 
 
 def read_card(model_id: str, data_folder: Path = DATA_FOLDER) -> ModelCard:
-    path = model_folder(model_id, data_folder) / "model.json"
+    path = card_file(model_id, data_folder)
     if not path.is_file():
         raise ValueError(f"There is no model {model_id!r}")
     return ModelCard.model_validate_json(path.read_text(encoding="utf-8"))
 
 
 def write_card(card: ModelCard, data_folder: Path = DATA_FOLDER) -> None:
-    path = model_folder(card.model_id, data_folder) / "model.json"
+    path = card_file(card.model_id, data_folder)
     replace_text(path, card.model_dump_json(indent=1))
 
 
@@ -127,7 +127,7 @@ def evaluate(
     version = load_stages().waypoint_reward_version
     name = f"{model_id}_stage{stage}_{seed_set}"
     write_report(
-        report_folder(name, data_folder),
+        report_files(name, data_folder),
         f"{model_id} against {', '.join(baselines)}: {seed_set.replace('_', ' ')} seeds",
         stage,
         version,

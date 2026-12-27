@@ -23,7 +23,7 @@ from aircraft.evaluation.score import fly_all
 from aircraft.rl.episode import Summary
 from aircraft.rl.jobs import load_training_config
 from aircraft.rl.tasks import TRAINING_SEEDS, VALIDATION_SEEDS
-from aircraft.storage.files import model_folder
+from aircraft.storage.files import model_folder, report_files
 from tests.test_env import summary
 
 
@@ -224,12 +224,14 @@ def test_report_with_tables_plots_and_raw_results(tmp_path: Path) -> None:
     seeds = VALIDATION_SEEDS[:3]
     policies = {name: name for name in ("rules@270", "tuned_rules")}
     results = {name: fly_all("3", name, seeds, False, 3) for name in policies}
-    path = write_report(tmp_path, "Test", "3", 2, results, ["A decision"], policies)
+    files = report_files("test", tmp_path)
+    path = write_report(files, "Test", "3", 2, results, ["A decision"], policies)
+    assert path == files.text
     text = path.read_text(encoding="utf-8")
     for expected in ("| Total reward |", "A decision", "| Wind |", "| tuned_rules | ", "of 3 |"):
         assert expected in text
-    for picture in ("differences.png", "flight.png"):
-        assert picture in text
-        assert (tmp_path / picture).read_bytes().startswith(b"\x89PNG")
-    raw = json.loads((tmp_path / "results.json").read_text(encoding="utf-8"))
+    for picture in (files.differences, files.flight):
+        assert picture.name in text
+        assert picture.read_bytes().startswith(b"\x89PNG")
+    raw = json.loads(files.results.read_text(encoding="utf-8"))
     assert [flight["seed"] for flight in raw["tuned_rules"]] == list(seeds)

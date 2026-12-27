@@ -3,7 +3,7 @@
 **Files:** `backend/aircraft/simulation/world.py`, and the wind part of `jsbsim_engine.py`
 
 **Why:** two jets must share one clock, or one could be ahead of the other. The world holds the true state of
-everything: both jets, the carriers and the time.
+everything: both jets, the ships and the time.
 
 | | |
 |---|---|

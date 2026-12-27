@@ -148,12 +148,12 @@ def _carrier_errors(scenario: Scenario) -> Iterator[Problem]:
     carrier_ids: set[str] = set()
     for i, carrier in enumerate(scenario.carriers):
         if carrier.id in carrier_ids:
-            yield Problem(f"carriers[{i}].id", f"Two carriers have the id {carrier.id}")
+            yield Problem(f"carriers[{i}].id", f"Two ships have the id {carrier.id}")
         if carrier.supports not in aircraft_ids:
             yield Problem(f"carriers[{i}].supports", f"There is no aircraft {carrier.supports!r}")
         elif carrier.supports in supported:
             yield Problem(
-                f"carriers[{i}].supports", f"Aircraft {carrier.supports} already has a carrier"
+                f"carriers[{i}].supports", f"Aircraft {carrier.supports} already has a ship"
             )
         carrier_ids.add(carrier.id)
         supported.add(carrier.supports)

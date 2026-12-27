@@ -13,11 +13,15 @@ from aircraft.rl.reward import load_waypoint_reward
 from aircraft.rl.tasks import TRAINING_SEEDS, load_stages
 from aircraft.storage.files import (
     DATA_FOLDER,
+    job_file,
     job_folder,
     job_ids,
     model_folder,
     policy_file,
+    process_file,
+    progress_file,
     replace_text,
+    wish_file,
 )
 
 CONFIG_FILE = Path(__file__).parents[3] / "config" / "training.default.json"
@@ -79,23 +83,23 @@ def ask_job(job_id: str, wish: str, data_folder: Path = DATA_FOLDER) -> None:
     job = read_job(job_id, data_folder)
     if job.status != "running":
         raise ValueError(f"Job {job_id!r} is not running, it is {job.status}")
-    replace_text(job_folder(job_id, data_folder) / "control.txt", wish)
+    replace_text(wish_file(job_id, data_folder), wish)
 
 
 def read_job(job_id: str, data_folder: Path = DATA_FOLDER) -> TrainingJob:
-    path = job_folder(job_id, data_folder) / "job.json"
+    path = job_file(job_id, data_folder)
     if not path.is_file():
         raise ValueError(f"There is no training job {job_id!r}")
     return TrainingJob.model_validate_json(path.read_text(encoding="utf-8"))
 
 
 def write_job(job: TrainingJob, data_folder: Path = DATA_FOLDER) -> None:
-    path = job_folder(job.job_id, data_folder) / "job.json"
+    path = job_file(job.job_id, data_folder)
     replace_text(path, job.model_dump_json(indent=1))
 
 
 def read_progress(job_id: str, data_folder: Path = DATA_FOLDER) -> list[dict[str, Any]]:
-    path = job_folder(job_id, data_folder) / "progress.jsonl"
+    path = progress_file(job_id, data_folder)
     if not path.is_file():
         return []
     lines = []
@@ -109,7 +113,7 @@ def read_progress(job_id: str, data_folder: Path = DATA_FOLDER) -> list[dict[str
 
 def forget_wishes(job_id: str, data_folder: Path = DATA_FOLDER) -> None:
     """Drop an old request to pause that nobody carried out. It would stop a resumed job."""
-    (job_folder(job_id, data_folder) / "control.txt").unlink(missing_ok=True)
+    wish_file(job_id, data_folder).unlink(missing_ok=True)
 
 
 def write_process(job_id: str, pid: int | None = None, data_folder: Path = DATA_FOLDER) -> None:
@@ -117,13 +121,13 @@ def write_process(job_id: str, pid: int | None = None, data_folder: Path = DATA_
     later process that happens to get the same number."""
     process = psutil.Process(pid)
     note = {"pid": process.pid, "started": process.create_time()}
-    path = job_folder(job_id, data_folder) / "process.json"
+    path = process_file(job_id, data_folder)
     replace_text(path, json.dumps(note))
 
 
 def is_alive(job_id: str, data_folder: Path = DATA_FOLDER) -> bool:
     """Whether the process that worked on this job still exists."""
-    path = job_folder(job_id, data_folder) / "process.json"
+    path = process_file(job_id, data_folder)
     try:
         note = json.loads(path.read_text(encoding="utf-8"))
         return bool(psutil.Process(note["pid"]).create_time() == note["started"])

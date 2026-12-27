@@ -86,7 +86,7 @@ which only matters to a developer.
 
 ## Choices that differ from the plan
 
-**drei is not used** (section 5 lists it). Three.js itself has the mouse camera, and drei's text and
+**drei is not used.** Three.js itself has the mouse camera, and drei's text and
 light helpers load files from the internet, while this page works offline.
 
 ## How it is tested

@@ -96,12 +96,12 @@ def test_allowed_values(changes: dict[str, Any]) -> None:
         (
             {"carriers": [CARRIER, CARRIER | {"id": "C2"}]},
             "carriers[1].supports",
-            "already has a carrier",
+            "already has a ship",
         ),
         (
             {"carriers": [CARRIER, CARRIER | {"supports": "B"}]},
             "carriers[1].id",
-            "Two carriers",
+            "Two ships",
         ),
         ({"task.courses.A": []}, "task.courses.A", "at least one waypoint"),
         (

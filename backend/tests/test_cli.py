@@ -136,7 +136,7 @@ def test_sense_prints_sources_and_the_reason(capsys: pytest.CaptureFixture[str])
     assert main(["sense", "preset_2", "--seconds", "10", "--every", "5"]) == 0
     output = capsys.readouterr().out
     assert "0.0 s  C1: B is inside coverage" in output
-    assert "0.5 s  A carrier: contact found" in output
+    assert "0.5 s  A ship: contact found" in output
     assert "No jet detected" not in output
     (row,) = [line for line in output.splitlines() if line.startswith("    10  ")]
     assert row.split()[1] == "-"  # own radar of A sees nothing, its carrier does

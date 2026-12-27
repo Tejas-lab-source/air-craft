@@ -4,7 +4,7 @@ This file is the single source of truth for the project. It says what to build, 
 
 - **Owner:** Tejas
 - **Repository:** `air-craft`
-- **Status:** milestones 0 to 11 done, milestone 12 part A in review. See [section 24](#24-progress-log) for live progress.
+- **Status:** milestones 0 to 11 done, milestone 12 part A done, its corrections in review. See [section 24](#24-progress-log) for live progress.
 - **Written:** 27 December 2026
 
 **How to read the labels**
@@ -31,7 +31,7 @@ This file is the single source of truth for the project. It says what to build, 
 9. [JSBSim engine](#9-jsbsim-engine)
 10. [Flight Controller](#10-flight-controller)
 11. [Scenarios](#11-scenarios)
-12. [Radar, god mode and jamming](#12-radar-god-mode-and-jamming)
+12. [Radar, ship support and jamming](#12-radar-ship-support-and-jamming)
 13. [Observation, action and pilots](#13-observation-action-and-pilots)
 14. [Reward](#14-reward)
 15. [Training](#15-training)
@@ -126,7 +126,7 @@ flowchart TB
     JA --> W["True world state"]
     JB --> W
     W --> R["Jet radars"]
-    W --> C["Carrier radar: god mode"]
+    W --> C["Radar support ship"]
     R --> N["Sensor errors and jamming"]
     C --> N
     N --> OA
@@ -181,8 +181,8 @@ All three import the same `simulation` package. There is one implementation of t
 | RL | Gymnasium, Stable-Baselines3 (PPO), PyTorch CPU build |
 | Tests and quality | pytest, ruff, mypy |
 | Frontend | React 19, TypeScript, Vite |
-| 3D | Three.js, React Three Fiber 9, drei |
-| 2D map | MapLibre GL JS, Terra Draw |
+| 3D | Three.js, React Three Fiber 9 |
+| 2D map | MapLibre GL JS |
 | Shared state | Zustand |
 | Storage | Files first; PostgreSQL + PostGIS later, only if needed |
 | Local LLM (optional, last) | Ollama + Qwen3:4B |
@@ -215,7 +215,7 @@ air-craft/
 │   │   ├── simulation/
 │   │   │   ├── jsbsim_engine.py    only file that touches JSBSim names
 │   │   │   ├── geo.py              distance, bearing, local metres
-│   │   │   ├── world.py            both aircraft, carriers, clock
+│   │   │   ├── world.py            both aircraft, ships, clock
 │   │   │   ├── runner.py           the loop
 │   │   │   └── events.py           waypoints, limits, fuel totals
 │   │   ├── control/flight_controller.py
@@ -226,7 +226,7 @@ air-craft/
 │   │   ├── evaluation/         evaluate.py, compare.py, registry.py
 │   │   ├── recording/          recorder.py, reader.py
 │   │   ├── api/                main.py, routes/, live.py, view_filter.py, managers.py
-│   │   ├── storage/            the only module that reads or writes data files
+│   │   ├── storage/            the only module that builds paths of data files
 │   │   ├── llm_assistant/      optional, last milestone
 │   │   └── cli.py              run, replay, train, evaluate
 │   └── tests/
@@ -284,7 +284,7 @@ Pydantic models in `contracts/` are the source of truth. Generate the TypeScript
 ```json
 {
   "version": 1,
-  "name": "Scenario 4: carrier support with limited coverage (A)",
+  "name": "Scenario 4: ship support with limited coverage (A)",
   "map": { "center": { "lat": 15.0, "lon": 88.0 }, "width_km": 400, "height_km": 300 },
   "environment": { "wind_mps": 0, "wind_from_deg": 0 },
   "time_limit_s": 1200,
@@ -335,15 +335,15 @@ Jet B's course is jet A's course rotated half a turn about the map centre. On th
 
 | Check | Failure |
 |---|---|
-| Every aircraft, carrier and waypoint is inside the map | Reject |
+| Every aircraft, ship and waypoint is inside the map | Reject |
 | `0 < fuel_kg <= 3162` (the model's two main tanks, VERIFIED) | Reject |
 | `range_km > 0`, `1 <= fov_deg <= 360` | Reject |
-| `supports` names an existing aircraft; each aircraft has at most one carrier | Reject |
+| `supports` names an existing aircraft; each aircraft has at most one ship | Reject |
 | Each aircraft has a course with at least one waypoint | Reject |
 | Start altitude 1,000 to 12,000 m; start speed 150 to 350 m/s | Reject |
 | Aircraft start at least 5 km apart | Reject |
 | Each aircraft can trim for level flight at its start height, speed and fuel | Reject, naming the aircraft and its start conditions. JSBSim's trim search can also fail where the jet can fly (section 11) |
-| Carrier coverage reaches past the whole map | Warn: the limit has no effect |
+| Ship coverage reaches past the whole map | Warn: the limit has no effect |
 | Waypoint closer than 8 km to the one before it | Warn: tighter than the jet can turn comfortably |
 
 At 250 m/s and 60 degrees of bank, the turning radius is about 3.7 km. That is why waypoints need space.
@@ -397,7 +397,7 @@ A contact:
   "age_s": 0.5, "error_m": 400 }
 ```
 
-`source` is `own` for the jet's own radar, or `carrier`.
+`source` is `own` for the jet's own radar, or `carrier` for a support ship.
 
 ### 8.4 Commands (browser to server)
 
@@ -491,7 +491,7 @@ If trim fails, raise a clear error that includes the start conditions.
 | Its yaw damper resists steady turns | About 1 to 2 degrees of sideslip remains in turns even with rudder |
 | Level flight at 7,000 m and 250 m/s burns about 0.31 kg/s | Good sanity check for tests |
 | Repeating a run gives identical results | Tests can compare exact values |
-| Two jets with state reads take about 23 microseconds per step on a cloud machine | Physics is not the bottleneck |
+| Two jets with state reads took about 23 microseconds per step on one cloud machine and about 36 on another. **This value depends on the machine** | Physics is not the bottleneck |
 
 **Realism.** The model was built from public reports and is an approximation. Compare climb, turn and fuel results with published data before making claims about the real aircraft.
 
@@ -604,9 +604,9 @@ The validator also asks the JSBSim engine to trim each aircraft at its start con
 
 ### The six presets
 
-All use the geometry in section 8.1, with an own-radar range of 120 km for both jets. Presets 1 and 6 therefore differ only by jamming, which halves the range to 60 km. "God mode" means extra radar information sent by a carrier.
+All use the geometry in section 8.1, with an own-radar range of 120 km for both jets. Presets 1 and 6 therefore differ only by jamming, which halves the range to 60 km. "Ship support" means extra radar information sent by a support ship.
 
-| # | God mode for | Carrier coverage | Jamming |
+| # | Ship support for | Ship coverage | Jamming |
 |---|---|---|---|
 | 1 | Nobody | - | Off |
 | 2 | Aircraft A | No limit | Off |
@@ -617,8 +617,8 @@ All use the geometry in section 8.1, with an own-radar range of 120 km for both 
 
 - A is labelled "Indian aircraft" and B "Pakistani aircraft". Labels are display text only and never affect the simulation.
 - In presets 2 and 3, `radar_km` and `datalink_km` are both `null`.
-- Carrier for A: 14.2 N, 86.8 E. Carrier for B: 15.8 N, 89.2 E. Label both "Radar support ship".
-- In preset 4, jet A flies out of data-link range and jet B flies into carrier coverage, so both limits really occur.
+- Ship for A: 14.2 N, 86.8 E. Ship for B: 15.8 N, 89.2 E. Label both "Radar support ship".
+- In preset 4, jet A flies out of data-link range and jet B flies into ship coverage, so both limits really occur.
 - Every value can be edited and saved as a new scenario. Presets are read-only.
 
 ### Scenario generator (for training)
@@ -627,7 +627,7 @@ Given a seed, it creates a valid scenario with random start height, heading, spe
 
 ---
 
-## 12. Radar, god mode and jamming
+## 12. Radar, ship support and jamming
 
 **Folder:** `sensors/`. JSBSim knows nothing about radar, so this is our own model. It reads the true world state and produces contacts for each aircraft.
 
@@ -636,20 +636,22 @@ Given a seed, it creates a valid scenario with random start height, heading, spe
 | Source | All conditions required |
 |---|---|
 | Own radar | Distance within `range_km`, **and** the target is inside the forward cone of `fov_deg` around the nose |
-| Carrier radar | Target within the carrier's `radar_km`, **and** the supported aircraft within `datalink_km` of the carrier |
+| Ship radar | Target within the ship's `radar_km`, **and** the supported aircraft within `datalink_km` of the ship |
 
-The carrier has two limits because support can fail in two ways: the target leaves the carrier's view, or the supported aircraft flies too far away to receive the data.
+In JSON fields and code, the ship is called `carrier`.
+
+The ship has two limits because support can fail in two ways: the target leaves the ship's view, or the supported aircraft flies too far away to receive the data.
 
 ### Sensor quality (START VALUES)
 
-| | Own radar | Carrier radar |
+| | Own radar | Ship radar |
 |---|---|---|
 | Update every | 1 s | 2 s |
 | Delay | 0 s | 0.5 s |
 | Position error (1 standard deviation) | 100 m | 400 m |
 | Contact dropped when not updated for | 10 s | 10 s |
 
-God mode is **not** perfect knowledge. It has error and delay like any sensor.
+Ship support is **not** perfect knowledge. It has error and delay like any sensor.
 
 ### Jamming (START VALUES)
 
@@ -658,7 +660,7 @@ This is a simple reliability model: range x 0.5, position error x 5, and a 30% c
 ### Rules
 
 - Use one seeded random generator per run, passed in explicitly. Never use the global random state.
-- Keep own-radar and carrier contacts in separate slots.
+- Keep own-radar and ship contacts in separate slots.
 - Contacts carry `source`, `age_s` and `error_m`, so pilots can judge how far to trust them.
 
 ---
@@ -707,7 +709,7 @@ Every pilot decides 10 times a second (every 12 physics steps) and receives the 
 | 22, 23, 24 | Previous action | |
 | 25 | Distance to the nearest map edge | / 50 km |
 | 26 to 33 | Own-radar contact | see below |
-| 34 to 41 | Carrier contact (god mode) | see below |
+| 34 to 41 | Ship contact | see below |
 
 **Each contact uses 8 numbers:** available (1 or 0), sin and cos of its direction, distance / 200 km, height difference / 5,000 m, closing speed / 600 m/s, age / 10 s, error / 2,000 m. When it is not available, all 8 are 0.
 
@@ -759,7 +761,7 @@ Added once:
 
 After a waypoint is reached, reset the progress distance to the next waypoint. Otherwise the jump in distance creates a false penalty.
 
-God mode and radar give no points. They help only if the pilot uses the information well.
+Ship support and radar give no points. They help only if the pilot uses the information well.
 
 ### 14.2 What a good score looks like (PROVISIONAL)
 
@@ -936,7 +938,7 @@ A partly written recording from a crash must still open up to the last complete 
 
 ### 17.3 Storage module
 
-Only `storage/` touches data files. Check every ID against `^[A-Za-z0-9_-]{1,64}$` before building a path. This keeps a later move to PostgreSQL small and blocks path tricks.
+**`storage/` owns all data paths and ID checks (MUST).** It checks every ID against `^[A-Za-z0-9_-]{1,64}$` before it builds a path. Other modules may write files, but only to paths that they get from `storage/`. A test looks for paths that are built anywhere else. The only exception is a folder that the user names on the command line. This keeps a later move to PostgreSQL small and blocks path tricks.
 
 ---
 
@@ -1002,13 +1004,13 @@ A 3D jet over the sea, one short introduction and three buttons: Simulate, Play 
 
 | Area | Contents |
 |---|---|
-| Left | 2D map: jets with trails, carriers, radar cones and circles, waypoints |
+| Left | 2D map: jets with trails, ships, radar cones and circles, waypoints |
 | Centre | 3D view of the chosen jet, with cockpit, chase, side, tower, fly-by and free cameras |
 | Right sidebar | Trained models: name, task, score, status. Choose a pilot for each jet |
-| Setup panel | Preset, map size, positions, heading, speed, fuel, radar range, carrier position and radius, jamming, seed |
+| Setup panel | Preset, map size, positions, heading, speed, fuel, radar range, ship position and radius, jamming, seed |
 | Bottom | Run controls; for replays, a timeline and speed |
 
-- Users can drag jets, carriers and waypoints on the map, or type exact values. Both stay in step.
+- Users can drag jets, ships and waypoints on the map, or type exact values. Both stay in step.
 - Show validation errors beside the field that caused them.
 - Lock the settings when a run starts, so each recording matches its scenario.
 - Draw each radar's **true** coverage, and draw contacts differently from true positions.
@@ -1070,7 +1072,7 @@ A 3D jet over the sea, one short introduction and three buttons: Simulate, Play 
 | Controller | Step tests in section 10, with settling times no more than 20% slower; left and right turns; outputs always within limits; no NaN |
 | Geography | Distances and bearings against known values |
 | Scenarios | All six presets load; every validation rule has a passing and a failing case |
-| Radar | Contacts appear and vanish at the right range and angle; both carrier limits; jamming; same seed gives the same contacts |
+| Radar | Contacts appear and vanish at the right range and angle; both ship limits; jamming; same seed gives the same contacts |
 | Observation | Always 42 values, within -1 to 1, in all six presets; no true position of an undetected aircraft affects it |
 | Reward | Hand-calculated cases for every part; no false penalty when the waypoint changes |
 | Environment | Passes `check_env`; correct terminated and truncated flags |
@@ -1096,7 +1098,7 @@ The backend comes first. Each milestone is one or more small pull requests. **St
 | **1** | JSBSim engine, units, geography | `python -m aircraft.cli fly --seconds 60` prints a level flight with fuel; engine tests pass |
 | **2** | Flight Controller and afterburner setting; it replaces the temporary `hold_level`, which is removed | Step tests pass; `hold_level` is gone; a command plots height, heading, speed and fuel for each step test |
 | **3** | Contracts, scenarios, six presets, two aircraft in one world | All presets validate and run; a start that cannot trim is rejected with a clear error |
-| **4** | Radar, god mode, jamming, observation | Sensor and leak tests pass |
+| **4** | Radar, ship support, jamming, observation | Sensor and leak tests pass |
 | **5** | Rules pilot, events, recorder, command-line runs; save the course seeds and measure the section 14.2 baseline again | `cli run preset_4 --a rules --b rules --seed 42` finishes, records and repeats exactly |
 | **6** | Reward, environment, training stages 1 and 2 | `check_env` passes; a stage 1 model passes its gate; results are reported honestly even if it fails |
 | **7** | Evaluation, model registry, stage 3 | A candidate is compared with the rules pilot, and a report is saved |
@@ -1163,15 +1165,15 @@ Update this table in every pull request.
 | 1 | Done | 27 Dec 2026 | Engine, units, geography and `cli fly`. Measurements corrected sections 7, 8.1, 9, 11, 14.2 and 21, with the owner's approval; details in `docs/measurements.md` |
 | 2 | Done | 27 Dec 2026 | Flight Controller, afterburner setting and `cli step-tests`; `hold_level` is gone. `kivs` changed from 0.02 to 0.007 with the owner's approval, and bank protection was added at the owner's request. Safe range in section 10, details in `docs/flight_controller.md` |
 | 3 | Done | 27 Dec 2026 | Contracts, scenario rules, six presets, generator, two aircraft in one world, wind, `cli validate` and `cli run`. Sections 8.1, 8.3, 9, 10 and 11 were corrected with the owner's approval: the start-up order with wind, the reason one start fails to trim, and the contact source `own` |
-| 4 | Done | 27 Dec 2026 | Own radar, carrier radar, sensor errors, jamming, the 42-number observation and `cli sense`. Choices that sections 12 and 13 leave open are listed in `docs/sensors.md` |
+| 4 | Done | 27 Dec 2026 | Own radar, ship radar, sensor errors, jamming, the 42-number observation and `cli sense`. Choices that sections 12 and 13 leave open are listed in `docs/sensors.md` |
 | 5 | Done | 27 Dec 2026 | Rules pilot, events, race loop, recorder, replay and baseline. A pilot gets an `Observation` object with its own state, goal and contacts; the 42 numbers come from it. With the owner's approval, all presets have 120 km radars and courses of equal length. The baseline to beat is in section 14.2 |
 | 6 | Done | 27 Dec 2026 | Reward (hold version 2), environment, PPO training with pause and resume, and the model pilot. Stage 1 and stage 2 pass their gates on the 100 validation seeds. `waypoint-1` is as good as the rules pilot, not better. All runs are in `docs/training_log.md` |
 | 7 | Done | 27 Dec 2026 | Paired evaluation, model registry, reports and the tuned baseline. **The AI does not beat the tuned rules pilot:** `stage3-1` and `stage3-2` miss the stage 3 gate and are rejected. **Open:** JSBSim gives free fuel for pumping the throttle, and the AI uses it. Reward version 3 with honest fuel came with milestone 11 |
 | 8 | Done | 27 Dec 2026 | REST, WebSocket, live runs in their own process, human pilot, view filter, `cli serve` and the test client `cli live`. Details in `docs/api.md`. **For the owner to approve:** the new end reason `stopped`, the messages `player_state` and `status`, and that `Pilot.decide` may also return an assist target or direct controls (sections 8 and 13.1 leave these open). The reward version 3 follow-up of milestone 7 was paused for this and came with milestone 11 |
-| 9 | Done | 27 Dec 2026 | Frontend project, generated types, setup panel, 2D map and live runs on page 2, and `start.cmd`. Details in `docs/frontend.md`. Part B: 3D view with six cameras, replay with timeline, control surfaces in the snapshot and fuel totals for a page that connects. Details in `docs/view3d.md`. **Not measured yet:** the speed on the owner's laptop. **For the owner to approve:** Terra Draw and drei are not used, React Router was added |
+| 9 | Done | 27 Dec 2026 | Frontend project, generated types, setup panel, 2D map and live runs on page 2, and `start.cmd`. Details in `docs/frontend.md`. Part B: 3D view with six cameras, replay with timeline, control surfaces in the snapshot and fuel totals for a page that connects. Details in `docs/view3d.md`. **Not measured yet:** the speed on the owner's laptop. Terra Draw and drei were not needed, and the owner approved leaving them out. **For the owner to approve:** React Router was added |
 | 10 | Done | 27 Dec 2026 | Page 3: start screen, assisted flying by keyboard, direct flying by gamepad, waypoint guide, round radar, spectator map with a second window, pause and result. New scenario `quick_race`, beside the six presets. Details in `docs/play.md`. **Key to picture:** about 62 ms at 60 pictures per second, but about 146 ms on the build machine in a normal window, which draws only 25 per second without a graphics card. **Not measured yet:** the owner's laptop, and a real gamepad |
 | 11 | Done | 27 Dec 2026 | Page 4: model list, details with curves, comparison, new training, live training and evaluation. Reward version 3 (honest fuel) is in and judges all models now; with it `waypoint-1` scores 110.9 and the tuned rules pilot 114.1. Details in `docs/training_page.md` and `docs/fuel_loophole.md`. **Not done on purpose:** no full training with version 3; the owner starts it from the page |
-| 12 | Part A built, waiting for owner's review | 27 Dec 2026 | Page 1, one review of all pages, a new README, `docs/realism.md` and a full test of the whole journey in a real browser. Every VERIFIED value was measured again; the differences between this file and the code are listed in `docs/spec_check.md` **for the owner to approve**. **Not started:** part B, stage 4 training with two jets. **Not measured yet:** the owner's laptop |
+| 12 | Part A done, corrections in review | 27 Dec 2026 | Page 1, one review of all pages, a new README, `docs/realism.md` and a full test of the whole journey in a real browser. Every VERIFIED value was measured again; the differences between this file and the code are listed in `docs/spec_check.md`. The owner decided about four of them: `storage/` owns all data paths, the word is "ship", drei and Terra Draw left section 5, and the step time depends on the machine. **13 are open for the owner to approve**. Also fixed: "Resume" and "Evaluate" were refused as busy for a moment after a training had paused or stopped. **Not started:** part B, stage 4 training with two jets. **Not measured yet:** the owner's laptop |
 | 13 | Not started | | |
 
 ---
@@ -1182,8 +1184,8 @@ Use the default until the owner decides.
 
 | Question | Default |
 |---|---|
-| Carrier coverage in presets 2 and 3 | No limit, otherwise they repeat 4 and 5 |
-| God mode in preset 6 | None, so jamming is tested alone |
+| Ship coverage in presets 2 and 3 | No limit, otherwise they repeat 4 and 5 |
+| Ship support in preset 6 | None, so jamming is tested alone |
 | What the AI controls | Height, heading and speed; bank and climb rate later |
 | Storage | Files; PostgreSQL only when files become a problem |
 | Page 3 spectator map | Beside the player, with a second-window button |
@@ -1202,10 +1204,10 @@ Use the default until the owner decides.
 | **Baseline** | The simple method that a new one must beat |
 | **Checkpoint** | A saved copy of a model during training |
 | **Fly-by-wire** | The jet's own computer that turns stick movement into safe surface movement |
-| **God mode** | Extra radar information sent by a carrier |
 | **Observation** | The numbers a pilot is allowed to see |
 | **PID / PI control** | Correcting an error using its size, its history and how fast it changes |
 | **PPO** | The learning algorithm that improves the AI in small, safe steps |
+| **Ship support** | Extra radar information that a support ship sends to a jet. Its nickname is "god mode" |
 | **Sideslip** | Flying slightly sideways |
 | **Snapshot** | The state of the simulation at one moment |
 | **Trim** | Settings that keep the jet flying level by itself |

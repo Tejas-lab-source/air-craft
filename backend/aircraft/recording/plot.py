@@ -15,7 +15,7 @@ INK, GREY, GRID = "#191919", "#666666", "#e4e4e4"
 
 
 def save_map(recording: Recording, path: Path) -> None:
-    """Draw paths, waypoints, carrier coverage and the contacts that each jet received."""
+    """Draw paths, waypoints, ship coverage and the contacts that each jet received."""
     # Imported here because it is slow to load and only this function needs it.
     from matplotlib.figure import Figure
 
@@ -33,7 +33,7 @@ def save_map(recording: Recording, path: Path) -> None:
     axes.set_title(scenario.name, loc="left", color=INK, fontsize=14)
 
     for carrier in scenario.carriers:
-        axes.plot(*km([carrier]), marker="^", ms=11, color=INK, ls="", label="Carrier")
+        axes.plot(*km([carrier]), marker="^", ms=11, color=INK, ls="", label="Support ship")
         axes.annotate(
             f"{carrier.id} helps {carrier.supports}",
             (km([carrier])[0][0], km([carrier])[1][0]),
@@ -106,7 +106,7 @@ def save_map(recording: Recording, path: Path) -> None:
                     alpha=0.7,
                     label=f"{jet.id} saw this ({source} radar)"
                     if source == "own"
-                    else f"{jet.id} saw this (carrier)",
+                    else f"{jet.id} saw this (ship radar)",
                 )
 
     axes.set_xlim(-width / 2, width / 2)

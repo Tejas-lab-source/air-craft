@@ -1,14 +1,17 @@
-# Radar, god mode and jamming
+# Radar, ship support and jamming
 
 **Folder:** `backend/aircraft/sensors/`, values in `config/sensors.v1.json`
 
 **Why:** no pilot may know the true position of the other jet. It only knows what a radar tells it, and radar is
 late, imprecise and limited. JSBSim has no radar, so this is our own model.
 
+**Ship support** is extra radar information that a support ship sends to one jet. In JSON fields and in the code, the
+ship is called `carrier`.
+
 | File | What it does |
 |---|---|
 | `radar.py` | Can the jet's own radar see the target? Range and a cone around the nose |
-| `carrier.py` | Is the target in the carrier's coverage, and does the supported jet receive its data? |
+| `carrier.py` | Is the target in the ship's coverage, and does the supported jet receive its data? |
 | `errors.py` | One sensor: update rate, delay, position error, missed updates and forgetting |
 | `suite.py` | All sensors of a run. The only place where the true world becomes contacts |
 
@@ -18,7 +21,7 @@ sensors.update(world.steps, world.states)   # at every world step, from step 0
 sensors.tracks("A").carrier                 # a Track, or None
 ```
 
-**In:** the true state of both jets. **Out:** for each jet, one slot for its own radar and one for its carrier. A slot
+**In:** the true state of both jets. **Out:** for each jet, one slot for its own radar and one for its ship. A slot
 holds a contact (position, source, age, error) and a closing speed, or nothing.
 
 ## Preset 4 in flight
@@ -41,18 +44,18 @@ jammed radars (60 km, preset 6) see nothing in this flight. In a real race the j
 
 - **Closing speed** is the slope of a straight line through the reports of the last 10 s. It never uses the true speed,
   and is 0 until two reports exist. Using only the last two reports would mostly show their errors: about 280 m/s for
-  a carrier.
+  a ship.
 - **Every sensor has its own random numbers,** made from the seed, the jet and the source. It draws four at every update,
   whether it sees something or not. Without this, an unseen jet would shift the errors of later reports.
 
 ## Choices that PROJECT.md leaves open
 
 - Own-radar range and cone are 3D: they include height and where the nose points. Bank does not matter.
-- Carrier limits are measured along the surface, so they are exactly the circles on the map.
+- Ship limits are measured along the surface, so they are exactly the circles on the map.
 - The position error applies separately to east, north and height.
-- Jamming affects only the jet's own radar, because the scenario marks that radar as jammed. A carrier still works.
+- Jamming affects only the jet's own radar, because the scenario marks that radar as jammed. A ship still works.
 - Coverage and data link are checked when the ship measures, not again half a second later when the report arrives.
-- `age_s` counts from the measurement, so a new carrier report is already 0.5 s old.
+- `age_s` counts from the measurement, so a new ship report is already 0.5 s old.
 - The horizon is ignored: over a curved Earth, a real ship would not see a very low jet far away.
 
 **Tests:** `backend/tests/test_sensors.py`.
