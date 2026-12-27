@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "height": { "weight": 0.4, "narrow": 100, "wide": 1000 },
+  "heading": { "weight": 0.4, "narrow": 5, "wide": 60 },
+  "speed": { "weight": 0.2, "narrow": 10, "wide": 50 },
+  "smoothness": -0.005,
+  "limit": -0.05,
+  "failure": -100
+}

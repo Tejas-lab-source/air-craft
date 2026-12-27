@@ -14,11 +14,12 @@ fuel.
 | Crashes or other early endings | 0 | 0 |
 | Time: mean (spread), range | 397.5 s (36.8), 314.3 to 494.0 | 397.6 s (36.9), 314.5 to 494.1 |
 | Fuel: mean (spread), range | 152.2 kg (17.3), 109.8 to 204.7 | 139.0 kg (16.3), 92.5 to 204.7 |
+| **Reward:** mean (spread), range | 112.4 (5.3), 101.1 to 125.3 | **113.7** (4.9), 102.3 to 125.6 |
 
 Spread is one standard deviation. Without afterburner the pilot is 0.1 s slower and uses 13 kg (9%) less fuel.
 
-The result of every seed is in [baseline_rules_pilot.json](baseline_rules_pilot.json). Reward scores follow in
-milestone 6.
+The result of every seed is in [baseline_rules_pilot.json](baseline_rules_pilot.json). The rewards come from
+`python -m aircraft.cli score rules --stage 3`.
 
 **Repeat it** from the `backend` folder (about 3 minutes with 4 processes on a cloud machine):
 

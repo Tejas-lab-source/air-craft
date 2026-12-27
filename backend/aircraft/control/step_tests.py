@@ -150,19 +150,30 @@ def _settle(
 
 
 def save_plot(with_afterburner: StepResult, without: StepResult, folder: Path) -> Path:
-    """Draw height, heading, speed, bank, throttle and fuel used for one test."""
+    """Draw one step test, with the afterburner allowed and off."""
+    test = with_afterburner.test
+    path = folder / f"{test.name}.png"
+    runs = {"Afterburner allowed": with_afterburner.states, "Afterburner off": without.states}
+    draw_flights(test.title, test.target, runs, path)
+    return path
+
+
+def draw_flights(
+    title: str, target: Target, runs: dict[str, list[AircraftState]], path: Path
+) -> None:
+    """Compare up to two flights with the same start and target: six values over time."""
     # Imported here because it is slow to load and only this function needs it.
     from matplotlib.figure import Figure
     from matplotlib.ticker import FuncFormatter
 
-    test = with_afterburner.test
-    target = test.target
-    final_heading = test.heading_deg + test.heading_change_deg
+    first = next(iter(runs.values()))[0]
+    start_heading = first.heading_deg
 
     def heading(state: AircraftState) -> float:
         # Continuous across north, so 350 to 10 is not drawn as a jump.
-        return test.heading_deg + shortest_turn(test.heading_deg, state.heading_deg)
+        return start_heading + shortest_turn(start_heading, state.heading_deg)
 
+    final_heading = start_heading + shortest_turn(start_heading, target.heading_deg)
     # Title, value to draw, target line, smallest range to show (so tiny errors look tiny).
     panels: list[tuple[str, Callable[[AircraftState], float], float | None, float]] = [
         ("Height (m)", lambda s: s.alt_m, target.alt_m, 50),
@@ -170,40 +181,38 @@ def save_plot(with_afterburner: StepResult, without: StepResult, folder: Path) -
         ("Speed (m/s)", lambda s: s.speed_mps, target.speed_mps, 5),
         ("Bank (degrees, + is right)", lambda s: s.roll_deg, None, 10),
         ("Throttle (above 0.5 is afterburner)", lambda s: s.throttle, None, 1.1),
-        ("Fuel used (kg)", lambda s: test.fuel_kg - s.fuel_kg, None, 5),
+        ("Fuel used (kg)", lambda s: first.fuel_kg - s.fuel_kg, None, 5),
     ]
+    styles = ((BLUE, "-"), (ORANGE, (0, (5, 2))))
 
     figure = Figure(figsize=(12, 9), layout="constrained")
-    figure.suptitle(test.title, color=INK, fontsize=15)
+    figure.suptitle(title, color=INK, fontsize=15)
     all_axes = figure.subplots(3, 2, sharex=True).flat
-    for axes, (title, value, target_value, smallest_range) in zip(all_axes, panels, strict=True):
+    for axes, (name, value, target_value, smallest_range) in zip(all_axes, panels, strict=True):
         if target_value is not None:
             axes.axhline(target_value, color=GREY, lw=1.5, ls=(0, (4, 3)), label="Target")
-        for result, colour, style, label in (
-            (with_afterburner, BLUE, "-", "Afterburner allowed"),
-            (without, ORANGE, (0, (5, 2)), "Afterburner off"),
-        ):
-            shown = result.states[::12]  # 10 points a second is plenty for a plot
+        for (label, states), (colour, style) in zip(runs.items(), styles, strict=False):
+            # About 10 points a second is plenty for a plot.
+            step = max(1, round(0.1 / (states[1].sim_time_s - states[0].sim_time_s)))
+            shown = states[::step]
             times = [s.sim_time_s for s in shown]
             axes.plot(times, [value(s) for s in shown], color=colour, lw=2, ls=style, label=label)
         low, high = axes.get_ylim()
         if high - low < smallest_range:
-            middle = 0.5 if title.startswith("Throttle") else (low + high) / 2
+            middle = 0.5 if name.startswith("Throttle") else (low + high) / 2
             axes.set_ylim(middle - smallest_range / 2, middle + smallest_range / 2)
-        axes.set_title(title, loc="left", fontsize=11, color=INK)
+        axes.set_title(name, loc="left", fontsize=11, color=INK)
         axes.grid(color=GRID, lw=0.8)
         axes.tick_params(colors=GREY, length=0)
         axes.ticklabel_format(axis="y", useOffset=False)
         axes.spines[:].set_visible(False)
         axes.set_axisbelow(True)
-        if title.startswith("Heading"):
+        if name.startswith("Heading"):
             axes.yaxis.set_major_formatter(FuncFormatter(lambda y, _: f"{wrap_360(y):g}"))
-        if title.startswith(("Throttle", "Fuel")):
+        if name.startswith(("Throttle", "Fuel")):
             axes.set_xlabel("Time (s)", color=GREY)
     handles, labels = figure.axes[0].get_legend_handles_labels()
     figure.legend(handles, labels, loc="outside lower center", ncols=3, frameon=False)
 
-    folder.mkdir(parents=True, exist_ok=True)
-    path = folder / f"{test.name}.png"
+    path.parent.mkdir(parents=True, exist_ok=True)
     figure.savefig(path, dpi=110, facecolor="white")
-    return path

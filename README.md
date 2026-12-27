@@ -3,8 +3,8 @@
 A 3D aircraft simulation platform. JSBSim calculates the flight physics, Python
 runs the simulation, and a React page (later) shows it.
 
-The full design is in [PROJECT.md](PROJECT.md). Milestones 0 to 5 are built:
-two F-16s race around their waypoints, each with a radar and a rule-based pilot, and every race can be replayed.
+The full design is in [PROJECT.md](PROJECT.md). Milestones 0 to 6 are built:
+two F-16s race around their waypoints, flown by rules or by a network that learned to fly, and every race can be replayed.
 
 ## Install on Windows
 
@@ -74,6 +74,13 @@ See what each jet detects, and from which source:
 python -m aircraft.cli sense preset_4
 ```
 
+Train a network to hold height, heading and speed, and watch it fly. See [Training](docs/training.md):
+
+```
+python -m aircraft.cli train start hold-1 --stage 1
+python -m aircraft.cli hold model:hold-1
+```
+
 `python -m aircraft.cli fly --help` lists the other options.
 
 ## Test
@@ -97,6 +104,7 @@ mypy
 - [Race loop, events and endings](docs/race.md)
 - [Recordings](docs/recording.md)
 - [Baseline of the rules pilot](docs/baseline.md)
+- [Training](docs/training.md) and the [training log](docs/training_log.md)
 - [Observation](docs/observation.md)
 - [Units](docs/units.md)
 - [Geography](docs/geo.md)

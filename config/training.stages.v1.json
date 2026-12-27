@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "afterburner": false,
+  "hold": {
+    "alt_change_max_m": 1000, "heading_change_max_deg": 90, "speed_change_max_mps": 30,
+    "time_limit_s": 120
+  },
+  "stages": {
+    "1": { "task": "hold", "wind": false, "fuel_kg": 3000 },
+    "2": { "task": "waypoints", "wind": false, "fuel_kg": 3000 },
+    "3": { "task": "waypoints", "wind": true, "fuel_kg": null }
+  }
+}

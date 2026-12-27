@@ -1,0 +1,9 @@
+{
+  "algorithm": "ppo", "device": "cpu",
+  "n_envs": 6, "n_steps": 2048, "batch_size": 512, "n_epochs": 10,
+  "learning_rate": 0.0003, "gamma": 0.995, "gae_lambda": 0.95,
+  "clip_range": 0.2, "ent_coef": 0.0, "vf_coef": 0.5, "max_grad_norm": 0.5,
+  "policy_layers": [128, 128], "value_layers": [128, 128],
+  "normalize_reward": true, "normalize_observation": false,
+  "total_steps": 3000000, "checkpoint_every_steps": 100000, "validate_every_steps": 100000
+}

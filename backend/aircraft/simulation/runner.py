@@ -4,7 +4,7 @@ from collections.abc import Iterator, Mapping
 
 from aircraft.contracts.base import AircraftId
 from aircraft.contracts.events import Event
-from aircraft.contracts.recording import RunResult
+from aircraft.contracts.recording import EndReason, RunResult
 from aircraft.contracts.scenario import Scenario
 from aircraft.contracts.snapshot import AircraftSnapshot, Snapshot, TargetView
 from aircraft.control.flight_controller import FlightController, Target, load_config
@@ -30,7 +30,9 @@ class Simulation:
         pilots: Mapping[AircraftId, Pilot],
         seed: int,
         afterburner: bool = True,
+        hold: Target | None = None,
     ) -> None:
+        """With `hold`, the task is to hold that target instead of flying the courses."""
         self._scenario = scenario
         self._world = World(scenario)
         if pilots.keys() != self._world.states.keys():
@@ -39,60 +41,85 @@ class Simulation:
             )
         self._pilots = pilots
         self._sensors = Sensors(scenario, seed, load_sensor_config())
-        self._referee = Referee(scenario, self._world.states, load_event_config())
+        self._referee = Referee(scenario, self._world.states, load_event_config(), hold)
         config = load_config()
         self._controllers = {
             aircraft_id: FlightController(config, throttle, afterburner)
             for aircraft_id, throttle in self._world.trim_throttles.items()
         }
         self._targets: dict[AircraftId, Target] = {}
+        self._decided_at = -1  # the step of the last decision, so nobody is asked twice
         self._waiting_alt_m: dict[AircraftId, float] = {}
         for pilot in pilots.values():
             pilot.reset(seed)
+        self._sensors.update(0, self._world.states)
 
     @property
     def result(self) -> RunResult:
-        """Only available after the last message."""
+        """Only available after the run has ended."""
         return self._referee.result()
+
+    @property
+    def end_reason(self) -> EndReason | None:
+        """None while the run goes on."""
+        return self._referee.end_reason
+
+    @property
+    def referee(self) -> Referee:
+        """For code that judges a flight, such as the reward. Never for a pilot."""
+        return self._referee
+
+    def state(self, aircraft_id: AircraftId) -> AircraftState:
+        """The true state of one jet. Its own pilot may know it, the other pilot may not."""
+        return self._world.states[aircraft_id]
+
+    def observation(self, aircraft_id: AircraftId) -> Observation:
+        """What the pilot of this jet may know now."""
+        state = self._world.states[aircraft_id]
+        return Observation(
+            own=state,
+            goal=self._referee.goal(aircraft_id, state),
+            tracks=self._sensors.tracks(aircraft_id),
+            area=self._scenario.map,
+        )
 
     def messages(self) -> Iterator[Snapshot | Event]:
         """Fly the whole run, giving snapshots and events in time order."""
-        world, referee = self._world, self._referee
-        self._sensors.update(0, world.states)
-        self._decide()
+        self._decide()  # so that the first snapshot can already show the targets
         yield self._snapshot()
-        while referee.end_reason is None:
-            if world.steps % DECISION_STEPS == 0 and world.steps > 0:
-                self._decide()
-            states = world.states
-            controls = {
-                aircraft_id: controller.step(
-                    self._targets[aircraft_id], states[aircraft_id]
-                ).controls
-                for aircraft_id, controller in self._controllers.items()
-            }
-            try:
-                states = world.step(controls)
-            except EngineError:
-                yield referee.stop("simulation_error")
-                return
-            self._sensors.update(world.steps, states)
-            events = referee.check(world.steps, states, self._sensors.has_contacts())
-            if world.steps % SNAPSHOT_STEPS == 0 or referee.end_reason is not None:
+        while self.end_reason is None:
+            events = self.step()
+            failed = self.end_reason == "simulation_error"  # then there is no new state to show
+            if not failed and (
+                self._world.steps % SNAPSHOT_STEPS == 0 or self.end_reason is not None
+            ):
                 yield self._snapshot()
             yield from events
 
+    def step(self) -> list[Event]:
+        """One physics step. Pilots are asked first when a decision is due."""
+        world = self._world
+        if world.steps % DECISION_STEPS == 0 and self._decided_at != world.steps:
+            self._decide()
+        states = world.states
+        controls = {
+            aircraft_id: controller.step(self._targets[aircraft_id], states[aircraft_id]).controls
+            for aircraft_id, controller in self._controllers.items()
+        }
+        try:
+            states = world.step(controls)
+        except EngineError:
+            return [self._referee.stop("simulation_error")]
+        self._sensors.update(world.steps, states)
+        return self._referee.check(world.steps, states, self._sensors.has_contacts())
+
     def _decide(self) -> None:
+        self._decided_at = self._world.steps
         for aircraft_id, state in self._world.states.items():
             if self._referee.has_finished(aircraft_id):
                 self._targets[aircraft_id] = self._wait(aircraft_id, state)
             else:
-                observation = Observation(
-                    own=state,
-                    goal=self._referee.goal(aircraft_id, state),
-                    tracks=self._sensors.tracks(aircraft_id),
-                    area=self._scenario.map,
-                )
+                observation = self.observation(aircraft_id)
                 self._targets[aircraft_id] = self._pilots[aircraft_id].decide(observation)
 
     def _wait(self, aircraft_id: AircraftId, state: AircraftState) -> Target:
