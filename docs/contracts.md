@@ -16,7 +16,7 @@ contain, so a mistake is found at the door and not deep inside a run.
 - **In:** JSON text. **Out:** a Python object that cannot be changed, or an error that names the field.
 - Unknown fields, text in place of a number, NaN and infinity are rejected.
 - Only the messages exist. Nothing sends them yet; the API is milestone 8.
-- PROJECT.md names no `source` for a contact from the jet's own radar. The model uses `own`.
+- The `source` of a contact is `own` for the jet's own radar, or `carrier`.
 
 **Example:** `COMMAND.validate_json('{"type": "set_speed", "speed": 9}')` fails, because the limit is 8.
 
