@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useLive } from "../store/live";
+import { useServer } from "../store/server";
 import { errorsInside, isEdited, problems, useSetup, whyNotReady } from "../store/setup";
 import type { AircraftId, Scenario } from "../types";
 import { CheckField, Group, LimitField, NumberBox, NumberField, Problems } from "./fields";
@@ -31,13 +32,16 @@ export function SetupPanel() {
   const loads = useSetup((state) => state.loads);
   const loadError = useSetup((state) => state.loadError);
   const isLocked = useLive((state) => state.scenario !== null);
+  const isOffline = useServer((state) => state.state === "offline");
 
   if (scenario === null) {
     return (
       <section className="panel setup" aria-label="Setup">
         <h2>Setup</h2>
         {loadError === null ? (
-          <p className="hint loading">Loading scenarios</p>
+          <p className="hint loading">
+            {isOffline ? "Waiting for the server" : "Loading scenarios"}
+          </p>
         ) : (
           <p className="error-text">{loadError} The page tries again by itself.</p>
         )}
