@@ -4,7 +4,7 @@ This file is the single source of truth for the project. It says what to build, 
 
 - **Owner:** Tejas
 - **Repository:** `air-craft`
-- **Status:** milestones 0 to 3 done, milestone 4 in review. See [section 24](#24-progress-log) for live progress.
+- **Status:** milestones 0 to 4 done, milestone 5 in review. See [section 24](#24-progress-log) for live progress.
 - **Written:** 27 December 2026
 
 **How to read the labels**
@@ -761,6 +761,8 @@ God mode and radar give no points. They help only if the pilot uses the informat
 
 **These scores are provisional.** The course seeds were not saved, so the result cannot be repeated. In milestone 5, save the seeds and measure the baseline again.
 
+**Measured again in milestone 5** on the 100 validation seeds, with wind: all 500 waypoints reached, no crashes, 398 s on average, and 152 kg of fuel (139 kg with afterburner off). `docs/baseline.md` has the details. The total reward follows in milestone 6.
+
 The rule-based prototype flew 10 random courses of 5 waypoints, 20 km apart, at 250 m/s with no wind:
 
 | | Result |
@@ -1118,8 +1120,8 @@ Update this table in every pull request.
 | 1 | Done | 27 Dec 2026 | Engine, units, geography and `cli fly`. Measurements corrected sections 7, 8.1, 9, 11, 14.2 and 21, with the owner's approval; details in `docs/measurements.md` |
 | 2 | Done | 27 Dec 2026 | Flight Controller, afterburner setting and `cli step-tests`; `hold_level` is gone. `kivs` changed from 0.02 to 0.007 with the owner's approval, and bank protection was added at the owner's request. Safe range in section 10, details in `docs/flight_controller.md` |
 | 3 | Done | 27 Dec 2026 | Contracts, scenario rules, six presets, generator, two aircraft in one world, wind, `cli validate` and `cli run`. Sections 8.1, 8.3, 9, 10 and 11 were corrected with the owner's approval: the start-up order with wind, the reason one start fails to trim, and the contact source `own` |
-| 4 | Built, waiting for owner's review | 27 Dec 2026 | Own radar, carrier radar, sensor errors, jamming, the 42-number observation and `cli sense`. Choices that sections 12 and 13 leave open are listed in `docs/sensors.md` |
-| 5 | Not started | | |
+| 4 | Done | 27 Dec 2026 | Own radar, carrier radar, sensor errors, jamming, the 42-number observation and `cli sense`. Choices that sections 12 and 13 leave open are listed in `docs/sensors.md` |
+| 5 | Built, waiting for owner's review | 27 Dec 2026 | Rules pilot, events, race loop, recorder, replay and baseline. A pilot gets an `Observation` object with its own state, goal and contacts; the 42 numbers come from it. **Open:** preset 6 never shows its jamming, see `docs/baseline.md` |
 | 6 | Not started | | |
 | 7 | Not started | | |
 | 8 | Not started | | |

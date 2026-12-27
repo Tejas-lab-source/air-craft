@@ -3,8 +3,8 @@
 A 3D aircraft simulation platform. JSBSim calculates the flight physics, Python
 runs the simulation, and a React page (later) shows it.
 
-The full design is in [PROJECT.md](PROJECT.md). Milestones 0 to 4 are built:
-JSON scenarios with two F-16s in one world, and radar that decides what each jet knows about the other.
+The full design is in [PROJECT.md](PROJECT.md). Milestones 0 to 5 are built:
+two F-16s race around their waypoints, each with a radar and a rule-based pilot, and every race can be replayed.
 
 ## Install on Windows
 
@@ -55,11 +55,17 @@ Run the controller's step tests and save a plot of each in `data/step_tests` (ab
 python -m aircraft.cli step-tests
 ```
 
-Check a scenario file, and fly a preset with both jets holding their course:
+Check a scenario file:
 
 ```
 python -m aircraft.cli validate ../scenarios/presets/preset_4.json
-python -m aircraft.cli run preset_4
+```
+
+Fly a preset as a race, then replay it as a table and a map:
+
+```
+python -m aircraft.cli run preset_4 --a rules --b rules --seed 42
+python -m aircraft.cli replay preset_4_rules_rules_42
 ```
 
 See what each jet detects, and from which source:
@@ -87,6 +93,10 @@ mypy
 - [Scenarios](docs/scenarios.md)
 - [World and wind](docs/world.md)
 - [Radar, god mode and jamming](docs/sensors.md)
+- [Pilots](docs/pilots.md)
+- [Race loop, events and endings](docs/race.md)
+- [Recordings](docs/recording.md)
+- [Baseline of the rules pilot](docs/baseline.md)
 - [Observation](docs/observation.md)
 - [Units](docs/units.md)
 - [Geography](docs/geo.md)
