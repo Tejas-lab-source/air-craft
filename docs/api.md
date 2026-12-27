@@ -34,7 +34,8 @@ its design files. The addresses are those of PROJECT.md section 18.
 1. The run process works out from the clock how many steps are due, flies them, and sends snapshots
    through a pipe: 30 per second, or 60 when a human flies.
 2. A thread in the server reads the pipe at once, so the run never waits for the server.
-3. Each connected browser has a **mailbox**. It keeps every event but only the newest snapshot.
+3. Each connected browser has a **mailbox**. It keeps every event but only the newest snapshot,
+   in the order they came.
 4. For a player, the **view filter** builds a new message from the player's own jet and contacts.
 
 **Example.** At 0 s of preset 4 the jets are 190 km apart. The spectator gets A and B. The player of
@@ -74,8 +75,9 @@ Close codes of the WebSocket: 4404 unknown run or job, 4403 no human flies this 
   ended like this goes on from its last checkpoint.
 - **Server killed or crashed:** nobody can ask any more. So every child waits for the end of its
   parent in a small thread, then ends its own workers and itself.
-- Ctrl+C reaches all processes of a console at the same moment. The children ignore it and wait for
-  the server's request.
+- Ctrl+C reaches all processes of a console at the same moment. The children and their workers ignore
+  it and wait for the server's request. CI on Windows found that the workers did not do this at first:
+  they died, and the training ended as `failed` instead of `paused`.
 
 ## Only for this computer
 

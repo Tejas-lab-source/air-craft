@@ -25,12 +25,13 @@ from stable_baselines3.common.vec_env import SubprocVecEnv, VecNormalize
 from aircraft.contracts.training import JobStatus, ModelCard
 from aircraft.evaluation.score import check_gate, describe, fly_all
 from aircraft.rl.action import ACTION_VERSION
-from aircraft.rl.env import make_env
+from aircraft.rl.env import FlightEnv, make_env
 from aircraft.rl.episode import Summary
 from aircraft.rl.jobs import read_job, read_progress, write_job, write_process
 from aircraft.rl.observation import OBSERVATION_VERSION
 from aircraft.rl.reward import load_hold_reward
 from aircraft.rl.tasks import VALIDATION_SEEDS, load_stages
+from aircraft.simulation.children import ignore_ctrl_c, watch_parent
 from aircraft.storage.files import DATA_FOLDER, job_folder, model_folder, policy_file, replace_text
 
 QUICK_VALIDATION = 20  # seeds during training; the gate always uses all 100
@@ -46,6 +47,14 @@ LOGGED = {
     "explained_variance": "train/explained_variance",
     "action_spread": "train/std",
 }
+
+
+def _worker_env(stage: str) -> FlightEnv:
+    """Called inside each worker. It must survive Ctrl+C until the training has saved its work, and
+    it must not survive the training."""
+    ignore_ctrl_c()
+    watch_parent()
+    return make_env(stage)
 
 
 class _FinishedEpisodes(BaseCallback):
@@ -89,7 +98,7 @@ class Trainer:
         checkpoint = self._last_checkpoint()
         # "spawn" works the same on Windows and Linux.
         environments = SubprocVecEnv(
-            [partial(make_env, self._job.stage)] * config.n_envs, start_method="spawn"
+            [partial(_worker_env, self._job.stage)] * config.n_envs, start_method="spawn"
         )
         try:
             model, rewards = self._load_or_create(environments, checkpoint)

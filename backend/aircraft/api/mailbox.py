@@ -5,22 +5,26 @@ from collections import deque
 
 
 class Mailbox:
-    """Keeps every event, but only the newest snapshot. Used only inside the event loop."""
+    """Keeps every event, but only the newest snapshot. The rest stays in the order it came.
+
+    Used only inside the event loop."""
 
     def __init__(self) -> None:
-        self._important: deque[str] = deque()
-        self._snapshot: str | None = None
+        self._waiting: deque[tuple[bool, str]] = deque()  # is it a snapshot, and its text
         self._is_closed = False
         self._something = asyncio.Event()
 
     def put_important(self, text: str) -> None:
         """Events, results and errors. They are never dropped."""
-        self._important.append(text)
+        self._waiting.append((False, text))
         self._something.set()
 
     def put_snapshot(self, text: str) -> None:
         """Replaces a snapshot that has not been sent yet."""
-        self._snapshot = text
+        old = next((entry for entry in self._waiting if entry[0]), None)
+        if old is not None:
+            self._waiting.remove(old)
+        self._waiting.append((True, text))
         self._something.set()
 
     def close(self) -> None:
@@ -30,13 +34,9 @@ class Mailbox:
 
     async def get(self) -> str | None:
         """The next message, or None at the end."""
-        while True:
-            if self._important:
-                return self._important.popleft()
-            if self._snapshot is not None:
-                text, self._snapshot = self._snapshot, None
-                return text
+        while not self._waiting:
             if self._is_closed:
                 return None
             self._something.clear()
             await self._something.wait()
+        return self._waiting.popleft()[1]

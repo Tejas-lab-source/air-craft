@@ -42,14 +42,14 @@ def watch_parent() -> None:
 
 
 def _run(work: Callable[..., None], arguments: tuple[Any, ...]) -> None:
-    _ignore_ctrl_c()
+    ignore_ctrl_c()
     watch_parent()
     work(*arguments)
 
 
-def _ignore_ctrl_c() -> None:
-    """Ctrl+C reaches every process of a console. Only the server shall react to it: it then asks
-    its children to stop properly. Workers of this process inherit the setting."""
+def ignore_ctrl_c() -> None:
+    """Ctrl+C reaches every process of a console. Only the topmost one shall react to it: it then
+    asks the others to stop properly."""
     signal.signal(signal.SIGINT, signal.SIG_IGN)
     if sys.platform == "win32":
         import ctypes

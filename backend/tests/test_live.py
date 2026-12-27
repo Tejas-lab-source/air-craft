@@ -89,6 +89,19 @@ def test_only_old_snapshots_are_dropped() -> None:
     assert asyncio.run(scenario()) == expected
 
 
+def test_the_final_status_stays_behind_the_last_snapshot() -> None:
+    async def scenario() -> list[str | None]:
+        box = Mailbox()
+        box.put_snapshot("old")
+        box.put_important("event")
+        box.put_snapshot("last")
+        box.put_important("stopped")
+        box.close()
+        return [await box.get() for _ in range(4)]
+
+    assert asyncio.run(scenario()) == ["event", "last", "stopped", None]
+
+
 # --- real time
 
 

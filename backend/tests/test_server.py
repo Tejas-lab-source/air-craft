@@ -84,11 +84,12 @@ class Server:
         return max(self.family()[1:], key=lambda process: process.memory_info().rss)
 
     def stop(self) -> None:
-        """As with Ctrl+C."""
+        """As with Ctrl+C in a terminal: every process gets the signal at the same moment."""
         if sys.platform == "win32":
             os.kill(self.process.pid, signal.CTRL_BREAK_EVENT)
         else:
-            self.process.send_signal(signal.SIGINT)
+            for process in self.family():
+                process.send_signal(signal.SIGINT)
         self.process.wait(30)
 
 
