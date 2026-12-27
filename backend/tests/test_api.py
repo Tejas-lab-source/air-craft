@@ -2,6 +2,7 @@
 
 import gzip
 import json
+import socket
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -10,7 +11,7 @@ from fastapi.testclient import TestClient
 
 from aircraft.api.main import HOST, create_app, make_server, open_socket
 from aircraft.rl.jobs import create_job, load_training_config, read_job, write_job
-from aircraft.scenarios.loader import PRESET_FOLDER, PRESET_IDS
+from aircraft.scenarios.loader import BUILT_IN_IDS, PRESET_FOLDER
 
 BASE = "http://127.0.0.1"
 
@@ -37,6 +38,12 @@ def test_a_port_in_use_gives_a_clear_error() -> None:
         open_socket(first.getsockname()[1])
 
 
+def test_small_messages_are_sent_at_once() -> None:
+    """Python does this only for sockets that are named as TCP. Every connection inherits it."""
+    with open_socket(0) as listener:
+        assert listener.proto == socket.IPPROTO_TCP
+
+
 def test_health(api: TestClient) -> None:
     reply = api.get("/api/health").json()
     assert reply["status"] == "ok"
@@ -52,12 +59,12 @@ def test_other_websites_are_refused(api: TestClient) -> None:
 
 def test_scenarios_are_saved_read_and_deleted(api: TestClient) -> None:
     listed = api.get("/api/scenarios").json()
-    assert [entry["id"] for entry in listed] == list(PRESET_IDS)
+    assert [entry["id"] for entry in listed] == list(BUILT_IN_IDS)
     scenario = json.loads(preset_text()) | {"name": "My first race!"}
     ids = [api.post("/api/scenarios", json=scenario).json()["id"] for _ in range(2)]
     assert ids == ["my-first-race", "my-first-race-2"]
     assert api.get("/api/scenarios/my-first-race").json()["scenario"]["name"] == "My first race!"
-    assert len(api.get("/api/scenarios").json()) == len(PRESET_IDS) + 2
+    assert len(api.get("/api/scenarios").json()) == len(BUILT_IN_IDS) + 2
     assert api.delete("/api/scenarios/my-first-race").status_code == 204
     assert api.get("/api/scenarios/my-first-race").status_code == 404
 

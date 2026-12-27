@@ -4,7 +4,7 @@ This file is the single source of truth for the project. It says what to build, 
 
 - **Owner:** Tejas
 - **Repository:** `air-craft`
-- **Status:** milestones 0 to 8 and 9 part A done, milestone 9 part B in review. See [section 24](#24-progress-log) for live progress.
+- **Status:** milestones 0 to 9 done, milestone 10 in review. See [section 24](#24-progress-log) for live progress.
 - **Written:** 27 December 2026
 
 **How to read the labels**
@@ -381,13 +381,14 @@ At 250 m/s and 60 degrees of bank, the turning radius is about 3.7 km. That is w
       "target": { "alt_m": 7000, "heading_deg": 90, "speed_mps": 250 },
       "waypoint": 0,
       "contacts": [],
-      "surfaces": { "aileron_deg": 0.0, "elevator_deg": 0.4, "rudder_deg": 0.0 }
+      "surfaces": { "aileron_deg": 0.0, "elevator_deg": 0.4, "rudder_deg": 0.0 },
+      "input_seq": null
     }
   ]
 }
 ```
 
-`surfaces` is only for drawing. Positive rolls right, raises the nose, turns the nose right. It is `null` in older recordings.
+`surfaces` is only for drawing. Positive rolls right, raises the nose, turns the nose right. It is `null` in older recordings. `input_seq` is the number of the newest command that the jet follows, when a person flies it. Page 3 measures its delay with it.
 
 A contact:
 
@@ -1160,8 +1161,8 @@ Update this table in every pull request.
 | 6 | Done | 27 Dec 2026 | Reward (hold version 2), environment, PPO training with pause and resume, and the model pilot. Stage 1 and stage 2 pass their gates on the 100 validation seeds. `waypoint-1` is as good as the rules pilot, not better. All runs are in `docs/training_log.md` |
 | 7 | Done | 27 Dec 2026 | Paired evaluation, model registry, reports and the tuned baseline. **The AI does not beat the tuned rules pilot:** `stage3-1` and `stage3-2` miss the stage 3 gate and are rejected. **Open:** JSBSim gives free fuel for pumping the throttle, and the AI uses it. A reward version 3 with honest fuel is approved; the work has begun but is not finished, see milestone 8 |
 | 8 | Done | 27 Dec 2026 | REST, WebSocket, live runs in their own process, human pilot, view filter, `cli serve` and the test client `cli live`. Details in `docs/api.md`. **For the owner to approve:** the new end reason `stopped`, the messages `player_state` and `status`, and that `Pilot.decide` may also return an assist target or direct controls (sections 8 and 13.1 leave these open). **Paused:** the reward version 3 follow-up of milestone 7, on the owner's request to do milestone 8. Its code is in the branch `reward-v3-followup`, and nothing was trained yet |
-| 9 | Part A done, part B built, waiting for owner's review | 27 Dec 2026 | Frontend project, generated types, setup panel, 2D map and live runs on page 2, and `start.cmd`. Details in `docs/frontend.md`. Part B: 3D view with six cameras, replay with timeline, control surfaces in the snapshot and fuel totals for a page that connects. Details in `docs/view3d.md`. **Not measured yet:** the speed on the owner's laptop. **For the owner to approve:** Terra Draw and drei are not used, React Router was added |
-| 10 | Not started | | |
+| 9 | Done | 27 Dec 2026 | Frontend project, generated types, setup panel, 2D map and live runs on page 2, and `start.cmd`. Details in `docs/frontend.md`. Part B: 3D view with six cameras, replay with timeline, control surfaces in the snapshot and fuel totals for a page that connects. Details in `docs/view3d.md`. **Not measured yet:** the speed on the owner's laptop. **For the owner to approve:** Terra Draw and drei are not used, React Router was added |
+| 10 | Built, waiting for owner's review | 27 Dec 2026 | Page 3: start screen, assisted flying by keyboard, direct flying by gamepad, waypoint guide, round radar, spectator map with a second window, pause and result. New scenario `quick_race`, beside the six presets. Details in `docs/play.md`. **Key to picture:** about 62 ms at 60 pictures per second, but about 146 ms on the build machine in a normal window, which draws only 25 per second without a graphics card. **Not measured yet:** the owner's laptop, and a real gamepad |
 | 11 | Not started | | |
 | 12 | Not started | | |
 | 13 | Not started | | |

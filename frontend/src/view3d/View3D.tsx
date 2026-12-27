@@ -1,6 +1,5 @@
-import { Canvas } from "@react-three/fiber";
-import { Component, useEffect, useRef, useState, type ReactNode } from "react";
-import { onFrame } from "../store/clock";
+import { useEffect } from "react";
+import { mainClock, useMoment } from "../store/clock";
 import { useReplay } from "../store/replay";
 import { useSetup } from "../store/setup";
 import { useShown } from "../store/shown";
@@ -8,14 +7,14 @@ import { CAMERAS, useView } from "../store/view";
 import { AIRCRAFT_IDS } from "../types";
 import { CAMERA_NAMES } from "./cameras";
 import { Hud } from "./Hud";
-import { Scene } from "./Scene";
+import { Picture, PictureSettings } from "./Picture";
 
 export function View3D() {
-  const { is3dOpen, camera, quality, showFps } = useView();
+  const { is3dOpen, camera, follow } = useView();
   const shown = useShown().scenario;
   const draft = useSetup((state) => state.scenario);
   const scenario = shown ?? draft;
-  const labels = useRef<HTMLDivElement>(null);
+  const jet = useMoment()?.state.aircraft.find((entry) => entry.id === follow);
   useShortcuts();
 
   if (!is3dOpen) {
@@ -27,7 +26,6 @@ export function View3D() {
       </section>
     );
   }
-  const isHigh = quality === "high";
   return (
     <section className="panel view3d" aria-label="3D view">
       <Toolbar />
@@ -35,35 +33,16 @@ export function View3D() {
         {scenario === null ? (
           <p className="cover hint">The 3D view needs a scenario.</p>
         ) : (
-          // Smoother edges can only be chosen when the canvas is made, so a change makes a new one.
-          <Guard key={quality}>
-            <Canvas
-              flat
-              frameloop="never"
-              dpr={isHigh ? [1, 2] : 0.75}
-              gl={{
-                antialias: isHigh,
-                // From 0.3 m in the cockpit to the horizon needs more depth than usual.
-                logarithmicDepthBuffer: true,
-                // Asks a laptop with two graphics cards for the fast one.
-                powerPreference: "high-performance",
-              }}
-              camera={{ near: 0.3, far: 2_000_000, fov: 50 }}
-            >
-              <Scene scenario={scenario} labels={labels} />
-            </Canvas>
-          </Guard>
+          <Picture scenario={scenario} clock={mainClock} camera={camera} follow={follow} />
         )}
-        <div ref={labels} className="labels" />
-        {camera === "cockpit" && <Hud />}
-        {showFps && <FrameRate />}
+        {camera === "cockpit" && jet && <Hud jet={jet} isCockpit />}
       </div>
     </section>
   );
 }
 
 function Toolbar() {
-  const { camera, follow, quality, showFps } = useView();
+  const { camera, follow } = useView();
   return (
     <div className="view3d-tools">
       <div className="choice" role="group" aria-label="Jet to follow">
@@ -96,24 +75,7 @@ function Toolbar() {
       <details className="view3d-more">
         <summary>View settings</summary>
         <div>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={quality === "high"}
-              onChange={(event) =>
-                useView.setState({ quality: event.target.checked ? "high" : "low" })
-              }
-            />
-            High quality
-          </label>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={showFps}
-              onChange={(event) => useView.setState({ showFps: event.target.checked })}
-            />
-            Frames per second
-          </label>
+          <PictureSettings />
           <button type="button" onClick={() => useView.setState({ is3dOpen: false })}>
             Close 3D view
           </button>
@@ -150,37 +112,3 @@ function useShortcuts(): void {
   }, []);
 }
 
-/** Counts pictures for half a second at a time. */
-function FrameRate() {
-  const [text, setText] = useState("–");
-  useEffect(() => {
-    let count = 0;
-    let since = performance.now();
-    return onFrame((_, now) => {
-      count += 1;
-      if (now - since < 500) return;
-      setText(String(Math.round((count * 1000) / (now - since))));
-      count = 0;
-      since = now;
-    });
-  }, []);
-  return <output className="fps">{text} pictures per second</output>;
-}
-
-/** Without WebGL, only this part of the page fails. */
-class Guard extends Component<{ children: ReactNode }, { error: string | null }> {
-  override state = { error: null as string | null };
-
-  static getDerivedStateFromError(error: unknown) {
-    return { error: String(error) };
-  }
-
-  override render() {
-    if (this.state.error === null) return this.props.children;
-    return (
-      <p className="cover error-text">
-        The 3D view cannot start here. The map still works. ({this.state.error})
-      </p>
-    );
-  }
-}

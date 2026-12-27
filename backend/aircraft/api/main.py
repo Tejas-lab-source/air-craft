@@ -96,7 +96,9 @@ def open_socket(port: int) -> socket.socket:
     """The operating system can store megabytes for a slow browser. That would be a picture from a
     minute ago, and we could not drop it any more. A small buffer keeps the waiting snapshots here,
     where the mailbox replaces old ones. Every connection inherits the setting."""
-    listener = socket.socket()
+    # Named as TCP, because Python then sends small messages at once. Otherwise some of them wait
+    # 40 ms for the next one, which a player feels.
+    listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP)
     listener.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, SEND_BUFFER_BYTES)
     if sys.platform != "win32":  # on Windows it would let two servers share one port
         listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)

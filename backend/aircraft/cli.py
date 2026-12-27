@@ -24,7 +24,7 @@ from aircraft.pilots.rules import RulesPilot, load_rules_config
 from aircraft.recording.plot import save_map
 from aircraft.recording.reader import read_recording
 from aircraft.recording.recorder import Recorder, git_commit, make_header
-from aircraft.scenarios.loader import PRESET_IDS, ScenarioError, load_preset, load_scenario
+from aircraft.scenarios.loader import BUILT_IN_IDS, ScenarioError, load_preset, load_scenario
 from aircraft.scenarios.validator import Problem
 from aircraft.sensors.carrier import carrier_linked, carrier_sees
 from aircraft.sensors.errors import Track, load_sensor_config
@@ -392,7 +392,7 @@ def main(argv: list[str] | None = None) -> int:
     validate_parser = commands.add_parser("validate", help="check a scenario file")
     validate_parser.add_argument("file", type=Path)
     run_parser = commands.add_parser("run", help="fly a preset as a race and record it")
-    run_parser.add_argument("preset", choices=PRESET_IDS)
+    run_parser.add_argument("preset", choices=BUILT_IN_IDS)
     run_parser.add_argument("--a", default="rules", help="pilot of jet A: rules or model:<id>")
     run_parser.add_argument("--b", default="rules", help="pilot of jet B")
     run_parser.add_argument("--seed", type=_count, default=42, help="for the sensor errors")
@@ -412,7 +412,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     baseline_parser.add_argument("--processes", type=int, default=4, help="flights at once")
     sense_parser = commands.add_parser("sense", help="fly a preset and print what each jet detects")
-    sense_parser.add_argument("preset", choices=PRESET_IDS)
+    sense_parser.add_argument("preset", choices=BUILT_IN_IDS)
     sense_parser.add_argument("--seconds", type=_positive, default=630, help="simulated time")
     sense_parser.add_argument("--every", type=_positive, default=30, help="seconds between rows")
     sense_parser.add_argument("--seed", type=_count, default=42, help="for the sensor errors")
@@ -424,7 +424,7 @@ def main(argv: list[str] | None = None) -> int:
     start_parser.add_argument("--no-browser", action="store_true", help="do not open a browser")
     commands.add_parser("export-schema", help="write the message schemas for the web page")
     live_parser = commands.add_parser("live", help="test client: start a run and print live data")
-    live_parser.add_argument("preset", choices=PRESET_IDS)
+    live_parser.add_argument("preset", choices=BUILT_IN_IDS)
     live_parser.add_argument("--seconds", type=_positive, default=20, help="how long to watch")
     live_parser.add_argument("--speed", type=float, default=1.0, help="0.5 to 8")
     live_parser.add_argument("--play", choices=("A", "B"), help="fly this jet and see its view")

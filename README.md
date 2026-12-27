@@ -3,7 +3,7 @@
 A 3D aircraft simulation platform. JSBSim calculates the flight physics, Python
 runs the simulation, and a React page shows it.
 
-The full design is in [PROJECT.md](PROJECT.md). Milestones 0 to 9 are built:
+The full design is in [PROJECT.md](PROJECT.md). Milestones 0 to 10 are built:
 two F-16s race around their waypoints, flown by rules or by a network that learned to fly, and every race can be replayed.
 
 ## Install on Windows
@@ -133,6 +133,7 @@ mypy
 - [Training](docs/training.md) and the [training log](docs/training_log.md)
 - [The web page](docs/frontend.md)
 - [3D view and replay](docs/view3d.md)
+- [Play](docs/play.md)
 - [API server, live runs and processes](docs/api.md)
 - [Observation](docs/observation.md)
 - [Units](docs/units.md)

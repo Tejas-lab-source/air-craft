@@ -10,6 +10,9 @@ from aircraft.scenarios.validator import Problem, validate
 
 PRESET_FOLDER = Path(__file__).parents[3] / "scenarios" / "presets"
 PRESET_IDS = tuple(f"preset_{number}" for number in range(1, 7))
+QUICK_RACE_ID = "quick_race"
+"""A short race for page 3. It is not one of the six presets, and has its own file."""
+BUILT_IN_IDS = (*PRESET_IDS, QUICK_RACE_ID)
 
 
 class ScenarioError(ValueError):
@@ -45,8 +48,11 @@ def load_scenario(path: Path) -> LoadedScenario:
 
 
 def load_preset(preset_id: str) -> LoadedScenario:
+    """One of the presets, or the quick race."""
+    if preset_id == QUICK_RACE_ID:
+        return load_scenario(PRESET_FOLDER.parent / f"{QUICK_RACE_ID}.json")
     if preset_id not in PRESET_IDS:
-        raise ValueError(f"Unknown preset {preset_id!r}: use one of {', '.join(PRESET_IDS)}")
+        raise ValueError(f"Unknown preset {preset_id!r}: use one of {', '.join(BUILT_IN_IDS)}")
     return load_scenario(PRESET_FOLDER / f"{preset_id}.json")
 
 

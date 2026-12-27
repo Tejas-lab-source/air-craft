@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "name": "Quick race: about 4 minutes, side by side",
+  "map": {
+    "center": {"lat": 15.0, "lon": 88.0},
+    "width_km": 120,
+    "height_km": 60
+  },
+  "environment": {"wind_mps": 0, "wind_from_deg": 0},
+  "time_limit_s": 600,
+  "aircraft": [
+    {
+      "id": "A",
+      "label": "Indian aircraft",
+      "model": "f16",
+      "start": {"lat": 15.06, "lon": 87.745, "alt_m": 3000, "heading_deg": 90, "speed_mps": 250},
+      "fuel_kg": 2000,
+      "radar": {"range_km": 60, "fov_deg": 120, "jammed": false}
+    },
+    {
+      "id": "B",
+      "label": "Pakistani aircraft",
+      "model": "f16",
+      "start": {"lat": 14.94, "lon": 87.745, "alt_m": 3000, "heading_deg": 90, "speed_mps": 250},
+      "fuel_kg": 2000,
+      "radar": {"range_km": 60, "fov_deg": 120, "jammed": false}
+    }
+  ],
+  "carriers": [
+    {
+      "id": "C1",
+      "label": "Radar support ship",
+      "supports": "A",
+      "lat": 15.2,
+      "lon": 88.0,
+      "radar_km": 50,
+      "datalink_km": 60
+    },
+    {
+      "id": "C2",
+      "label": "Radar support ship",
+      "supports": "B",
+      "lat": 14.8,
+      "lon": 88.0,
+      "radar_km": 50,
+      "datalink_km": 60
+    }
+  ],
+  "task": {
+    "type": "waypoint_race",
+    "capture_radius_m": 1000,
+    "courses": {
+      "A": [
+        {"lat": 15.06, "lon": 87.855, "alt_m": 3000},
+        {"lat": 15.1, "lon": 87.95, "alt_m": 3300},
+        {"lat": 15.04, "lon": 88.045, "alt_m": 3000},
+        {"lat": 15.09, "lon": 88.145, "alt_m": 3400},
+        {"lat": 15.06, "lon": 88.25, "alt_m": 3100}
+      ],
+      "B": [
+        {"lat": 14.94, "lon": 87.855, "alt_m": 3000},
+        {"lat": 14.9, "lon": 87.95, "alt_m": 3300},
+        {"lat": 14.96, "lon": 88.045, "alt_m": 3000},
+        {"lat": 14.91, "lon": 88.145, "alt_m": 3400},
+        {"lat": 14.94, "lon": 88.2497, "alt_m": 3100}
+      ]
+    }
+  }
+}

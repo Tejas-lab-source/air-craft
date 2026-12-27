@@ -16,7 +16,7 @@ from aircraft.contracts.api import (
 )
 from aircraft.contracts.scenario import Scenario
 from aircraft.scenarios.loader import (
-    PRESET_IDS,
+    BUILT_IN_IDS,
     LoadedScenario,
     ScenarioError,
     load_preset,
@@ -30,7 +30,7 @@ router = APIRouter(prefix="/api/scenarios", tags=["scenarios"])
 
 
 def find_scenario(scenario_id: str, data_folder: Path) -> LoadedScenario:
-    if scenario_id in PRESET_IDS:
+    if scenario_id in BUILT_IN_IDS:
         return load_preset(scenario_id)
     path = scenario_path(scenario_id, data_folder)
     if not path.is_file():
@@ -42,7 +42,7 @@ def find_scenario(scenario_id: str, data_folder: Path) -> LoadedScenario:
 def list_scenarios(data: DataFolder) -> list[ScenarioInfo]:
     presets = [
         ScenarioInfo(id=name, name=load_preset(name).scenario.name, read_only=True)
-        for name in PRESET_IDS
+        for name in BUILT_IN_IDS
     ]
     saved = []
     for scenario_id in scenario_ids(data):
@@ -56,7 +56,7 @@ def list_scenarios(data: DataFolder) -> list[ScenarioInfo]:
 def read_scenario(scenario_id: IdInPath, data: DataFolder) -> ScenarioView:
     return ScenarioView(
         id=scenario_id,
-        read_only=scenario_id in PRESET_IDS,
+        read_only=scenario_id in BUILT_IN_IDS,
         scenario=find_scenario(scenario_id, data).scenario,
     )
 
@@ -80,7 +80,7 @@ async def save_scenario(request: Request, data: DataFolder) -> ScenarioSaved:
         raise ApiError(422, "invalid_scenario", first.message, first.field) from error
     base = re.sub(r"[^a-z0-9]+", "-", loaded.scenario.name.lower()).strip("-")[:50] or "scenario"
     number, scenario_id = 1, base
-    while scenario_id in PRESET_IDS or scenario_path(scenario_id, data).exists():
+    while scenario_id in BUILT_IN_IDS or scenario_path(scenario_id, data).exists():
         number += 1
         scenario_id = f"{base}-{number}"
     path = scenario_path(scenario_id, data)
@@ -91,7 +91,7 @@ async def save_scenario(request: Request, data: DataFolder) -> ScenarioSaved:
 
 @router.delete("/{scenario_id}", status_code=204)
 def delete_scenario(scenario_id: IdInPath, data: DataFolder) -> None:
-    if scenario_id in PRESET_IDS:
+    if scenario_id in BUILT_IN_IDS:
         raise ApiError(403, "read_only", "The presets cannot be deleted")
     path = scenario_path(scenario_id, data)
     if not path.is_file():

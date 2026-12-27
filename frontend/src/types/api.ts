@@ -320,6 +320,11 @@ export interface components {
              * @enum {string}
              */
             id: "A" | "B";
+            /**
+             * Input Seq
+             * @default null
+             */
+            input_seq: number | null;
             /** Lat */
             lat: number;
             /** Lon */
@@ -704,6 +709,8 @@ export interface components {
              * @enum {string}
              */
             id: "A" | "B";
+            /** Input Seq */
+            input_seq: number | null;
             /** Lat */
             lat: number;
             /** Lon */
@@ -716,6 +723,7 @@ export interface components {
             sideslip_deg: number;
             /** Speed Mps */
             speed_mps: number;
+            surfaces: components["schemas"]["Surfaces"] | null;
             target: components["schemas"]["TargetView"];
             /** Throttle */
             throttle: number;

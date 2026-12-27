@@ -5,6 +5,7 @@ import type { AircraftId, AircraftSnapshot, Snapshot } from "../types";
 import { blendAngles } from "./orientation";
 
 export const DELAY_MS = 67; // PROJECT.md section 19.1
+export const PLAYER_DELAY_MS = 33;
 const KEEP = 12;
 const TRAIL_STEP_S = 1;
 const TRAIL_POINTS = 4000;
@@ -50,6 +51,11 @@ export class Frames {
   private frames: { at: number; snapshot: Snapshot }[] = [];
   private trailTime = -Infinity;
   private startsNewLine = true;
+  private readonly delay_ms: number;
+
+  constructor(delay_ms = DELAY_MS) {
+    this.delay_ms = delay_ms;
+  }
 
   add(snapshot: Snapshot, now: number): void {
     this.frames.push({ at: now, snapshot });
@@ -74,7 +80,7 @@ export class Frames {
 
   /** The state to draw now, or null when nothing has arrived. */
   sample(now: number): Snapshot | null {
-    const time = now - DELAY_MS;
+    const time = now - this.delay_ms;
     const after = this.frames.findIndex((frame) => frame.at > time);
     if (after === -1) return this.frames.at(-1)?.snapshot ?? null;
     const next = this.frames[after]!;
