@@ -8,6 +8,7 @@ from aircraft.contracts.scenario import Scenario
 from aircraft.contracts.snapshot import Contact, Snapshot
 from aircraft.evaluation.evaluate import VALIDATION_SEEDS, fly_baseline, summary
 from aircraft.pilots.base import Observation
+from aircraft.pilots.rules import TUNED_FILE, RulesPilot, load_rules_config
 from aircraft.rl.observation import Goal
 from aircraft.scenarios.loader import load_preset
 from aircraft.sensors.errors import Track
@@ -21,6 +22,7 @@ GOAL = Goal(90, 40_000, 7000, 250, 1.0, 0)
 AREA = head_on().map
 
 
+@pytest.mark.slow
 def test_finishes_at_least_9_of_10_calm_courses() -> None:
     """Also proves that flights can run in separate processes on Windows and Linux."""
     results = list(fly_baseline(range(10), 4, calm_air=True, afterburner_settings=(True,)))
@@ -36,6 +38,15 @@ def test_validation_seeds_are_the_ones_in_project_md() -> None:
         1_000_099,
         100,
     )
+
+
+def test_the_tuned_pilot_differs_only_in_its_speed() -> None:
+    normal, tuned = load_rules_config(), load_rules_config(TUNED_FILE)
+    assert tuned.speed_mps == 255
+    assert tuned.model_copy(update={"speed_mps": None}) == normal
+    observation = Observation(place(CENTRE), GOAL, NOTHING, AREA)
+    assert RulesPilot(tuned).decide(observation).speed_mps == 255
+    assert RulesPilot(normal).decide(observation).speed_mps == GOAL.speed_mps
 
 
 # Waypoints that cannot be reached by simply turning towards them
@@ -59,6 +70,7 @@ def test_recovers_after_passing_a_waypoint_at_the_wrong_height(alt_m: float) -> 
     assert simulation.result.aircraft[0].finished
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("wind_from", [0, 90, 180, 270])
 def test_recovers_in_very_strong_wind(wind_from: float) -> None:
     course = [waypoint(at(180, 3)), waypoint(at(90, 20)), waypoint(at(300, 12))]

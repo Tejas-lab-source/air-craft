@@ -256,6 +256,7 @@ def test_waypoint_capture_includes_height() -> None:
     assert watch(scenario, [{"A": place(CENTRE)}])[1] == []
 
 
+@pytest.mark.slow
 def test_jamming_shortens_the_contact_in_preset_6() -> None:
     """Presets 1 and 6 are the same race, so only jamming can make this difference."""
 

@@ -7,7 +7,7 @@ from pathlib import Path
 from aircraft.control.flight_controller import Target, load_config
 from aircraft.pilots.base import Observation
 from aircraft.pilots.model import ModelPilot
-from aircraft.pilots.rules import RulesPilot, load_rules_config
+from aircraft.pilots.rules import TUNED_FILE, RulesConfig, RulesPilot, load_rules_config
 from aircraft.rl.action import to_action, to_target
 from aircraft.rl.observation import Action
 
@@ -15,9 +15,9 @@ Policy = Callable[[Observation], tuple[Target, Action]]
 """What to fly, and the action that is scored for smoothness."""
 
 
-def rules_policy() -> Policy:
-    """The normal rules pilot. It sets targets directly, without the limits of the actions."""
-    pilot = RulesPilot(load_rules_config())
+def rules_policy(config: RulesConfig) -> Policy:
+    """The rules pilot. It sets targets directly, without the limits of the actions."""
+    pilot = RulesPilot(config)
 
     def choose(observation: Observation) -> tuple[Target, Action]:
         target = pilot.decide(observation)
@@ -60,9 +60,14 @@ def model_policy(policy_file: Path) -> Policy:
 
 
 def make_policy(name: str, seed: int) -> Policy:
-    """`name` is rules, rules_as_actions, random, or the path of a policy file."""
+    """`name` is rules, rules@<speed>, tuned_rules, rules_as_actions, random, or a policy file."""
     if name == "rules":
-        return rules_policy()
+        return rules_policy(load_rules_config())
+    if name == "tuned_rules":
+        return rules_policy(load_rules_config(TUNED_FILE))
+    if name.startswith("rules@"):
+        speed = {"speed_mps": float(name.removeprefix("rules@"))}
+        return rules_policy(load_rules_config().model_copy(update=speed))
     if name == "rules_as_actions":
         return rules_as_actions_policy()
     if name == "random":

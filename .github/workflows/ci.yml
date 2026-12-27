@@ -30,7 +30,8 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
       - run: mypy
-      - run: pytest
+      - run: pytest -m "not slow"
+      - run: pytest -m slow
       - run: python -m aircraft.cli fly --seconds 60
       - run: python -m aircraft.cli step-tests
       - run: python -m aircraft.cli validate ../scenarios/presets/preset_4.json

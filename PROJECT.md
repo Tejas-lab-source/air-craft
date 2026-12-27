@@ -4,7 +4,7 @@ This file is the single source of truth for the project. It says what to build, 
 
 - **Owner:** Tejas
 - **Repository:** `air-craft`
-- **Status:** milestones 0 to 5 done, milestone 6 in review. See [section 24](#24-progress-log) for live progress.
+- **Status:** milestones 0 to 6 done, milestone 7 in review. See [section 24](#24-progress-log) for live progress.
 - **Written:** 27 December 2026
 
 **How to read the labels**
@@ -772,7 +772,20 @@ God mode and radar give no points. They help only if the pilot uses the informat
 | Mean fuel | 139.0 kg | 152.2 kg |
 | **Mean reward** (spread) | **113.7** (4.9) | 112.4 (5.3) |
 
-A trained model must beat the afterburner-off result **on the same courses**. The result of every seed is in `docs/baseline_rules_pilot.json`. Random actions score -341 on the same courses.
+This was the first baseline. Since milestone 7 the baseline to beat is the **tuned rules pilot** below, always **on the same courses**. The result of every seed is in `docs/baseline_rules_pilot.json`. Random actions score -341 on the same courses.
+
+**Speed is free.** In a race, pilots choose their own speed. The goal speed is only a hint, so ignoring it is not a fault.
+
+**The tuned rules pilot** is the rules pilot at the single speed that scores best on training seeds, with afterburner off. Its score on the validation seeds is the baseline to beat, because a pilot that is free to choose its speed must be compared with the best simple choice of speed.
+
+| Validation seeds, afterburner off, reward version 2 | Tuned rules pilot, 255 m/s (**to beat**) | Normal rules pilot |
+|---|---|---|
+| Mean reward (spread) | **114.2** (5.0) | 113.5 (4.9) |
+| Courses finished, crashes | 100 of 100, 0 | 100 of 100, 0 |
+| Mean time | 391.4 s | 397.6 s |
+| Mean fuel | 134.2 kg | 139.0 kg |
+
+Reward version 2 is version 1 with a smoothness penalty of -0.05 instead of -0.005, to stop a flickering throttle.
 
 The older prototype result, for comparison only:
 
@@ -825,7 +838,7 @@ The learning pilot flies aircraft A. In two-aircraft stages, B is flown by a fro
 |---|---|---|
 | 1 | Hold height, heading and speed | At least 95% of the final 30 s within 50 m, 3 degrees and 5 m/s; no crashes |
 | 2 | Waypoints, calm air | At least 95% of waypoints reached; no crashes |
-| 3 | Waypoints with wind and varied fuel | As stage 2, and average fuel no worse than the rules pilot |
+| 3 | Waypoints with wind and varied fuel | As stage 2, and the average score is not lower than the tuned rules pilot's on the same seeds |
 | 4 | Race with a second aircraft and all six presets | Accepted by section 16 |
 
 Start each stage from the best model of the stage before. The observation size never changes, so weights carry over.
@@ -883,7 +896,7 @@ Fly the candidate and the baseline on the **same** 100 scenarios. Accept it only
 2. Its completion rate is not lower.
 3. Its average score is higher, and the 95% bootstrap interval of the per-scenario difference is above zero.
 
-The first baseline is the rules pilot. Later, the best accepted model must also be beaten.
+The first baseline is the tuned rules pilot (section 14.2). Later, the best accepted model must also be beaten.
 
 ### 16.4 Model registry
 
@@ -1141,8 +1154,8 @@ Update this table in every pull request.
 | 3 | Done | 27 Dec 2026 | Contracts, scenario rules, six presets, generator, two aircraft in one world, wind, `cli validate` and `cli run`. Sections 8.1, 8.3, 9, 10 and 11 were corrected with the owner's approval: the start-up order with wind, the reason one start fails to trim, and the contact source `own` |
 | 4 | Done | 27 Dec 2026 | Own radar, carrier radar, sensor errors, jamming, the 42-number observation and `cli sense`. Choices that sections 12 and 13 leave open are listed in `docs/sensors.md` |
 | 5 | Done | 27 Dec 2026 | Rules pilot, events, race loop, recorder, replay and baseline. A pilot gets an `Observation` object with its own state, goal and contacts; the 42 numbers come from it. With the owner's approval, all presets have 120 km radars and courses of equal length. The baseline to beat is in section 14.2 |
-| 6 | Built, waiting for owner's review | 27 Dec 2026 | Reward (hold version 2), environment, PPO training with pause and resume, and the model pilot. Stage 1 and stage 2 pass their gates on the 100 validation seeds. `waypoint-1` is as good as the rules pilot, not better. All runs are in `docs/training_log.md` |
-| 7 | Not started | | |
+| 6 | Done | 27 Dec 2026 | Reward (hold version 2), environment, PPO training with pause and resume, and the model pilot. Stage 1 and stage 2 pass their gates on the 100 validation seeds. `waypoint-1` is as good as the rules pilot, not better. All runs are in `docs/training_log.md` |
+| 7 | Built, waiting for owner's review | 27 Dec 2026 | Paired evaluation, model registry, reports and the tuned baseline. **The AI does not beat the tuned rules pilot:** `stage3-1` and `stage3-2` miss the stage 3 gate and are rejected. **Open:** JSBSim gives free fuel for pumping the throttle, and the AI uses it. A reward version 3 with honest fuel is proposed in `docs/training_log.md` |
 | 8 | Not started | | |
 | 9 | Not started | | |
 | 10 | Not started | | |

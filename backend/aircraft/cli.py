@@ -433,7 +433,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "baseline":
             baseline(args.count, args.processes, args.calm)
             return 0
-        if args.command in ("train", "score", "hold"):
+        if args.command in ("train", "score", "hold", "models", "tune-rules"):
             training_cli.run_command(args)
             return 0
         if args.command == "sense":

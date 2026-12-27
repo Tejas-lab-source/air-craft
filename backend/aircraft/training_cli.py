@@ -4,6 +4,8 @@
 """
 
 import argparse
+import math
+import statistics
 from pathlib import Path
 
 from aircraft.contracts.training import TrainingConfig
@@ -19,7 +21,7 @@ from aircraft.rl.curves import save_curves
 from aircraft.rl.episode import Episode
 from aircraft.rl.policies import make_policy
 from aircraft.rl.reward import load_hold_reward, load_waypoint_reward
-from aircraft.rl.tasks import VALIDATION_SEEDS, load_stages, make_task
+from aircraft.rl.tasks import TRAINING_SEEDS, VALIDATION_SEEDS, load_stages, make_task
 from aircraft.scenarios.generator import load_generator_config
 from aircraft.simulation.jsbsim_engine import AircraftState
 from aircraft.storage.files import DATA_FOLDER, job_folder, policy_file
@@ -30,7 +32,7 @@ def add_commands(commands: "argparse._SubParsersAction[argparse.ArgumentParser]"
     actions = train.add_subparsers(dest="action", required=True)
     start = actions.add_parser("start", help="start a new job")
     start.add_argument("job", help="a new name, such as hold-1")
-    start.add_argument("--stage", required=True, choices=("1", "2"))
+    start.add_argument("--stage", required=True, choices=("1", "2", "3"))
     start.add_argument("--from", dest="parent", help="model to start from")
     start.add_argument("--steps", type=int, help="decisions to learn from")
     start.add_argument("--envs", type=int, help="flights at once, one process each")
@@ -47,7 +49,7 @@ def add_commands(commands: "argparse._SubParsersAction[argparse.ArgumentParser]"
         actions.add_parser(name, help=text).add_argument("job")
 
     score = commands.add_parser("score", help="reward and gate on the validation seeds")
-    score.add_argument("pilot", help="rules, rules_as_actions, random or model:<id>")
+    score.add_argument("pilot", help="rules, tuned_rules, rules_as_actions, random or model:<id>")
     score.add_argument("--stage", required=True, choices=("1", "2", "3"))
     score.add_argument("--afterburner", action="store_true", help="allow the afterburner")
     score.add_argument("--processes", type=int, default=4)
@@ -56,9 +58,37 @@ def add_commands(commands: "argparse._SubParsersAction[argparse.ArgumentParser]"
     hold.add_argument("pilot", help="rules, random or model:<id>")
     hold.add_argument("--seed", type=int, default=VALIDATION_SEEDS[0])
 
+    tune = commands.add_parser("tune-rules", help="find the best speed of the rules pilot")
+    tune.add_argument("speeds", type=float, nargs="+", help="speeds to try, in m/s")
+    tune.add_argument("--processes", type=int, default=4)
+
+    models = commands.add_parser("models", help="list, inspect, evaluate and compare models")
+    orders = models.add_subparsers(dest="action", required=True)
+    orders.add_parser("list", help="all models with their status and score")
+    orders.add_parser("show", help="everything about one model").add_argument("model")
+    judge = orders.add_parser("evaluate", help="fly a model against the baselines on 100 seeds")
+    judge.add_argument("model")
+    judge.add_argument("--stage", default="3", choices=("2", "3"))
+    judge.add_argument("--processes", type=int, default=4)
+    judge.add_argument(
+        "--final-test", action="store_true", help="use the final test seeds: once, if accepted"
+    )
+    settle = orders.add_parser("decide", help="accept or reject an evaluated model")
+    settle.add_argument("model")
+    settle.add_argument("--stage", default="3", choices=("2", "3"))
+    compare = orders.add_parser("compare", help="write a report that compares pilots")
+    compare.add_argument("pilots", nargs="+", help="model IDs, rules, tuned_rules or rules@<speed>")
+    compare.add_argument("--stage", default="3", choices=("2", "3"))
+    compare.add_argument("--processes", type=int, default=4)
+    compare.add_argument("--name", required=True, help="name of the report")
+
 
 def run_command(args: argparse.Namespace) -> None:
-    if args.command == "score":
+    if args.command == "models":
+        _models(args)
+    elif args.command == "tune-rules":
+        _tune_rules(args.speeds, args.processes)
+    elif args.command == "score":
         _score(args.pilot, args.stage, args.afterburner, args.processes)
     elif args.command == "hold":
         _hold(args.pilot, args.seed)
@@ -113,8 +143,62 @@ def _score(pilot: str, stage: str, afterburner: bool, processes: int) -> None:
         f"{VALIDATION_SEEDS[0]} to {VALIDATION_SEEDS[-1]}"
     )
     print(describe(summaries))
-    if stage in ("1", "2"):
+    if stage != "3":  # the gate of stage 3 needs the tuned rules pilot: see models evaluate
         print(f"Gate of stage {stage}: {check_gate(stage, summaries).text}")
+
+
+def _models(args: argparse.Namespace) -> None:
+    from aircraft.evaluation import registry
+    from aircraft.evaluation.report import write_report
+    from aircraft.storage.files import report_folder
+
+    if args.action == "list":
+        print("model                 stage  parent                status      stage 3 score  gate")
+        for card in registry.list_cards():
+            found = [e for e in card.evaluations if (e.seeds, e.stage) == ("validation", "3")]
+            score = f"{found[0].score:.2f}" if found else "-"
+            print(
+                f"{card.model_id:20}  {card.stage:5}  {card.parent_model or '-':20}  "
+                f"{card.status:10}  {score:>13}  {'passed' if card.gate_passed else 'not passed'}"
+            )
+    elif args.action == "show":
+        print(registry.read_card(args.model).model_dump_json(indent=1))
+    elif args.action == "evaluate":
+        seeds: registry.SeedSet = "final_test" if args.final_test else "validation"
+        result = registry.evaluate(args.model, args.stage, seeds, args.processes)
+        print(f"{args.model}: {result.score:.2f}. Baselines: {result.baseline_scores}")
+        print(f"Gate of stage {args.stage}: {result.gate}")
+        print("\n".join(registry.describe_decisions(result.decisions)))
+        print(f"Report saved in {report_folder(result.report)}")
+    elif args.action == "decide":
+        print(f"{args.model} is now {registry.settle(args.model, args.stage).status}")
+    else:
+        results, policies = registry.fly_pilots(
+            args.pilots, args.stage, VALIDATION_SEEDS, args.processes
+        )
+        version = load_stages().waypoint_reward_version
+        title = " against ".join((args.pilots[0], ", ".join(args.pilots[1:])))
+        folder = report_folder(args.name)
+        path = write_report(folder, title, args.stage, version, results, (), policies)
+        print(f"Report saved as {path}")
+
+
+def _tune_rules(speeds: list[float], processes: int) -> None:
+    """On training seeds, so that the validation seeds stay fresh for the comparison."""
+    seeds = TRAINING_SEEDS[:100]
+    print(f"Stage 3, training seeds {seeds[0]} to {seeds[-1]}, afterburner off")
+    print("speed_mps  reward  time_s  fuel_kg  failed")
+    best = (-math.inf, 0.0)
+    for speed in speeds:
+        flights = fly_all("3", f"rules@{speed:g}", seeds, load_stages().afterburner, processes)
+        reward, time_s, fuel = (
+            statistics.mean(values)
+            for values in zip(*((f.reward, f.time_s, f.fuel_used_kg) for f in flights), strict=True)
+        )
+        failed = sum(flight.failed for flight in flights)
+        print(f"{speed:9g} {reward:7.2f} {time_s:7.1f} {fuel:8.1f} {failed:7}", flush=True)
+        best = max(best, (reward, speed))
+    print(f"Best: {best[1]:g} m/s. The tuned pilot is set in config/rules_pilot.tuned.v1.json")
 
 
 def _hold(pilot: str, seed: int) -> None:
@@ -145,7 +229,13 @@ def _hold(pilot: str, seed: int) -> None:
 def _hold_flight(policy: str, seed: int) -> list[AircraftState]:
     config = load_stages()
     task = make_task(config.stages["1"], seed, load_generator_config(), config.hold)
-    episode = Episode(task, seed, config.afterburner, load_waypoint_reward(), load_hold_reward())
+    episode = Episode(
+        task,
+        seed,
+        config.afterburner,
+        load_waypoint_reward(config.waypoint_reward_version),
+        load_hold_reward(),
+    )
     choose = make_policy(policy, seed)
     states = [episode.state]
     while episode.end_reason is None:
@@ -159,6 +249,6 @@ def _policy_name(pilot: str) -> str:
     kind, _, model_id = pilot.partition(":")
     if kind == "model":
         return str(policy_file(model_id))
-    if pilot not in ("rules", "rules_as_actions", "random"):
+    if pilot not in ("rules", "tuned_rules", "rules_as_actions", "random"):
         raise ValueError(f"Unknown pilot {pilot!r}: use rules, random or model:<id>")
     return pilot

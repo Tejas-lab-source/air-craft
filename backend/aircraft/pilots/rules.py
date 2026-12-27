@@ -13,6 +13,7 @@ from aircraft.pilots.base import Observation
 from aircraft.simulation.geo import LatLon, bearing_deg, distance_m, shortest_turn
 
 CONFIG_FILE = Path(__file__).parents[3] / "config" / "rules_pilot.v1.json"
+TUNED_FILE = CONFIG_FILE.with_name("rules_pilot.tuned.v1.json")
 GRAVITY_MPS2 = 9.81
 
 Positive = Annotated[float, Field(gt=0)]
@@ -29,6 +30,8 @@ class RulesConfig(Message):
     """Bank used to estimate the turning circle. Less than the real 60, to be careful."""
     turn_room_factor: Annotated[float, Field(ge=1)]
     extra_room_per_miss: Positive
+    speed_mps: Positive | None = None
+    """Fly at this speed. None means the goal speed, which is only a hint."""
 
 
 def load_rules_config(path: Path = CONFIG_FILE) -> RulesConfig:
@@ -54,7 +57,7 @@ class RulesPilot:
         return Target(
             alt_m=self._height(observation),
             heading_deg=self._heading(observation),
-            speed_mps=goal.speed_mps,
+            speed_mps=self._config.speed_mps or goal.speed_mps,
         )
 
     def _heading(self, observation: Observation) -> float:
