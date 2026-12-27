@@ -127,8 +127,8 @@ def test_version_3_changes_only_which_fuel_is_counted() -> None:
 def fuel_points(version: int, pump: float, period_s: float = 4) -> tuple[float, float]:
     """Fuel points and mean thrust of 100 s of level flight at 250 m/s.
 
-    The throttle goes up and down by `pump` in every period. A slow correction keeps the speed, so the
-    average thrust is the same with and without pumping.
+    The throttle goes up and down by `pump` in every period. A slow correction keeps the speed, so
+    the average thrust is the same with and without pumping.
     """
     engine = AircraftEngine("f16", StartState(15, 88, 7000, 90, 250), 3000)
     controller = FlightController(load_config(), engine.trim_throttle, afterburner=False)
