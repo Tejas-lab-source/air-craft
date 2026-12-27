@@ -4,12 +4,17 @@ import argparse
 import math
 import sys
 import time
+from collections.abc import Iterator
 from pathlib import Path
 
+from aircraft.contracts.scenario import Scenario
 from aircraft.control.flight_controller import FlightController, Target, load_config
 from aircraft.control.step_tests import STEP_TESTS, run_step_test, save_plot
 from aircraft.scenarios.loader import PRESET_IDS, ScenarioError, load_preset, load_scenario
 from aircraft.scenarios.validator import Problem
+from aircraft.sensors.carrier import carrier_linked, carrier_sees
+from aircraft.sensors.errors import Track, load_sensor_config
+from aircraft.sensors.suite import Sensors
 from aircraft.simulation.geo import LatLon, distance_m
 from aircraft.simulation.jsbsim_engine import (
     DEFAULT_DT_S,
@@ -109,13 +114,9 @@ def _print_problems(kind: str, problems: tuple[Problem, ...]) -> None:
         print(f"  {kind}: {problem.field}: {problem.message}")
 
 
-def run_preset(preset_id: str, seconds: float) -> None:
-    """Fly a preset with every jet holding its start height, heading and speed."""
-    loaded = load_preset(preset_id)
-    scenario = loaded.scenario
-    world = World(scenario)
+def _hold_course(world: World, scenario: Scenario, seconds: float) -> Iterator[None]:
+    """Fly every jet at its start height, heading and speed. Pauses after every time step."""
     config = load_config()
-    first = world.states
     controllers = {
         aircraft_id: FlightController(config, throttle)
         for aircraft_id, throttle in world.trim_throttles.items()
@@ -134,6 +135,17 @@ def run_preset(preset_id: str, seconds: float) -> None:
                 for aircraft_id, controller in controllers.items()
             }
         )
+        yield
+
+
+def run_preset(preset_id: str, seconds: float) -> None:
+    """Fly a preset with every jet holding its start height, heading and speed."""
+    loaded = load_preset(preset_id)
+    scenario = loaded.scenario
+    world = World(scenario)
+    first = world.states
+    for _ in _hold_course(world, scenario, seconds):
+        pass
 
     wind = scenario.environment
     print(scenario.name)
@@ -155,6 +167,74 @@ def run_preset(preset_id: str, seconds: float) -> None:
                 f"{state.alt_m:7.1f} {state.heading_deg:12.1f} {state.speed_mps:10.1f} "
                 f"{state.ground_speed_mps:11.1f} {state.fuel_kg:8.1f} {flown / 1000:9.2f}"
             )
+
+
+def sense_preset(preset_id: str, seconds: float, seed: int, every_s: float) -> None:
+    """Fly a preset with every jet holding course, and print what each one detects."""
+    scenario = load_preset(preset_id).scenario
+    world = World(scenario)
+    sensors = Sensors(scenario, seed, load_sensor_config())
+    names = [(jet.id, source) for jet in scenario.aircraft for source in ("own", "carrier")]
+    had_contact = dict.fromkeys(names, False)
+    changes: list[str] = []
+    row_steps = max(1, round(every_s / DEFAULT_DT_S))
+
+    carrier_state: dict[str, str] = {}
+
+    def watch_carriers() -> None:
+        """Note when a carrier limit is crossed, because it explains the contacts."""
+        states = world.states
+        for carrier in world.carriers:
+            for jet in scenario.aircraft:
+                if jet.id == carrier.supports:
+                    inside, limit = carrier_linked(carrier, states[jet.id]), "data-link range"
+                else:
+                    inside, limit = carrier_sees(carrier, states[jet.id]), "coverage"
+                key = f"{carrier.id}: {jet.id}"
+                now = f"{'inside' if inside else 'outside'} {limit}"
+                if carrier_state.get(key) != now:
+                    carrier_state[key] = now
+                    changes.append(f"{world.sim_time_s:7.1f} s  {key} is {now}")
+
+    def look() -> None:
+        if world.steps % 12 == 0:
+            watch_carriers()
+        sensors.update(world.steps, world.states)
+        cells = []
+        for jet in scenario.aircraft:
+            state, tracks = world.states[jet.id], sensors.tracks(jet.id)
+            for source, track in (("own", tracks.own), ("carrier", tracks.carrier)):
+                cells.append(_describe(state, track))
+                if (track is not None) != had_contact[jet.id, source]:
+                    had_contact[jet.id, source] = track is not None
+                    change = "lost" if track is None else "found"
+                    changes.append(
+                        f"{world.sim_time_s:7.1f} s  {jet.id} {source}: contact {change}"
+                    )
+        if world.steps % row_steps == 0:
+            print(f"{world.sim_time_s:6.0f}  " + "  ".join(f"{cell:22}" for cell in cells).rstrip())
+
+    print(f"{scenario.name}, seed {seed}")
+    print("Each cell: distance to the contact, age of the report, closing speed")
+    print()
+    print("time_s  " + "  ".join(f"{f'{jet} {source}':22}" for jet, source in names).rstrip())
+    look()
+    for _ in _hold_course(world, scenario, seconds):
+        look()
+    print()
+    print("Changes")
+    for line in changes:
+        print(line)
+    if not any(had_contact.values()) and not any("contact" in line for line in changes):
+        print("  No jet detected the other")
+
+
+def _describe(own: AircraftState, track: Track | None) -> str:
+    if track is None:
+        return "-"
+    contact = track.contact
+    distance = distance_m(LatLon(own.lat, own.lon), LatLon(contact.lat, contact.lon))
+    return f"{distance / 1000:.1f} km {contact.age_s:.1f} s {track.closing_speed_mps:+.0f} m/s"
 
 
 def _seconds(value: float | None) -> str:
@@ -196,6 +276,11 @@ def main(argv: list[str] | None = None) -> int:
     run_parser = commands.add_parser("run", help="fly a preset with both jets holding course")
     run_parser.add_argument("preset", choices=PRESET_IDS)
     run_parser.add_argument("--seconds", type=_positive, default=60, help="simulated time")
+    sense_parser = commands.add_parser("sense", help="fly a preset and print what each jet detects")
+    sense_parser.add_argument("preset", choices=PRESET_IDS)
+    sense_parser.add_argument("--seconds", type=_positive, default=630, help="simulated time")
+    sense_parser.add_argument("--every", type=_positive, default=30, help="seconds between rows")
+    sense_parser.add_argument("--seed", type=int, default=42, help="for the sensor errors")
     args = parser.parse_args(argv)
 
     try:
@@ -203,6 +288,9 @@ def main(argv: list[str] | None = None) -> int:
             return validate_file(args.file)
         if args.command == "run":
             run_preset(args.preset, args.seconds)
+            return 0
+        if args.command == "sense":
+            sense_preset(args.preset, args.seconds, args.seed, args.every)
             return 0
         if args.command == "step-tests":
             step_tests(args.out)

@@ -38,6 +38,11 @@ class World:
         self._steps = 0
 
     @property
+    def steps(self) -> int:
+        """Time steps since the start. Sensors count in steps, so rounding never shifts them."""
+        return self._steps
+
+    @property
     def sim_time_s(self) -> float:
         return self._steps * DEFAULT_DT_S
 
