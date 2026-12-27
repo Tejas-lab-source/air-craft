@@ -3,7 +3,7 @@
 import dataclasses
 import json
 import statistics
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from itertools import pairwise
 from pathlib import Path
 
@@ -23,7 +23,7 @@ from aircraft.rl.tasks import load_stages, make_task
 from aircraft.scenarios.generator import load_generator_config
 from aircraft.simulation.jsbsim_engine import AircraftState
 
-Results = dict[str, Sequence[Summary]]
+Results = Mapping[str, Sequence[Summary]]
 """Pilot name to its results, always on the same seeds."""
 
 
@@ -68,8 +68,9 @@ def write_report(
         "Mean difference on the same scenarios, with its 95% bootstrap interval. If the interval "
         "contains 0, the difference may be chance.",
         "",
-        "| Compared with | Reward | Time (s) | Fuel (kg) | Better reward on |",
-        "|---|---|---|---|---|",
+        "| Compared with | Reward | Reward with honest fuel | Time (s) | Fuel (kg) "
+        "| Honest fuel (kg) | Better reward on |",
+        "|---" * 7 + "|",
     ]
     for other in others:
         better = sum(value > 0 for value in differences(results[candidate], results[other]))
@@ -77,7 +78,13 @@ def write_report(
             f"| {other} | "
             + " | ".join(
                 _interval(results, candidate, other, field, digits)
-                for field, digits in (("reward", 2), ("time_s", 1), ("fuel_used_kg", 1))
+                for field, digits in (
+                    ("reward", 2),
+                    ("honest_reward", 2),
+                    ("time_s", 1),
+                    ("fuel_used_kg", 1),
+                    ("fuel_needed_kg", 1),
+                )
             )
             + f" | {better} of {len(seeds)} |"
         )

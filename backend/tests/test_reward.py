@@ -15,7 +15,7 @@ from aircraft.rl.reward import (
     waypoint_reward,
 )
 
-WAYPOINTS = load_waypoint_reward()
+WAYPOINTS = load_waypoint_reward(1)
 HOLD = load_hold_reward()
 QUIET = WaypointFlown(
     action=(0, 0, 0),
@@ -104,3 +104,14 @@ def test_every_step_towards_the_target_is_worth_more_even_from_far_away(
         scores = [points(value) for value in errors]
         assert all(later > earlier for earlier, later in pairwise(scores))
         assert points(side * (error - step)) - points(side * error) > 1e-4
+
+
+def test_version_2_changes_only_the_smoothness() -> None:
+    old, new = load_waypoint_reward(1), load_waypoint_reward(2)
+    assert (old.smoothness, new.smoothness) == (-0.005, -0.05)
+    assert new.model_copy(update={"version": 1, "smoothness": old.smoothness}) == old
+
+
+def test_unknown_version() -> None:
+    with pytest.raises(FileNotFoundError):
+        load_waypoint_reward(99)

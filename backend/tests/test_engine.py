@@ -263,3 +263,35 @@ def test_only_the_engine_imports_jsbsim_and_units() -> None:
             if any(n.split(".")[0] == "jsbsim" or "simulation.units" in n for n in names):
                 users.add(path.name)
     assert users == {"jsbsim_engine.py"}
+
+
+# The fuel loophole of JSBSim's engine model
+
+
+def fuel_of(pump_s: float) -> tuple[float, float, float]:
+    """Burned fuel, needed fuel and mean thrust in 60 s, with a steady or a pumped throttle."""
+    engine = make_engine()
+    pilot = level_pilot(engine)
+    needed = thrust = 0.0
+    seconds = 60
+    for step in range(seconds * STEPS_PER_S):
+        controls = pilot()
+        if pump_s:
+            is_up = int(step / STEPS_PER_S / pump_s) % 2 == 0
+            controls = dataclasses.replace(controls, throttle=0.45 if is_up else 0.2)
+        state = engine.step(controls)
+        needed += state.fuel_needed_kgps / STEPS_PER_S
+        thrust += state.thrust_n / (seconds * STEPS_PER_S)
+    return 3000 - engine.state.fuel_kg, needed, thrust
+
+
+def test_needed_fuel_equals_burned_fuel_with_a_steady_throttle() -> None:
+    burned, needed, _ = fuel_of(pump_s=0)
+    assert needed == pytest.approx(burned, rel=0.001)
+
+
+def test_needed_fuel_shows_what_a_pumped_throttle_hides() -> None:
+    burned, needed, thrust = fuel_of(pump_s=2)
+    steady_burned, _, steady_thrust = fuel_of(pump_s=0)
+    assert burned / thrust < 0.8 * steady_burned / steady_thrust  # the loophole
+    assert needed / thrust > 0.95 * steady_burned / steady_thrust  # the honest number

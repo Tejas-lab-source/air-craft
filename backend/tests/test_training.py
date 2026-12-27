@@ -28,6 +28,8 @@ from tests.races import CENTRE, head_on, rules
 from tests.test_rules_pilot import AREA, GOAL
 from tests.test_sensors import place
 
+pytestmark = pytest.mark.slow  # every test here starts several processes
+
 
 def small(total_steps: int) -> TrainingConfig:
     """Two processes and tiny updates: enough to test the job, far too little to learn."""

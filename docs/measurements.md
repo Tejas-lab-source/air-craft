@@ -53,3 +53,26 @@ within the limits in section 10.
 
 Section 14.2 (rules pilot scores on 10 random courses): the course seeds were not saved, so the
 scores are now marked provisional. Milestone 5 saves the seeds and measures them again.
+
+## The fuel loophole of the engine model (milestone 7)
+
+JSBSim lets a pilot save fuel by pumping the throttle. All of these fly at 7,000 m and 250 m/s with the same average
+thrust of 14.4 kN:
+
+| Throttle | Fuel flow | Against steady |
+|---|---|---|
+| Steady | 0.307 kg/s | |
+| Up and down by 0.05, every 0.1 s | 0.300 kg/s | -2% |
+| Up and down by 0.1, every 0.5 s | 0.270 kg/s | -12% |
+| Up and down by 0.1, every 2 s | 0.213 kg/s | -31% |
+| Up and down by 0.17, every 2 s | 0.181 kg/s | -41% |
+
+**Cause:** when the throttle opens, the thrust arrives within about half a second, but JSBSim raises the fuel flow by
+only 0.13 kg/s in every second. When the throttle closes, the flow drops at once. So short bursts of thrust are partly
+free. A real engine does not do this.
+
+**Why it matters:** an AI that collects points for saving fuel can learn this trick, and then looks better than it is.
+
+**What we do:** the physics stays as it is. `AircraftState.fuel_needed_kgps` is what the thrust costs when it is held,
+from JSBSim's own fuel use per thrust. With a steady throttle it equals the burned fuel. Evaluations report both, as
+"Fuel" and "Honest fuel".

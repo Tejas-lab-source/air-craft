@@ -12,6 +12,7 @@ from aircraft.evaluation.compare import decide
 from aircraft.evaluation.report import Results, write_report
 from aircraft.evaluation.score import check_gate, fly_all
 from aircraft.recording.recorder import git_commit
+from aircraft.rl.episode import Summary
 from aircraft.rl.tasks import VALIDATION_SEEDS, load_stages
 from aircraft.storage.files import (
     DATA_FOLDER,
@@ -66,7 +67,7 @@ def fly_pilots(
     """Every pilot on the same seeds, with the same reward version."""
     policies = {name: policy_of(name, data_folder) for name in names}
     afterburner = load_stages().afterburner
-    results: Results = {}
+    results: dict[str, Sequence[Summary]] = {}
     for name, policy in policies.items():
         print(f"Flying {name}: {len(seeds)} scenarios", flush=True)
         results[name] = fly_all(stage, policy, seeds, afterburner, processes)

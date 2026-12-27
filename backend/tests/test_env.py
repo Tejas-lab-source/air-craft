@@ -30,7 +30,7 @@ STILL: Action = (0.0, 0.0, 0.0)
 
 
 def episode(scenario: Scenario, hold: Target | None = None) -> Episode:
-    return Episode(Task(scenario, hold), 1, False, load_waypoint_reward(), load_hold_reward())
+    return Episode(Task(scenario, hold), 1, False, load_waypoint_reward(1), load_hold_reward())
 
 
 # Actions
@@ -255,7 +255,26 @@ def test_hold_targets_use_the_whole_range() -> None:
 
 
 def summary(**changes: Any) -> Summary:  # noqa: ANN401
-    base = Summary(1, "time_limit", 0, {"height": 0}, 1200, 120, 40, 0, 5, 1.0)
+    base = Summary(
+        seed=1,
+        reason="time_limit",
+        reward=0,
+        parts={"height": 0},
+        decisions=1200,
+        time_s=120,
+        fuel_used_kg=40,
+        fuel_needed_kg=40,
+        waypoints_reached=0,
+        waypoints_total=5,
+        on_target=1.0,
+        limit_decisions=0,
+        roughness=0,
+        throttle_travel=0,
+        speed_mps=250,
+        speed_climbing_mps=None,
+        speed_descending_mps=None,
+        closest_distance_m=None,
+    )
     return dataclasses.replace(base, **changes)
 
 
@@ -275,19 +294,45 @@ def test_gate_of_stage_2() -> None:
     ).passed
 
 
+def test_gate_of_stage_3_compares_with_the_tuned_rules_pilot() -> None:
+    ours = [summary(reason="all_finished", waypoints_reached=5, reward=100.0)] * 10
+    worse = [summary(reason="all_finished", waypoints_reached=5, reward=99.9)] * 10
+    assert check_gate("3", ours, ours).passed  # "not lower", so equal is enough
+    assert check_gate("3", ours, worse).passed
+    gate = check_gate("3", worse, ours)
+    assert not gate.passed
+    assert "must not be lower" in gate.text
+
+
+def test_metrics_of_a_flight() -> None:
+    """The jet accelerates for 1 s with a jump of the speed action at the start and the end."""
+    flight = episode(race([start(CENTRE, 90)], [FAR], time_limit_s=2))
+    for number in range(20):
+        action = (0.0, 0.0, 1.0 if number < 10 else 0.0)
+        flight.fly(to_target(action, flight.state, LIMITS), action)
+    result = flight.summary()
+    assert result.roughness == pytest.approx(2 / 20)  # two changes of 1 in 20 decisions
+    assert result.throttle_travel > 0.1
+    assert result.speed_mps > 250
+    assert result.speed_climbing_mps is None
+    assert result.closest_distance_m is None
+    assert result.limit_decisions == 0
+
+
 # The rules pilot through the action format
 
 
+@pytest.mark.slow
 def test_the_action_format_can_fly_as_well_as_the_rules_pilot() -> None:
     """If this fails, no network could do it either."""
     for stage, seed in (("1", VALIDATION_SEEDS[0]), ("3", VALIDATION_SEEDS[1])):
-        direct = fly(Flight(stage, seed, "rules", False))
-        squeezed = fly(Flight(stage, seed, "rules_as_actions", False))
+        direct = fly(Flight(stage, seed, "rules", False, 1))
+        squeezed = fly(Flight(stage, seed, "rules_as_actions", False, 1))
         assert squeezed.reward == pytest.approx(direct.reward, abs=0.5)
         assert squeezed.reason == direct.reason
 
 
 def test_scores_are_the_same_in_other_processes() -> None:
     seeds = VALIDATION_SEEDS[:3]
-    parallel = fly_all("1", "random", seeds, False, 2)
-    assert parallel == [fly(Flight("1", seed, "random", False)) for seed in seeds]
+    parallel = fly_all("1", "random", seeds, False, 2, reward_version=1)
+    assert parallel == [fly(Flight("1", seed, "random", False, 1)) for seed in seeds]

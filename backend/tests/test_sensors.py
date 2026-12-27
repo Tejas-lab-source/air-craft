@@ -417,6 +417,7 @@ def fly_preset(preset_id: str, seconds: float) -> Flight:
     return flight
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(("preset_id", "helped"), [("preset_4", "A"), ("preset_5", "B")])
 def test_limited_carrier_presets(preset_id: str, helped: str) -> None:
     flight = fly_preset(preset_id, 630)

@@ -52,6 +52,9 @@ class Summary:
     decisions: int
     time_s: float
     fuel_used_kg: float
+    fuel_needed_kg: float
+    """What the thrust would cost in a real engine. More than fuel_used_kg when the pilot pumps
+    the throttle, which JSBSim rewards by mistake. See docs/measurements.md."""
     waypoints_reached: int
     waypoints_total: int
     on_target: float
@@ -72,6 +75,13 @@ class Summary:
     @property
     def failed(self) -> bool:
         return self.reason in FAILURES
+
+    @property
+    def honest_reward(self) -> float:
+        """The reward if the fuel part used fuel_needed_kg. Only for tasks that score fuel."""
+        if not self.parts.get("fuel"):
+            return self.reward
+        return self.reward + self.parts["fuel"] * (self.fuel_needed_kg / self.fuel_used_kg - 1)
 
 
 class _RemotePilot:
@@ -110,6 +120,7 @@ class Episode:
         self._limit_decisions = 0
         self._roughness = 0.0
         self._throttle_travel = 0.0
+        self._fuel_needed_kg = 0.0
         self._speeds: list[tuple[float, float]] = []  # speed and climb rate
 
     @property
@@ -132,6 +143,7 @@ class Episode:
         exceeded = too_close = False
         for _ in range(DECISION_STEPS):
             simulation.step()
+            self._fuel_needed_kg += self.state.fuel_needed_kgps * DEFAULT_DT_S
             exceeded = exceeded or referee.is_true_now("A", "limit_exceeded")
             too_close = too_close or referee.are_too_close
             if simulation.end_reason is not None:
@@ -193,6 +205,7 @@ class Episode:
             decisions=self._decisions,
             time_s=jet.time_s,
             fuel_used_kg=jet.fuel_used_kg,
+            fuel_needed_kg=self._fuel_needed_kg,
             waypoints_reached=jet.waypoints_reached,
             waypoints_total=jet.waypoints_total,
             on_target=sum(last) / len(last) if last and not failed else 0.0,

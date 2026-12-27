@@ -20,6 +20,7 @@ from aircraft.simulation.units import (
 
 DEFAULT_DT_S = 1 / 120
 MAX_FUEL_KG = 3162.0  # the two main tanks; JSBSim would silently drop anything above this
+IDLE_FUEL_PPS = 0.21046  # pounds per second; what this engine burns with the throttle closed
 AFTERBURNER_THROTTLE = 0.5  # above this throttle command the afterburner burns
 
 
@@ -101,6 +102,9 @@ class AircraftState:
     afterburner: bool
     fuel_kg: float
     fuel_flow_kgps: float
+    fuel_needed_kgps: float
+    """What this thrust costs when it is held. After opening the throttle, JSBSim's real flow stays
+    below this for seconds, so pumping the throttle saves fuel that a real engine would burn."""
     mass_kg: float
     thrust_n: float
 
@@ -163,6 +167,12 @@ class AircraftEngine:
         self._state = state
         return state
 
+    def _fuel_needed_pps(self, afterburner: bool) -> float:
+        """Thrust times JSBSim's own fuel use per pound of thrust and hour, but at least idle."""
+        name = "atsfc" if afterburner else "tsfc"
+        thrust = self._fdm["propulsion/engine/thrust-lbs"]
+        return max(IDLE_FUEL_PPS, thrust * self._fdm[f"propulsion/engine/{name}"] / 3600)
+
     def _read_state(self) -> AircraftState:
         fdm = self._fdm
         throttle = fdm["fcs/throttle-cmd-norm"]
@@ -170,6 +180,7 @@ class AircraftEngine:
         has_fuel = fuel_kg > 0
         # With empty tanks JSBSim keeps reporting the last flow, although nothing burns.
         flow_pps = fdm["propulsion/engine/fuel-flow-rate-pps"] if has_fuel else 0.0
+        burner = has_fuel and throttle > AFTERBURNER_THROTTLE
         return AircraftState(
             sim_time_s=self._steps * self._dt,  # from the step count, so it never drifts
             lat=fdm["position/lat-geod-deg"],
@@ -189,9 +200,10 @@ class AircraftEngine:
             aoa_deg=fdm["aero/alpha-deg"],
             sideslip_deg=fdm["aero/beta-deg"],
             throttle=throttle,
-            afterburner=has_fuel and throttle > AFTERBURNER_THROTTLE,
+            afterburner=burner,
             fuel_kg=fuel_kg,
             fuel_flow_kgps=pounds_to_kg(flow_pps),
+            fuel_needed_kgps=pounds_to_kg(self._fuel_needed_pps(burner)) if has_fuel else 0.0,
             mass_kg=pounds_to_kg(fdm["inertia/weight-lbs"]),
             thrust_n=pounds_force_to_newtons(fdm["propulsion/engine/thrust-lbs"]),
         )

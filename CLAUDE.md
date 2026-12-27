@@ -22,11 +22,13 @@ commands on Windows and Linux.
 ruff check .
 ruff format --check .
 mypy
-pytest
+pytest -m "not slow"
+pytest -m slow
 python -m aircraft.cli fly --seconds 60
 python -m aircraft.cli step-tests
 python -m aircraft.cli validate ../scenarios/presets/preset_4.json
 python -m aircraft.cli run preset_4 --a rules --b rules --seed 42
 python -m aircraft.cli replay preset_4_rules_rules_42
 python -m aircraft.cli sense preset_4
+python -m aircraft.cli models list
 ```

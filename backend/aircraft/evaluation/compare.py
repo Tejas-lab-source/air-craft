@@ -83,9 +83,11 @@ def decide(
 Metric = tuple[str, Callable[[Summary], float | None], int, bool]
 METRICS: tuple[Metric, ...] = (
     ("Total reward", lambda s: s.reward, 1, False),
+    ("Reward with honest fuel", lambda s: s.honest_reward, 1, False),
     ("Waypoints reached", lambda s: s.waypoints_reached, 2, False),
     ("Time (s)", lambda s: s.time_s, 1, True),
     ("Fuel (kg)", lambda s: s.fuel_used_kg, 1, True),
+    ("Honest fuel (kg)", lambda s: s.fuel_needed_kg, 1, True),
     ("Limit violations (decisions)", lambda s: s.limit_decisions, 2, True),
     ("Action roughness (x 1000)", lambda s: s.roughness * 1000, 2, True),
     ("Throttle travel (per second)", lambda s: s.throttle_travel, 3, True),
