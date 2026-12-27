@@ -1,14 +1,15 @@
 # Air-Craft
 
 A 3D aircraft simulation platform. JSBSim calculates the flight physics, Python
-runs the simulation, and a React page (later) shows it.
+runs the simulation, and a React page shows it.
 
-The full design is in [PROJECT.md](PROJECT.md). Milestones 0 to 8 are built:
+The full design is in [PROJECT.md](PROJECT.md). Milestones 0 to 8 and the first half of 9 are built:
 two F-16s race around their waypoints, flown by rules or by a network that learned to fly, and every race can be replayed.
 
 ## Install on Windows
 
-You need [Python 3.12](https://www.python.org/downloads/) and Git. In PowerShell:
+You need [Python 3.12](https://www.python.org/downloads/), [Node.js 24 LTS](https://nodejs.org) and Git.
+In PowerShell:
 
 ```powershell
 git clone https://github.com/Tejas-lab-source/air-craft.git
@@ -16,6 +17,8 @@ cd air-craft\backend
 py -3.12 -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
+cd ..
+npm.cmd ci --prefix frontend
 ```
 
 If PowerShell refuses to run `Activate.ps1`, allow scripts for this window only
@@ -33,9 +36,22 @@ cd air-craft/backend
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
+cd ..
+npm ci --prefix frontend
 ```
 
-## Run
+## Run the page
+
+On Windows, from the project folder. It starts the server and the page, and opens the browser:
+
+```
+.\start.cmd
+```
+
+On Linux, from `backend` with the environment active: `python -m aircraft.cli start`.
+See [The web page](docs/frontend.md).
+
+## Run from the command line
 
 Run everything from the `backend` folder with the environment active.
 
@@ -115,6 +131,7 @@ mypy
 - [Baseline of the rules pilot](docs/baseline.md)
 - [Evaluation and model registry](docs/evaluation.md)
 - [Training](docs/training.md) and the [training log](docs/training_log.md)
+- [The web page](docs/frontend.md)
 - [API server, live runs and processes](docs/api.md)
 - [Observation](docs/observation.md)
 - [Units](docs/units.md)

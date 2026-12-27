@@ -1,0 +1,3062 @@
+{
+ "components": {
+  "schemas": {
+   "AircraftResult": {
+    "additionalProperties": false,
+    "description": "Counted until this jet finished its course, or until the run ended.",
+    "properties": {
+     "carrier_contact_s": {
+      "minimum": 0.0,
+      "title": "Carrier Contact S",
+      "type": "number"
+     },
+     "finished": {
+      "title": "Finished",
+      "type": "boolean"
+     },
+     "fuel_used_kg": {
+      "minimum": 0.0,
+      "title": "Fuel Used Kg",
+      "type": "number"
+     },
+     "id": {
+      "enum": [
+       "A",
+       "B"
+      ],
+      "title": "Id",
+      "type": "string"
+     },
+     "legs": {
+      "items": {
+       "$ref": "#/components/schemas/Leg"
+      },
+      "title": "Legs",
+      "type": "array"
+     },
+     "own_contact_s": {
+      "minimum": 0.0,
+      "title": "Own Contact S",
+      "type": "number"
+     },
+     "time_s": {
+      "minimum": 0.0,
+      "title": "Time S",
+      "type": "number"
+     },
+     "waypoints_reached": {
+      "minimum": 0.0,
+      "title": "Waypoints Reached",
+      "type": "integer"
+     },
+     "waypoints_total": {
+      "minimum": 0.0,
+      "title": "Waypoints Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "finished",
+     "waypoints_reached",
+     "waypoints_total",
+     "time_s",
+     "fuel_used_kg",
+     "legs",
+     "own_contact_s",
+     "carrier_contact_s"
+    ],
+    "title": "AircraftResult",
+    "type": "object"
+   },
+   "AircraftSnapshot": {
+    "additionalProperties": false,
+    "properties": {
+     "afterburner": {
+      "title": "Afterburner",
+      "type": "boolean"
+     },
+     "alt_m": {
+      "title": "Alt M",
+      "type": "number"
+     },
+     "aoa_deg": {
+      "title": "Aoa Deg",
+      "type": "number"
+     },
+     "climb_mps": {
+      "title": "Climb Mps",
+      "type": "number"
+     },
+     "contacts": {
+      "items": {
+       "$ref": "#/components/schemas/Contact"
+      },
+      "title": "Contacts",
+      "type": "array"
+     },
+     "fuel_flow_kgps": {
+      "minimum": 0,
+      "title": "Fuel Flow Kgps",
+      "type": "number"
+     },
+     "fuel_kg": {
+      "minimum": 0,
+      "title": "Fuel Kg",
+      "type": "number"
+     },
+     "g": {
+      "title": "G",
+      "type": "number"
+     },
+     "heading_deg": {
+      "maximum": 360,
+      "minimum": 0,
+      "title": "Heading Deg",
+      "type": "number"
+     },
+     "id": {
+      "enum": [
+       "A",
+       "B"
+      ],
+      "title": "Id",
+      "type": "string"
+     },
+     "lat": {
+      "maximum": 90,
+      "minimum": -90,
+      "title": "Lat",
+      "type": "number"
+     },
+     "lon": {
+      "maximum": 180,
+      "minimum": -180,
+      "title": "Lon",
+      "type": "number"
+     },
+     "mass_kg": {
+      "minimum": 0,
+      "title": "Mass Kg",
+      "type": "number"
+     },
+     "pitch_deg": {
+      "title": "Pitch Deg",
+      "type": "number"
+     },
+     "roll_deg": {
+      "title": "Roll Deg",
+      "type": "number"
+     },
+     "sideslip_deg": {
+      "title": "Sideslip Deg",
+      "type": "number"
+     },
+     "speed_mps": {
+      "minimum": 0,
+      "title": "Speed Mps",
+      "type": "number"
+     },
+     "target": {
+      "$ref": "#/components/schemas/TargetView"
+     },
+     "throttle": {
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Throttle",
+      "type": "number"
+     },
+     "waypoint": {
+      "minimum": 0,
+      "title": "Waypoint",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "lat",
+     "lon",
+     "alt_m",
+     "heading_deg",
+     "pitch_deg",
+     "roll_deg",
+     "speed_mps",
+     "climb_mps",
+     "g",
+     "aoa_deg",
+     "sideslip_deg",
+     "throttle",
+     "afterburner",
+     "fuel_kg",
+     "fuel_flow_kgps",
+     "mass_kg",
+     "target",
+     "waypoint",
+     "contacts"
+    ],
+    "title": "AircraftSnapshot",
+    "type": "object"
+   },
+   "AssistCommand": {
+    "additionalProperties": false,
+    "description": "Assisted flying. The Flight Controller limits values that are too large.",
+    "properties": {
+     "aircraft": {
+      "enum": [
+       "A",
+       "B"
+      ],
+      "title": "Aircraft",
+      "type": "string"
+     },
+     "bank_deg": {
+      "title": "Bank Deg",
+      "type": "number"
+     },
+     "climb_mps": {
+      "title": "Climb Mps",
+      "type": "number"
+     },
+     "input_seq": {
+      "minimum": 0,
+      "title": "Input Seq",
+      "type": "integer"
+     },
+     "speed_mps": {
+      "title": "Speed Mps",
+      "type": "number"
+     },
+     "type": {
+      "const": "assist",
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "aircraft",
+     "input_seq",
+     "bank_deg",
+     "climb_mps",
+     "speed_mps"
+    ],
+    "title": "AssistCommand",
+    "type": "object"
+   },
+   "Carrier": {
+    "additionalProperties": false,
+    "properties": {
+     "datalink_km": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Datalink Km"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "lat": {
+      "maximum": 90.0,
+      "minimum": -90.0,
+      "title": "Lat",
+      "type": "number"
+     },
+     "lon": {
+      "maximum": 180.0,
+      "minimum": -180.0,
+      "title": "Lon",
+      "type": "number"
+     },
+     "radar_km": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Radar Km"
+     },
+     "supports": {
+      "title": "Supports",
+      "type": "string"
+     }
+    },
+    "required": [
+     "lat",
+     "lon",
+     "id",
+     "label",
+     "supports",
+     "radar_km",
+     "datalink_km"
+    ],
+    "title": "Carrier",
+    "type": "object"
+   },
+   "Command": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/ControlCommand"
+     },
+     {
+      "$ref": "#/components/schemas/AssistCommand"
+     },
+     {
+      "$ref": "#/components/schemas/PauseCommand"
+     },
+     {
+      "$ref": "#/components/schemas/ResumeCommand"
+     },
+     {
+      "$ref": "#/components/schemas/StopCommand"
+     },
+     {
+      "$ref": "#/components/schemas/SetSpeedCommand"
+     }
+    ]
+   },
+   "Contact": {
+    "additionalProperties": false,
+    "description": "What a radar believes about another aircraft. Never its true position.",
+    "properties": {
+     "age_s": {
+      "minimum": 0,
+      "title": "Age S",
+      "type": "number"
+     },
+     "alt_m": {
+      "title": "Alt M",
+      "type": "number"
+     },
+     "error_m": {
+      "minimum": 0,
+      "title": "Error M",
+      "type": "number"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "lat": {
+      "maximum": 90,
+      "minimum": -90,
+      "title": "Lat",
+      "type": "number"
+     },
+     "lon": {
+      "maximum": 180,
+      "minimum": -180,
+      "title": "Lon",
+      "type": "number"
+     },
+     "source": {
+      "enum": [
+       "own",
+       "carrier"
+      ],
+      "title": "Source",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "source",
+     "lat",
+     "lon",
+     "alt_m",
+     "age_s",
+     "error_m"
+    ],
+    "title": "Contact",
+    "type": "object"
+   },
+   "ControlCommand": {
+    "additionalProperties": false,
+    "description": "Direct flying. Positive pitch is nose up here; the server flips the sign for JSBSim.",
+    "properties": {
+     "aircraft": {
+      "enum": [
+       "A",
+       "B"
+      ],
+      "title": "Aircraft",
+      "type": "string"
+     },
+     "input_seq": {
+      "minimum": 0,
+      "title": "Input Seq",
+      "type": "integer"
+     },
+     "pitch": {
+      "maximum": 1,
+      "minimum": -1,
+      "title": "Pitch",
+      "type": "number"
+     },
+     "roll": {
+      "maximum": 1,
+      "minimum": -1,
+      "title": "Roll",
+      "type": "number"
+     },
+     "throttle": {
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Throttle",
+      "type": "number"
+     },
+     "type": {
+      "const": "control",
+      "title": "Type",
+      "type": "string"
+     },
+     "yaw": {
+      "maximum": 1,
+      "minimum": -1,
+      "title": "Yaw",
+      "type": "number"
+     }
+    },
+    "required": [
+     "type",
+     "aircraft",
+     "input_seq",
+     "pitch",
+     "roll",
+     "yaw",
+     "throttle"
+    ],
+    "title": "ControlCommand",
+    "type": "object"
+   },
+   "Decision": {
+    "additionalProperties": false,
+    "description": "The answer to PROJECT.md section 16.3, with a reason for every rule.",
+    "properties": {
+     "accepted": {
+      "title": "Accepted",
+      "type": "boolean"
+     },
+     "baseline": {
+      "title": "Baseline",
+      "type": "string"
+     },
+     "reasons": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Reasons",
+      "type": "array"
+     },
+     "score_difference": {
+      "$ref": "#/components/schemas/Interval"
+     }
+    },
+    "required": [
+     "baseline",
+     "accepted",
+     "reasons",
+     "score_difference"
+    ],
+    "title": "Decision",
+    "type": "object"
+   },
+   "Environment": {
+    "additionalProperties": false,
+    "properties": {
+     "wind_from_deg": {
+      "maximum": 360.0,
+      "minimum": 0.0,
+      "title": "Wind From Deg",
+      "type": "number"
+     },
+     "wind_mps": {
+      "minimum": 0.0,
+      "title": "Wind Mps",
+      "type": "number"
+     }
+    },
+    "required": [
+     "wind_mps",
+     "wind_from_deg"
+    ],
+    "title": "Environment",
+    "type": "object"
+   },
+   "ErrorReply": {
+    "additionalProperties": false,
+    "properties": {
+     "error": {
+      "title": "Error",
+      "type": "string"
+     },
+     "field": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Field"
+     },
+     "message": {
+      "title": "Message",
+      "type": "string"
+     }
+    },
+    "required": [
+     "error",
+     "message"
+    ],
+    "title": "ErrorReply",
+    "type": "object"
+   },
+   "Evaluation": {
+    "additionalProperties": false,
+    "description": "How a model did on one set of seeds, next to a baseline on the same seeds.",
+    "properties": {
+     "baseline_scores": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "title": "Baseline Scores",
+      "type": "object"
+     },
+     "decisions": {
+      "items": {
+       "$ref": "#/components/schemas/Decision"
+      },
+      "title": "Decisions",
+      "type": "array"
+     },
+     "gate": {
+      "title": "Gate",
+      "type": "string"
+     },
+     "gate_passed": {
+      "title": "Gate Passed",
+      "type": "boolean"
+     },
+     "git_commit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Git Commit"
+     },
+     "report": {
+      "title": "Report",
+      "type": "string"
+     },
+     "reward_version": {
+      "title": "Reward Version",
+      "type": "integer"
+     },
+     "score": {
+      "title": "Score",
+      "type": "number"
+     },
+     "seeds": {
+      "enum": [
+       "validation",
+       "final_test"
+      ],
+      "title": "Seeds",
+      "type": "string"
+     },
+     "stage": {
+      "title": "Stage",
+      "type": "string"
+     }
+    },
+    "required": [
+     "seeds",
+     "stage",
+     "reward_version",
+     "git_commit",
+     "gate",
+     "gate_passed",
+     "score",
+     "baseline_scores",
+     "decisions",
+     "report"
+    ],
+    "title": "Evaluation",
+    "type": "object"
+   },
+   "Event": {
+    "additionalProperties": false,
+    "properties": {
+     "aircraft": {
+      "anyOf": [
+       {
+        "enum": [
+         "A",
+         "B"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Aircraft"
+     },
+     "name": {
+      "enum": [
+       "waypoint_reached",
+       "course_finished",
+       "contact_found",
+       "contact_lost",
+       "carrier_link_lost",
+       "carrier_link_restored",
+       "too_close",
+       "fuel_low",
+       "fuel_empty",
+       "limit_exceeded",
+       "left_map",
+       "crashed",
+       "run_ended"
+      ],
+      "title": "Name",
+      "type": "string"
+     },
+     "sim_time_s": {
+      "minimum": 0,
+      "title": "Sim Time S",
+      "type": "number"
+     },
+     "type": {
+      "const": "event",
+      "title": "Type",
+      "type": "string"
+     },
+     "waypoint": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Waypoint"
+     }
+    },
+    "required": [
+     "type",
+     "sim_time_s",
+     "name"
+    ],
+    "title": "Event",
+    "type": "object"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "title": "Detail",
+      "type": "array"
+     }
+    },
+    "title": "HTTPValidationError",
+    "type": "object"
+   },
+   "Health": {
+    "additionalProperties": false,
+    "properties": {
+     "status": {
+      "const": "ok",
+      "title": "Status",
+      "type": "string"
+     },
+     "versions": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Versions",
+      "type": "object"
+     }
+    },
+    "required": [
+     "status",
+     "versions"
+    ],
+    "title": "Health",
+    "type": "object"
+   },
+   "HumanPilotChoice": {
+    "additionalProperties": false,
+    "properties": {
+     "type": {
+      "const": "human",
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type"
+    ],
+    "title": "HumanPilotChoice",
+    "type": "object"
+   },
+   "Interval": {
+    "additionalProperties": false,
+    "description": "The 95% bootstrap interval of a mean difference.",
+    "properties": {
+     "high": {
+      "title": "High",
+      "type": "number"
+     },
+     "low": {
+      "title": "Low",
+      "type": "number"
+     },
+     "mean": {
+      "title": "Mean",
+      "type": "number"
+     }
+    },
+    "required": [
+     "mean",
+     "low",
+     "high"
+    ],
+    "title": "Interval",
+    "type": "object"
+   },
+   "Leg": {
+    "additionalProperties": false,
+    "description": "The flight to one waypoint. The last leg of a run may be unfinished.",
+    "properties": {
+     "fuel_kg": {
+      "minimum": 0.0,
+      "title": "Fuel Kg",
+      "type": "number"
+     },
+     "reached": {
+      "title": "Reached",
+      "type": "boolean"
+     },
+     "time_s": {
+      "minimum": 0.0,
+      "title": "Time S",
+      "type": "number"
+     },
+     "waypoint": {
+      "minimum": 0.0,
+      "title": "Waypoint",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "waypoint",
+     "reached",
+     "time_s",
+     "fuel_kg"
+    ],
+    "title": "Leg",
+    "type": "object"
+   },
+   "MapArea": {
+    "additionalProperties": false,
+    "properties": {
+     "center": {
+      "$ref": "#/components/schemas/Position"
+     },
+     "height_km": {
+      "exclusiveMinimum": 0.0,
+      "title": "Height Km",
+      "type": "number"
+     },
+     "width_km": {
+      "exclusiveMinimum": 0.0,
+      "title": "Width Km",
+      "type": "number"
+     }
+    },
+    "required": [
+     "center",
+     "width_km",
+     "height_km"
+    ],
+    "title": "MapArea",
+    "type": "object"
+   },
+   "ModelCard": {
+    "additionalProperties": false,
+    "description": "What a model is and how good it was (PROJECT.md section 16.4).",
+    "properties": {
+     "action_version": {
+      "title": "Action Version",
+      "type": "integer"
+     },
+     "afterburner": {
+      "title": "Afterburner",
+      "type": "boolean"
+     },
+     "evaluations": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/Evaluation"
+      },
+      "title": "Evaluations",
+      "type": "array"
+     },
+     "gate": {
+      "title": "Gate",
+      "type": "string"
+     },
+     "gate_passed": {
+      "title": "Gate Passed",
+      "type": "boolean"
+     },
+     "model_id": {
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "title": "Model Id",
+      "type": "string"
+     },
+     "observation_version": {
+      "title": "Observation Version",
+      "type": "integer"
+     },
+     "parent_model": {
+      "anyOf": [
+       {
+        "pattern": "^[A-Za-z0-9_-]{1,64}$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parent Model"
+     },
+     "reward_versions": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Reward Versions",
+      "type": "object"
+     },
+     "stage": {
+      "title": "Stage",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "candidate",
+       "accepted",
+       "rejected"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "steps": {
+      "minimum": 1.0,
+      "title": "Steps",
+      "type": "integer"
+     },
+     "task": {
+      "enum": [
+       "hold",
+       "waypoints"
+      ],
+      "title": "Task",
+      "type": "string"
+     },
+     "training": {
+      "$ref": "#/components/schemas/TrainingJob"
+     },
+     "version": {
+      "const": 1,
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "model_id",
+     "task",
+     "stage",
+     "parent_model",
+     "observation_version",
+     "action_version",
+     "reward_versions",
+     "afterburner",
+     "training",
+     "steps",
+     "gate",
+     "gate_passed",
+     "status"
+    ],
+    "title": "ModelCard",
+    "type": "object"
+   },
+   "ModelPilotChoice": {
+    "additionalProperties": false,
+    "properties": {
+     "model_id": {
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "title": "Model Id",
+      "type": "string"
+     },
+     "type": {
+      "const": "model",
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "model_id"
+    ],
+    "title": "ModelPilotChoice",
+    "type": "object"
+   },
+   "ModelView": {
+    "additionalProperties": false,
+    "properties": {
+     "card": {
+      "$ref": "#/components/schemas/ModelCard"
+     },
+     "evaluating": {
+      "title": "Evaluating",
+      "type": "boolean"
+     },
+     "evaluation_error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Evaluation Error"
+     }
+    },
+    "required": [
+     "card",
+     "evaluating",
+     "evaluation_error"
+    ],
+    "title": "ModelView",
+    "type": "object"
+   },
+   "PauseCommand": {
+    "additionalProperties": false,
+    "properties": {
+     "type": {
+      "const": "pause",
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type"
+    ],
+    "title": "PauseCommand",
+    "type": "object"
+   },
+   "PlayerAircraft": {
+    "additionalProperties": false,
+    "description": "The player's own jet. Every field is listed on purpose: see api/view_filter.py.",
+    "properties": {
+     "afterburner": {
+      "title": "Afterburner",
+      "type": "boolean"
+     },
+     "alt_m": {
+      "title": "Alt M",
+      "type": "number"
+     },
+     "aoa_deg": {
+      "title": "Aoa Deg",
+      "type": "number"
+     },
+     "climb_mps": {
+      "title": "Climb Mps",
+      "type": "number"
+     },
+     "fuel_flow_kgps": {
+      "minimum": 0,
+      "title": "Fuel Flow Kgps",
+      "type": "number"
+     },
+     "fuel_kg": {
+      "minimum": 0,
+      "title": "Fuel Kg",
+      "type": "number"
+     },
+     "g": {
+      "title": "G",
+      "type": "number"
+     },
+     "heading_deg": {
+      "maximum": 360,
+      "minimum": 0,
+      "title": "Heading Deg",
+      "type": "number"
+     },
+     "id": {
+      "enum": [
+       "A",
+       "B"
+      ],
+      "title": "Id",
+      "type": "string"
+     },
+     "lat": {
+      "maximum": 90,
+      "minimum": -90,
+      "title": "Lat",
+      "type": "number"
+     },
+     "lon": {
+      "maximum": 180,
+      "minimum": -180,
+      "title": "Lon",
+      "type": "number"
+     },
+     "pitch_deg": {
+      "title": "Pitch Deg",
+      "type": "number"
+     },
+     "roll_deg": {
+      "title": "Roll Deg",
+      "type": "number"
+     },
+     "sideslip_deg": {
+      "title": "Sideslip Deg",
+      "type": "number"
+     },
+     "speed_mps": {
+      "minimum": 0,
+      "title": "Speed Mps",
+      "type": "number"
+     },
+     "target": {
+      "$ref": "#/components/schemas/TargetView"
+     },
+     "throttle": {
+      "title": "Throttle",
+      "type": "number"
+     },
+     "waypoint": {
+      "minimum": 0,
+      "title": "Waypoint",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "lat",
+     "lon",
+     "alt_m",
+     "heading_deg",
+     "pitch_deg",
+     "roll_deg",
+     "speed_mps",
+     "climb_mps",
+     "g",
+     "aoa_deg",
+     "sideslip_deg",
+     "throttle",
+     "afterburner",
+     "fuel_kg",
+     "fuel_flow_kgps",
+     "target",
+     "waypoint"
+    ],
+    "title": "PlayerAircraft",
+    "type": "object"
+   },
+   "PlayerEvent": {
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "enum": [
+       "waypoint_reached",
+       "course_finished",
+       "contact_found",
+       "contact_lost",
+       "carrier_link_lost",
+       "carrier_link_restored",
+       "too_close",
+       "fuel_low",
+       "fuel_empty",
+       "limit_exceeded",
+       "left_map",
+       "crashed",
+       "run_ended"
+      ],
+      "title": "Name",
+      "type": "string"
+     },
+     "sim_time_s": {
+      "minimum": 0,
+      "title": "Sim Time S",
+      "type": "number"
+     },
+     "type": {
+      "const": "event",
+      "title": "Type",
+      "type": "string"
+     },
+     "waypoint": {
+      "anyOf": [
+       {
+        "minimum": 0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Waypoint"
+     }
+    },
+    "required": [
+     "type",
+     "sim_time_s",
+     "name"
+    ],
+    "title": "PlayerEvent",
+    "type": "object"
+   },
+   "PlayerMessage": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/PlayerSnapshot"
+     },
+     {
+      "$ref": "#/components/schemas/PlayerEvent"
+     },
+     {
+      "$ref": "#/components/schemas/RunStatus"
+     },
+     {
+      "$ref": "#/components/schemas/ErrorReply"
+     }
+    ]
+   },
+   "PlayerSnapshot": {
+    "additionalProperties": false,
+    "description": "The whole world, as far as the player's own instruments show it.",
+    "properties": {
+     "contacts": {
+      "items": {
+       "$ref": "#/components/schemas/Contact"
+      },
+      "title": "Contacts",
+      "type": "array"
+     },
+     "own": {
+      "$ref": "#/components/schemas/PlayerAircraft"
+     },
+     "seq": {
+      "minimum": 0,
+      "title": "Seq",
+      "type": "integer"
+     },
+     "sim_time_s": {
+      "minimum": 0,
+      "title": "Sim Time S",
+      "type": "number"
+     },
+     "type": {
+      "const": "player_state",
+      "title": "Type",
+      "type": "string"
+     },
+     "version": {
+      "const": 1,
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "type",
+     "version",
+     "seq",
+     "sim_time_s",
+     "own",
+     "contacts"
+    ],
+    "title": "PlayerSnapshot",
+    "type": "object"
+   },
+   "Position": {
+    "additionalProperties": false,
+    "properties": {
+     "lat": {
+      "maximum": 90.0,
+      "minimum": -90.0,
+      "title": "Lat",
+      "type": "number"
+     },
+     "lon": {
+      "maximum": 180.0,
+      "minimum": -180.0,
+      "title": "Lon",
+      "type": "number"
+     }
+    },
+    "required": [
+     "lat",
+     "lon"
+    ],
+    "title": "Position",
+    "type": "object"
+   },
+   "ProblemView": {
+    "additionalProperties": false,
+    "properties": {
+     "field": {
+      "title": "Field",
+      "type": "string"
+     },
+     "message": {
+      "title": "Message",
+      "type": "string"
+     }
+    },
+    "required": [
+     "field",
+     "message"
+    ],
+    "title": "ProblemView",
+    "type": "object"
+   },
+   "Radar": {
+    "additionalProperties": false,
+    "properties": {
+     "fov_deg": {
+      "title": "Fov Deg",
+      "type": "number"
+     },
+     "jammed": {
+      "title": "Jammed",
+      "type": "boolean"
+     },
+     "range_km": {
+      "title": "Range Km",
+      "type": "number"
+     }
+    },
+    "required": [
+     "range_km",
+     "fov_deg",
+     "jammed"
+    ],
+    "title": "Radar",
+    "type": "object"
+   },
+   "RecordingInfo": {
+    "additionalProperties": false,
+    "properties": {
+     "pilots": {
+      "additionalProperties": {
+       "discriminator": {
+        "mapping": {
+         "human": "#/components/schemas/HumanPilotChoice",
+         "model": "#/components/schemas/ModelPilotChoice",
+         "rules": "#/components/schemas/RulesPilotChoice"
+        },
+        "propertyName": "type"
+       },
+       "oneOf": [
+        {
+         "$ref": "#/components/schemas/ModelPilotChoice"
+        },
+        {
+         "$ref": "#/components/schemas/RulesPilotChoice"
+        },
+        {
+         "$ref": "#/components/schemas/HumanPilotChoice"
+        }
+       ]
+      },
+      "propertyNames": {
+       "enum": [
+        "A",
+        "B"
+       ]
+      },
+      "title": "Pilots",
+      "type": "object"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "scenario": {
+      "title": "Scenario",
+      "type": "string"
+     },
+     "seed": {
+      "title": "Seed",
+      "type": "integer"
+     },
+     "size_kb": {
+      "title": "Size Kb",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "run_id",
+     "scenario",
+     "pilots",
+     "seed",
+     "size_kb"
+    ],
+    "title": "RecordingInfo",
+    "type": "object"
+   },
+   "ResumeCommand": {
+    "additionalProperties": false,
+    "properties": {
+     "type": {
+      "const": "resume",
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type"
+    ],
+    "title": "ResumeCommand",
+    "type": "object"
+   },
+   "RulesPilotChoice": {
+    "additionalProperties": false,
+    "properties": {
+     "type": {
+      "const": "rules",
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type"
+    ],
+    "title": "RulesPilotChoice",
+    "type": "object"
+   },
+   "RunRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "pilots": {
+      "additionalProperties": {
+       "discriminator": {
+        "mapping": {
+         "human": "#/components/schemas/HumanPilotChoice",
+         "model": "#/components/schemas/ModelPilotChoice",
+         "rules": "#/components/schemas/RulesPilotChoice"
+        },
+        "propertyName": "type"
+       },
+       "oneOf": [
+        {
+         "$ref": "#/components/schemas/ModelPilotChoice"
+        },
+        {
+         "$ref": "#/components/schemas/RulesPilotChoice"
+        },
+        {
+         "$ref": "#/components/schemas/HumanPilotChoice"
+        }
+       ]
+      },
+      "minProperties": 1,
+      "propertyNames": {
+       "enum": [
+        "A",
+        "B"
+       ]
+      },
+      "title": "Pilots",
+      "type": "object"
+     },
+     "scenario_id": {
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "title": "Scenario Id",
+      "type": "string"
+     },
+     "seed": {
+      "minimum": 0.0,
+      "title": "Seed",
+      "type": "integer"
+     },
+     "speed": {
+      "maximum": 8.0,
+      "minimum": 0.5,
+      "title": "Speed",
+      "type": "number"
+     }
+    },
+    "required": [
+     "scenario_id",
+     "seed",
+     "speed",
+     "pilots"
+    ],
+    "title": "RunRequest",
+    "type": "object"
+   },
+   "RunResult": {
+    "additionalProperties": false,
+    "properties": {
+     "aircraft": {
+      "items": {
+       "$ref": "#/components/schemas/AircraftResult"
+      },
+      "title": "Aircraft",
+      "type": "array"
+     },
+     "closest_distance_m": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Closest Distance M"
+     },
+     "reason": {
+      "enum": [
+       "all_finished",
+       "crashed",
+       "collision",
+       "left_map",
+       "fuel_empty",
+       "time_limit",
+       "stopped",
+       "simulation_error"
+      ],
+      "title": "Reason",
+      "type": "string"
+     },
+     "sim_time_s": {
+      "minimum": 0.0,
+      "title": "Sim Time S",
+      "type": "number"
+     },
+     "type": {
+      "const": "result",
+      "title": "Type",
+      "type": "string"
+     },
+     "version": {
+      "const": 1,
+      "title": "Version",
+      "type": "integer"
+     },
+     "winner": {
+      "anyOf": [
+       {
+        "enum": [
+         "A",
+         "B"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Winner"
+     }
+    },
+    "required": [
+     "type",
+     "version",
+     "reason",
+     "winner",
+     "sim_time_s",
+     "closest_distance_m",
+     "aircraft"
+    ],
+    "title": "RunResult",
+    "type": "object"
+   },
+   "RunStatus": {
+    "additionalProperties": false,
+    "description": "Sent when something about the run itself changes, not about an aircraft.",
+    "properties": {
+     "slower_than_real_time": {
+      "title": "Slower Than Real Time",
+      "type": "boolean"
+     },
+     "speed": {
+      "title": "Speed",
+      "type": "number"
+     },
+     "state": {
+      "enum": [
+       "starting",
+       "waiting_for_player",
+       "running",
+       "paused",
+       "finished",
+       "stopped",
+       "failed"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "type": {
+      "const": "status",
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "state",
+     "speed",
+     "slower_than_real_time"
+    ],
+    "title": "RunStatus",
+    "type": "object"
+   },
+   "RunView": {
+    "additionalProperties": false,
+    "properties": {
+     "afterburner": {
+      "title": "Afterburner",
+      "type": "boolean"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "request": {
+      "$ref": "#/components/schemas/RunRequest"
+     },
+     "result": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RunResult"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "sim_time_s": {
+      "title": "Sim Time S",
+      "type": "number"
+     },
+     "slower_than_real_time": {
+      "title": "Slower Than Real Time",
+      "type": "boolean"
+     },
+     "speed": {
+      "title": "Speed",
+      "type": "number"
+     },
+     "state": {
+      "enum": [
+       "starting",
+       "waiting_for_player",
+       "running",
+       "paused",
+       "finished",
+       "stopped",
+       "failed"
+      ],
+      "title": "State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "run_id",
+     "request",
+     "state",
+     "speed",
+     "slower_than_real_time",
+     "sim_time_s",
+     "afterburner",
+     "error",
+     "result"
+    ],
+    "title": "RunView",
+    "type": "object"
+   },
+   "Scenario": {
+    "additionalProperties": false,
+    "properties": {
+     "aircraft": {
+      "items": {
+       "$ref": "#/components/schemas/ScenarioAircraft"
+      },
+      "maxItems": 2,
+      "minItems": 1,
+      "title": "Aircraft",
+      "type": "array"
+     },
+     "carriers": {
+      "items": {
+       "$ref": "#/components/schemas/Carrier"
+      },
+      "title": "Carriers",
+      "type": "array"
+     },
+     "environment": {
+      "$ref": "#/components/schemas/Environment"
+     },
+     "map": {
+      "$ref": "#/components/schemas/MapArea"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "task": {
+      "$ref": "#/components/schemas/WaypointRace"
+     },
+     "time_limit_s": {
+      "exclusiveMinimum": 0.0,
+      "title": "Time Limit S",
+      "type": "number"
+     },
+     "version": {
+      "const": 1,
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "name",
+     "map",
+     "environment",
+     "time_limit_s",
+     "aircraft",
+     "carriers",
+     "task"
+    ],
+    "title": "Scenario",
+    "type": "object"
+   },
+   "ScenarioAircraft": {
+    "additionalProperties": false,
+    "properties": {
+     "fuel_kg": {
+      "title": "Fuel Kg",
+      "type": "number"
+     },
+     "id": {
+      "enum": [
+       "A",
+       "B"
+      ],
+      "title": "Id",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "model": {
+      "const": "f16",
+      "title": "Model",
+      "type": "string"
+     },
+     "radar": {
+      "$ref": "#/components/schemas/Radar"
+     },
+     "start": {
+      "$ref": "#/components/schemas/Start"
+     }
+    },
+    "required": [
+     "id",
+     "label",
+     "model",
+     "start",
+     "fuel_kg",
+     "radar"
+    ],
+    "title": "ScenarioAircraft",
+    "type": "object"
+   },
+   "ScenarioInfo": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "read_only": {
+      "title": "Read Only",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "read_only"
+    ],
+    "title": "ScenarioInfo",
+    "type": "object"
+   },
+   "ScenarioReport": {
+    "additionalProperties": false,
+    "properties": {
+     "errors": {
+      "items": {
+       "$ref": "#/components/schemas/ProblemView"
+      },
+      "title": "Errors",
+      "type": "array"
+     },
+     "valid": {
+      "title": "Valid",
+      "type": "boolean"
+     },
+     "warnings": {
+      "items": {
+       "$ref": "#/components/schemas/ProblemView"
+      },
+      "title": "Warnings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "valid",
+     "errors",
+     "warnings"
+    ],
+    "title": "ScenarioReport",
+    "type": "object"
+   },
+   "ScenarioSaved": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "warnings": {
+      "items": {
+       "$ref": "#/components/schemas/ProblemView"
+      },
+      "title": "Warnings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "id",
+     "warnings"
+    ],
+    "title": "ScenarioSaved",
+    "type": "object"
+   },
+   "ScenarioView": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "read_only": {
+      "title": "Read Only",
+      "type": "boolean"
+     },
+     "scenario": {
+      "$ref": "#/components/schemas/Scenario"
+     }
+    },
+    "required": [
+     "id",
+     "read_only",
+     "scenario"
+    ],
+    "title": "ScenarioView",
+    "type": "object"
+   },
+   "SetSpeedCommand": {
+    "additionalProperties": false,
+    "properties": {
+     "speed": {
+      "maximum": 8,
+      "minimum": 0.5,
+      "title": "Speed",
+      "type": "number"
+     },
+     "type": {
+      "const": "set_speed",
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "speed"
+    ],
+    "title": "SetSpeedCommand",
+    "type": "object"
+   },
+   "Snapshot": {
+    "additionalProperties": false,
+    "properties": {
+     "aircraft": {
+      "items": {
+       "$ref": "#/components/schemas/AircraftSnapshot"
+      },
+      "title": "Aircraft",
+      "type": "array"
+     },
+     "seq": {
+      "minimum": 0,
+      "title": "Seq",
+      "type": "integer"
+     },
+     "sim_time_s": {
+      "minimum": 0,
+      "title": "Sim Time S",
+      "type": "number"
+     },
+     "type": {
+      "const": "state",
+      "title": "Type",
+      "type": "string"
+     },
+     "version": {
+      "const": 1,
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "type",
+     "version",
+     "seq",
+     "sim_time_s",
+     "aircraft"
+    ],
+    "title": "Snapshot",
+    "type": "object"
+   },
+   "SpectatorMessage": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/Snapshot"
+     },
+     {
+      "$ref": "#/components/schemas/Event"
+     },
+     {
+      "$ref": "#/components/schemas/RunStatus"
+     },
+     {
+      "$ref": "#/components/schemas/ErrorReply"
+     }
+    ]
+   },
+   "Start": {
+    "additionalProperties": false,
+    "properties": {
+     "alt_m": {
+      "title": "Alt M",
+      "type": "number"
+     },
+     "heading_deg": {
+      "maximum": 360.0,
+      "minimum": 0.0,
+      "title": "Heading Deg",
+      "type": "number"
+     },
+     "lat": {
+      "maximum": 90.0,
+      "minimum": -90.0,
+      "title": "Lat",
+      "type": "number"
+     },
+     "lon": {
+      "maximum": 180.0,
+      "minimum": -180.0,
+      "title": "Lon",
+      "type": "number"
+     },
+     "speed_mps": {
+      "title": "Speed Mps",
+      "type": "number"
+     }
+    },
+    "required": [
+     "lat",
+     "lon",
+     "alt_m",
+     "heading_deg",
+     "speed_mps"
+    ],
+    "title": "Start",
+    "type": "object"
+   },
+   "StopCommand": {
+    "additionalProperties": false,
+    "properties": {
+     "type": {
+      "const": "stop",
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type"
+    ],
+    "title": "StopCommand",
+    "type": "object"
+   },
+   "TargetView": {
+    "additionalProperties": false,
+    "properties": {
+     "alt_m": {
+      "title": "Alt M",
+      "type": "number"
+     },
+     "heading_deg": {
+      "maximum": 360,
+      "minimum": 0,
+      "title": "Heading Deg",
+      "type": "number"
+     },
+     "speed_mps": {
+      "minimum": 0,
+      "title": "Speed Mps",
+      "type": "number"
+     }
+    },
+    "required": [
+     "alt_m",
+     "heading_deg",
+     "speed_mps"
+    ],
+    "title": "TargetView",
+    "type": "object"
+   },
+   "TrainingConfig": {
+    "additionalProperties": false,
+    "description": "PPO settings (PROJECT.md section 15.3).",
+    "properties": {
+     "algorithm": {
+      "const": "ppo",
+      "title": "Algorithm",
+      "type": "string"
+     },
+     "batch_size": {
+      "minimum": 1.0,
+      "title": "Batch Size",
+      "type": "integer"
+     },
+     "checkpoint_every_steps": {
+      "minimum": 1.0,
+      "title": "Checkpoint Every Steps",
+      "type": "integer"
+     },
+     "clip_range": {
+      "exclusiveMinimum": 0.0,
+      "title": "Clip Range",
+      "type": "number"
+     },
+     "device": {
+      "const": "cpu",
+      "title": "Device",
+      "type": "string"
+     },
+     "ent_coef": {
+      "minimum": 0.0,
+      "title": "Ent Coef",
+      "type": "number"
+     },
+     "gae_lambda": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Gae Lambda",
+      "type": "number"
+     },
+     "gamma": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Gamma",
+      "type": "number"
+     },
+     "learning_rate": {
+      "exclusiveMinimum": 0.0,
+      "title": "Learning Rate",
+      "type": "number"
+     },
+     "max_grad_norm": {
+      "exclusiveMinimum": 0.0,
+      "title": "Max Grad Norm",
+      "type": "number"
+     },
+     "n_envs": {
+      "minimum": 1.0,
+      "title": "N Envs",
+      "type": "integer"
+     },
+     "n_epochs": {
+      "minimum": 1.0,
+      "title": "N Epochs",
+      "type": "integer"
+     },
+     "n_steps": {
+      "minimum": 1.0,
+      "title": "N Steps",
+      "type": "integer"
+     },
+     "normalize_observation": {
+      "const": false,
+      "title": "Normalize Observation",
+      "type": "boolean"
+     },
+     "normalize_reward": {
+      "title": "Normalize Reward",
+      "type": "boolean"
+     },
+     "policy_layers": {
+      "items": {
+       "minimum": 1.0,
+       "type": "integer"
+      },
+      "title": "Policy Layers",
+      "type": "array"
+     },
+     "total_steps": {
+      "minimum": 1.0,
+      "title": "Total Steps",
+      "type": "integer"
+     },
+     "validate_every_steps": {
+      "minimum": 1.0,
+      "title": "Validate Every Steps",
+      "type": "integer"
+     },
+     "value_layers": {
+      "items": {
+       "minimum": 1.0,
+       "type": "integer"
+      },
+      "title": "Value Layers",
+      "type": "array"
+     },
+     "vf_coef": {
+      "minimum": 0.0,
+      "title": "Vf Coef",
+      "type": "number"
+     }
+    },
+    "required": [
+     "algorithm",
+     "device",
+     "n_envs",
+     "n_steps",
+     "batch_size",
+     "n_epochs",
+     "learning_rate",
+     "gamma",
+     "gae_lambda",
+     "clip_range",
+     "ent_coef",
+     "vf_coef",
+     "max_grad_norm",
+     "policy_layers",
+     "value_layers",
+     "normalize_reward",
+     "normalize_observation",
+     "total_steps",
+     "checkpoint_every_steps",
+     "validate_every_steps"
+    ],
+    "title": "TrainingConfig",
+    "type": "object"
+   },
+   "TrainingJob": {
+    "additionalProperties": false,
+    "description": "Everything needed to understand and continue a job.",
+    "properties": {
+     "config": {
+      "$ref": "#/components/schemas/TrainingConfig"
+     },
+     "git_commit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Git Commit"
+     },
+     "job_id": {
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "title": "Job Id",
+      "type": "string"
+     },
+     "libraries": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Libraries",
+      "type": "object"
+     },
+     "note": {
+      "title": "Note",
+      "type": "string"
+     },
+     "parent_model": {
+      "anyOf": [
+       {
+        "pattern": "^[A-Za-z0-9_-]{1,64}$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parent Model"
+     },
+     "seed": {
+      "minimum": 0.0,
+      "title": "Seed",
+      "type": "integer"
+     },
+     "stage": {
+      "title": "Stage",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "running",
+       "paused",
+       "stopped",
+       "finished",
+       "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "version": {
+      "const": 1,
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "job_id",
+     "stage",
+     "parent_model",
+     "seed",
+     "note",
+     "config",
+     "status",
+     "git_commit",
+     "libraries"
+    ],
+    "title": "TrainingJob",
+    "type": "object"
+   },
+   "TrainingOption": {
+    "additionalProperties": false,
+    "description": "One setting for the form of page 4.",
+    "properties": {
+     "default": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Default"
+     },
+     "help": {
+      "title": "Help",
+      "type": "string"
+     },
+     "max": {
+      "title": "Max",
+      "type": "number"
+     },
+     "min": {
+      "title": "Min",
+      "type": "number"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "type": {
+      "enum": [
+       "integer",
+       "number"
+      ],
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "type",
+     "min",
+     "max",
+     "help"
+    ],
+    "title": "TrainingOption",
+    "type": "object"
+   },
+   "TrainingOptions": {
+    "additionalProperties": false,
+    "properties": {
+     "defaults": {
+      "$ref": "#/components/schemas/TrainingConfig"
+     },
+     "parent_models": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Parent Models",
+      "type": "array"
+     },
+     "settings": {
+      "items": {
+       "$ref": "#/components/schemas/TrainingOption"
+      },
+      "title": "Settings",
+      "type": "array"
+     },
+     "stages": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Stages",
+      "type": "array"
+     }
+    },
+    "required": [
+     "stages",
+     "parent_models",
+     "settings",
+     "defaults"
+    ],
+    "title": "TrainingOptions",
+    "type": "object"
+   },
+   "TrainingRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "job_id": {
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "title": "Job Id",
+      "type": "string"
+     },
+     "note": {
+      "default": "",
+      "maxLength": 500,
+      "title": "Note",
+      "type": "string"
+     },
+     "parent_model": {
+      "anyOf": [
+       {
+        "pattern": "^[A-Za-z0-9_-]{1,64}$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parent Model"
+     },
+     "seed": {
+      "default": 0,
+      "minimum": 0.0,
+      "title": "Seed",
+      "type": "integer"
+     },
+     "settings": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "title": "Settings",
+      "type": "object"
+     },
+     "stage": {
+      "title": "Stage",
+      "type": "string"
+     }
+    },
+    "required": [
+     "job_id",
+     "stage"
+    ],
+    "title": "TrainingRequest",
+    "type": "object"
+   },
+   "TrainingView": {
+    "additionalProperties": false,
+    "properties": {
+     "job": {
+      "$ref": "#/components/schemas/TrainingJob"
+     },
+     "last_update": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Update"
+     },
+     "last_validation": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Validation"
+     }
+    },
+    "required": [
+     "job",
+     "last_update",
+     "last_validation"
+    ],
+    "title": "TrainingView",
+    "type": "object"
+   },
+   "ValidationError": {
+    "properties": {
+     "ctx": {
+      "title": "Context",
+      "type": "object"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "title": "Location",
+      "type": "array"
+     },
+     "msg": {
+      "title": "Message",
+      "type": "string"
+     },
+     "type": {
+      "title": "Error Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError",
+    "type": "object"
+   },
+   "Waypoint": {
+    "additionalProperties": false,
+    "properties": {
+     "alt_m": {
+      "minimum": 0.0,
+      "title": "Alt M",
+      "type": "number"
+     },
+     "lat": {
+      "maximum": 90.0,
+      "minimum": -90.0,
+      "title": "Lat",
+      "type": "number"
+     },
+     "lon": {
+      "maximum": 180.0,
+      "minimum": -180.0,
+      "title": "Lon",
+      "type": "number"
+     }
+    },
+    "required": [
+     "lat",
+     "lon",
+     "alt_m"
+    ],
+    "title": "Waypoint",
+    "type": "object"
+   },
+   "WaypointRace": {
+    "additionalProperties": false,
+    "properties": {
+     "capture_radius_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Capture Radius M",
+      "type": "number"
+     },
+     "courses": {
+      "additionalProperties": {
+       "items": {
+        "$ref": "#/components/schemas/Waypoint"
+       },
+       "type": "array"
+      },
+      "title": "Courses",
+      "type": "object"
+     },
+     "type": {
+      "const": "waypoint_race",
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "capture_radius_m",
+     "courses"
+    ],
+    "title": "WaypointRace",
+    "type": "object"
+   }
+  }
+ },
+ "info": {
+  "title": "Air-Craft",
+  "version": "1"
+ },
+ "openapi": "3.1.0",
+ "paths": {
+  "/api/health": {
+   "get": {
+    "operationId": "health_api_health_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Health"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Health"
+   }
+  },
+  "/api/models": {
+   "get": {
+    "operationId": "list_models_api_models_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ModelView"
+         },
+         "title": "Response List Models Api Models Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Models",
+    "tags": [
+     "models"
+    ]
+   }
+  },
+  "/api/models/{model_id}": {
+   "get": {
+    "operationId": "read_model_api_models__model_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "model_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[A-Za-z0-9_-]{1,64}$",
+       "title": "Model Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ModelView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Read Model",
+    "tags": [
+     "models"
+    ]
+   }
+  },
+  "/api/models/{model_id}/evaluate": {
+   "post": {
+    "description": "Fly the 100 validation courses. The result appears in the model's card after some minutes.",
+    "operationId": "evaluate_model_api_models__model_id__evaluate_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "model_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[A-Za-z0-9_-]{1,64}$",
+       "title": "Model Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ModelView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Evaluate Model",
+    "tags": [
+     "models"
+    ]
+   }
+  },
+  "/api/recordings": {
+   "get": {
+    "description": "The newest first. A file that cannot be read is left out.",
+    "operationId": "list_recordings_api_recordings_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/RecordingInfo"
+         },
+         "title": "Response List Recordings Api Recordings Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Recordings",
+    "tags": [
+     "recordings"
+    ]
+   }
+  },
+  "/api/recordings/{run_id}": {
+   "get": {
+    "description": "The whole recording, one JSON message per line. It travels compressed, and the browser\nunpacks it by itself. A cut-off file is repaired by leaving out its broken end.",
+    "operationId": "load_recording_api_recordings__run_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[A-Za-z0-9_-]{1,64}$",
+       "title": "Run Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Load Recording",
+    "tags": [
+     "recordings"
+    ]
+   }
+  },
+  "/api/runs": {
+   "post": {
+    "description": "Answers at once. The run itself needs a moment to start, longer with a trained model.",
+    "operationId": "start_run_api_runs_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RunRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RunView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Start Run",
+    "tags": [
+     "runs"
+    ]
+   }
+  },
+  "/api/runs/{run_id}": {
+   "get": {
+    "operationId": "read_run_api_runs__run_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[A-Za-z0-9_-]{1,64}$",
+       "title": "Run Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RunView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Read Run",
+    "tags": [
+     "runs"
+    ]
+   }
+  },
+  "/api/scenarios": {
+   "get": {
+    "operationId": "list_scenarios_api_scenarios_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ScenarioInfo"
+         },
+         "title": "Response List Scenarios Api Scenarios Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Scenarios",
+    "tags": [
+     "scenarios"
+    ]
+   },
+   "post": {
+    "description": "Save a valid scenario under a new ID that is made from its name.",
+    "operationId": "save_scenario_api_scenarios_post",
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ScenarioSaved"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Save Scenario",
+    "tags": [
+     "scenarios"
+    ]
+   }
+  },
+  "/api/scenarios/validate": {
+   "post": {
+    "operationId": "validate_api_scenarios_validate_post",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ScenarioReport"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Validate",
+    "tags": [
+     "scenarios"
+    ]
+   }
+  },
+  "/api/scenarios/{scenario_id}": {
+   "delete": {
+    "operationId": "delete_scenario_api_scenarios__scenario_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "scenario_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[A-Za-z0-9_-]{1,64}$",
+       "title": "Scenario Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Scenario",
+    "tags": [
+     "scenarios"
+    ]
+   },
+   "get": {
+    "operationId": "read_scenario_api_scenarios__scenario_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "scenario_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[A-Za-z0-9_-]{1,64}$",
+       "title": "Scenario Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ScenarioView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Read Scenario",
+    "tags": [
+     "scenarios"
+    ]
+   }
+  },
+  "/api/training-jobs": {
+   "get": {
+    "operationId": "list_training_jobs_api_training_jobs_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/TrainingView"
+         },
+         "title": "Response List Training Jobs Api Training Jobs Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Training Jobs",
+    "tags": [
+     "training"
+    ]
+   },
+   "post": {
+    "operationId": "start_training_api_training_jobs_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TrainingRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TrainingView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Start Training",
+    "tags": [
+     "training"
+    ]
+   }
+  },
+  "/api/training-jobs/{job_id}/{action}": {
+   "post": {
+    "operationId": "control_training_api_training_jobs__job_id___action__post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "job_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[A-Za-z0-9_-]{1,64}$",
+       "title": "Job Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "action",
+      "required": true,
+      "schema": {
+       "enum": [
+        "pause",
+        "resume",
+        "stop"
+       ],
+       "title": "Action",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TrainingView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Control Training",
+    "tags": [
+     "training"
+    ]
+   }
+  },
+  "/api/training-options": {
+   "get": {
+    "description": "Everything the form needs, so that a new setting needs no change in the browser.",
+    "operationId": "training_options_api_training_options_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TrainingOptions"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Training Options",
+    "tags": [
+     "training"
+    ]
+   }
+  }
+ }
+}

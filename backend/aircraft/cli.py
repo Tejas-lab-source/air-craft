@@ -420,6 +420,9 @@ def main(argv: list[str] | None = None) -> int:
     training_cli.add_commands(commands)
     serve_parser = commands.add_parser("serve", help="start the API server on this computer")
     serve_parser.add_argument("--port", type=int, default=8000)
+    start_parser = commands.add_parser("start", help="start the server and the web page together")
+    start_parser.add_argument("--no-browser", action="store_true", help="do not open a browser")
+    commands.add_parser("export-schema", help="write the message schemas for the web page")
     live_parser = commands.add_parser("live", help="test client: start a run and print live data")
     live_parser.add_argument("preset", choices=PRESET_IDS)
     live_parser.add_argument("--seconds", type=_positive, default=20, help="how long to watch")
@@ -448,6 +451,17 @@ def main(argv: list[str] | None = None) -> int:
             from aircraft.api.main import serve  # the web libraries are only needed here
 
             serve(args.port)
+            return 0
+        if args.command == "start":
+            from aircraft.api.start import start_all
+
+            start_all(open_browser=not args.no_browser)
+            return 0
+        if args.command == "export-schema":
+            from aircraft.api.schema import SCHEMA_FILE, write_schema
+
+            write_schema()
+            print(f"Saved {SCHEMA_FILE}. Next: npm run types, in the frontend folder")
             return 0
         if args.command == "live":
             from aircraft.api.client import watch_live

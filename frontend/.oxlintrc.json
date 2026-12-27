@@ -1,0 +1,4 @@
+{
+  "plugins": ["react", "typescript", "import"],
+  "rules": { "react/exhaustive-deps": "error", "react/rules-of-hooks": "error" }
+}

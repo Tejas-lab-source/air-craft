@@ -34,3 +34,13 @@ python -m aircraft.cli models list
 python -m aircraft.cli serve            # then, in a second terminal:
 python -m aircraft.cli live preset_4
 ```
+
+Run from `frontend/`:
+
+```
+npm ci
+npm run types      # after: python -m aircraft.cli export-schema
+npm run lint
+npm test
+npm run build
+```

@@ -6,7 +6,7 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 
-# Frontend (later milestones)
+# Frontend
 node_modules/
 dist/
 
