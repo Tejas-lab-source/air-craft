@@ -40,6 +40,7 @@ async def evaluate_model(model_id: IdInPath, data: DataFolder, jobs: Jobs) -> Mo
 
     The final test cannot be started here: it counts only once, and never for tuning."""
     card = _find(model_id, data)
+    await jobs.let_it_end()
     jobs.evaluate(model_id, PROCESSES)
     return _view(card, jobs, data)
 

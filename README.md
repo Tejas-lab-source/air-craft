@@ -94,6 +94,6 @@ python -m aircraft.cli start
 |---|---|
 | Using it | [Start page](docs/home.md), [3D view and replay](docs/view3d.md), [Play](docs/play.md), [Models and training](docs/training_page.md) |
 | Flying | [JSBSim engine](docs/jsbsim_engine.md), [Flight Controller](docs/flight_controller.md), [World and wind](docs/world.md), [Units](docs/units.md), [Geography](docs/geo.md) |
-| Racing | [Scenarios](docs/scenarios.md), [Radar, god mode and jamming](docs/sensors.md), [Pilots](docs/pilots.md), [Race loop](docs/race.md), [Recordings](docs/recording.md) |
+| Racing | [Scenarios](docs/scenarios.md), [Radar, ship support and jamming](docs/sensors.md), [Pilots](docs/pilots.md), [Race loop](docs/race.md), [Recordings](docs/recording.md) |
 | Learning | [Observation](docs/observation.md), [Training](docs/training.md), [Training log](docs/training_log.md), [Evaluation](docs/evaluation.md), [Fuel loophole](docs/fuel_loophole.md), [Baseline](docs/baseline.md) |
 | Building | [API server](docs/api.md), [JSON messages](docs/contracts.md), [Measured values](docs/measurements.md), [PROJECT.md against the code](docs/spec_check.md) |

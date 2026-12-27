@@ -1,4 +1,4 @@
-"""Radar, god mode, sensor errors and jamming."""
+"""Radar, ship support, sensor errors and jamming."""
 
 import dataclasses
 import math
@@ -148,7 +148,7 @@ def test_null_means_no_limit() -> None:
     ("own_km", "target_km", "contact"),
     [(199.9, 149.9, True), (200.1, 149.9, False), (199.9, 150.1, False), (200.1, 150.1, False)],
 )
-def test_god_mode_needs_both_coverage_and_data_link(
+def test_ship_support_needs_both_coverage_and_data_link(
     own_km: float, target_km: float, contact: bool
 ) -> None:
     states: States = {

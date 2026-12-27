@@ -39,10 +39,10 @@ from aircraft.simulation.jsbsim_engine import (
 )
 from aircraft.simulation.runner import Simulation
 from aircraft.simulation.world import World
-from aircraft.storage.files import policy_file, recording_map_path, write_baseline
+from aircraft.storage.files import policy_file, recording_map_path, step_test_plot, write_baseline
 
 PRINT_EVERY_S = 10
-PLOT_FOLDER = Path(__file__).parents[2] / "data" / "step_tests"
+SOURCE_NAMES = {"own": "own", "carrier": "ship"}  # the JSON says "carrier"
 
 
 def fly(
@@ -86,7 +86,7 @@ def fly(
     print(f"Simulation speed     {last.sim_time_s / wall_time:.0f} x real time")
 
 
-def step_tests(folder: Path) -> None:
+def step_tests(folder: Path | None) -> None:
     """Fly every step test with and without afterburner, print the results and save the plots."""
     config = load_config()
     print("Settling times in seconds: height within 20 m, heading 1 degree, speed 2 m/s")
@@ -104,12 +104,14 @@ def step_tests(folder: Path) -> None:
                 f"{result.alt_overshoot_m:13.1f} {result.max_g:6.1f} {result.max_aoa_deg:8.1f} "
                 f"{result.max_sideslip_deg:9.1f} {result.fuel_used_kg:8.1f}"
             )
-        save_plot(results[0], results[1], folder)
+        # Somebody who names a folder on the command line decides where the plots go.
+        path = step_test_plot(test.name) if folder is None else folder / f"{test.name}.png"
+        save_plot(results[0], results[1], path)
     print()
     print(
         "height_err_m: distance past the target, or the largest error if height should not change"
     )
-    print(f"Plots saved in {folder.resolve()}")
+    print(f"Plots saved in {path.parent.resolve()}")
 
 
 def validate_file(path: Path) -> int:
@@ -268,12 +270,12 @@ def _print_result(result: RunResult) -> None:
     print(f"End: {result.reason} at {result.sim_time_s:.1f} s. Winner: {result.winner or 'nobody'}")
     if result.closest_distance_m is not None:
         print(f"Closest distance between the jets: {result.closest_distance_m / 1000:.1f} km")
-    print("jet  waypoints  time_s  fuel_kg  own_contact_s  carrier_contact_s  fuel per leg (kg)")
+    print("jet  waypoints  time_s  fuel_kg  own_contact_s  ship_contact_s  fuel per leg (kg)")
     for jet in result.aircraft:
         legs = "  ".join(f"{leg.fuel_kg:.1f}" + ("" if leg.reached else "*") for leg in jet.legs)
         print(
             f"{jet.id:3} {jet.waypoints_reached:6} / {jet.waypoints_total} {jet.time_s:7.1f} "
-            f"{jet.fuel_used_kg:8.1f} {jet.own_contact_s:14.1f} {jet.carrier_contact_s:18.1f}  "
+            f"{jet.fuel_used_kg:8.1f} {jet.own_contact_s:14.1f} {jet.carrier_contact_s:15.1f}  "
             f"{legs}"
         )
     if any(not leg.reached for jet in result.aircraft for leg in jet.legs):
@@ -293,7 +295,7 @@ def sense_preset(preset_id: str, seconds: float, seed: int, every_s: float) -> N
     carrier_state: dict[str, str] = {}
 
     def watch_carriers() -> None:
-        """Note when a carrier limit is crossed, because it explains the contacts."""
+        """Note when a limit of a ship is crossed, because it explains the contacts."""
         states = world.states
         for carrier in world.carriers:
             for jet in scenario.aircraft:
@@ -319,16 +321,18 @@ def sense_preset(preset_id: str, seconds: float, seed: int, every_s: float) -> N
                 if (track is not None) != had_contact[jet.id, source]:
                     had_contact[jet.id, source] = track is not None
                     change = "lost" if track is None else "found"
-                    changes.append(
-                        f"{world.sim_time_s:7.1f} s  {jet.id} {source}: contact {change}"
-                    )
+                    name = f"{jet.id} {SOURCE_NAMES[source]}"
+                    changes.append(f"{world.sim_time_s:7.1f} s  {name}: contact {change}")
         if world.steps % row_steps == 0:
             print(f"{world.sim_time_s:6.0f}  " + "  ".join(f"{cell:22}" for cell in cells).rstrip())
 
     print(f"{scenario.name}, seed {seed}")
     print("Each cell: distance to the contact, age of the report, closing speed")
     print()
-    print("time_s  " + "  ".join(f"{f'{jet} {source}':22}" for jet, source in names).rstrip())
+    print(
+        "time_s  "
+        + "  ".join(f"{f'{jet} {SOURCE_NAMES[source]}':22}" for jet, source in names).rstrip()
+    )
     look()
     for _ in _hold_course(world, scenario, seconds):
         look()
@@ -388,7 +392,7 @@ def main(argv: list[str] | None = None) -> int:
     fly_parser.add_argument("--to-speed-mps", type=float, help="target speed")
     fly_parser.add_argument("--no-afterburner", action="store_true", help="never use afterburner")
     step_parser = commands.add_parser("step-tests", help="test the controller and save plots")
-    step_parser.add_argument("--out", type=Path, default=PLOT_FOLDER, help="folder for the plots")
+    step_parser.add_argument("--out", type=Path, help="another folder for the plots")
     validate_parser = commands.add_parser("validate", help="check a scenario file")
     validate_parser.add_argument("file", type=Path)
     run_parser = commands.add_parser("run", help="fly a preset as a race and record it")

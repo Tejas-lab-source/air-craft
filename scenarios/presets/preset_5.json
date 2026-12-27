@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "name": "Scenario 5: carrier support with limited coverage (B)",
+  "name": "Scenario 5: ship support with limited coverage (B)",
   "map": {"center": {"lat": 15.0, "lon": 88.0}, "width_km": 400, "height_km": 300},
   "environment": {"wind_mps": 0, "wind_from_deg": 0},
   "time_limit_s": 1200,

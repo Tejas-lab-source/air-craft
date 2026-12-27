@@ -33,7 +33,19 @@ from aircraft.rl.observation import OBSERVATION_VERSION
 from aircraft.rl.reward import WaypointReward, load_hold_reward, load_waypoint_reward
 from aircraft.rl.tasks import VALIDATION_SEEDS, load_stages
 from aircraft.simulation.children import ignore_ctrl_c, watch_parent
-from aircraft.storage.files import DATA_FOLDER, job_folder, model_folder, policy_file, replace_text
+from aircraft.storage.files import (
+    DATA_FOLDER,
+    card_file,
+    checkpoint_file,
+    last_checkpoint,
+    model_files,
+    policy_file,
+    progress_file,
+    replace_text,
+    rewards_file,
+    unfinished_file,
+    wish_file,
+)
 
 QUICK_VALIDATION = 20  # seeds during training; the gate always uses all 100
 NEVER = 10**9
@@ -75,7 +87,6 @@ class Trainer:
 
     def __init__(self, job_id: str, data_folder: Path = DATA_FOLDER) -> None:
         self._data = data_folder
-        self._folder = job_folder(job_id, data_folder)
         self._job = read_job(job_id, data_folder)
         self._processes = self._job.config.n_envs
         # Jobs from before the choice existed go on with the version that is standard now.
@@ -120,7 +131,7 @@ class Trainer:
     ) -> tuple[PPO, VecNormalize]:
         config = self._job.config
         if checkpoint is not None:
-            rewards = VecNormalize.load(str(checkpoint.with_suffix(".pkl")), environments)
+            rewards = VecNormalize.load(str(rewards_file(checkpoint)), environments)
             model = PPO.load(checkpoint, env=rewards, device=config.device)
             self._forget_progress_after(model.num_timesteps)
             print(f"Continuing from {model.num_timesteps} steps")
@@ -251,10 +262,10 @@ class Trainer:
         print(f"Gate of stage {self._job.stage}: {gate.text}")
 
         stages = load_stages()
-        folder = model_folder(self._job.job_id, self._data)
-        folder.mkdir(parents=True, exist_ok=True)
-        shutil.copy(checkpoint, folder / "policy.zip")
-        shutil.copy(checkpoint.with_suffix(".pkl"), folder / "normalization.pkl")
+        files = model_files(self._job.job_id, self._data)
+        files.policy.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(checkpoint, files.policy)
+        shutil.copy(rewards_file(checkpoint), files.rewards)
         card = ModelCard(
             version=1,
             model_id=self._job.job_id,
@@ -275,7 +286,7 @@ class Trainer:
             status="candidate",
             saved_at=datetime.now().isoformat(timespec="seconds"),
         )
-        replace_text(folder / "model.json", card.model_dump_json(indent=1))
+        replace_text(card_file(card.model_id, self._data), card.model_dump_json(indent=1))
         print(f"Saved as model {self._job.job_id}")
 
     def _fly(self, policy: Path | str, seeds: Sequence[int]) -> list[Summary]:
@@ -289,18 +300,18 @@ class Trainer:
         )
 
     def _save(self, model: PPO, rewards: VecNormalize) -> Path:
-        path = self._folder / "checkpoints" / f"step_{model.num_timesteps:09}.zip"
+        path = checkpoint_file(self._job.job_id, model.num_timesteps, self._data)
         path.parent.mkdir(exist_ok=True)
         # The statistics go first: a checkpoint counts only when its .zip exists.
-        rewards.save(str(path.with_suffix(".pkl")))
-        unfinished = path.with_suffix(".part")
+        rewards.save(str(rewards_file(path)))
+        unfinished = unfinished_file(path)
         with unfinished.open("wb") as file:
             model.save(file)
         unfinished.replace(path)
         return path
 
     def _last_checkpoint(self) -> Path | None:
-        return max((self._folder / "checkpoints").glob("step_*.zip"), default=None)
+        return last_checkpoint(self._job.job_id, self._data)
 
     def _best_checkpoint(self) -> tuple[Path, int] | None:
         """Fewest failed flights first, then the highest reward, on validation seeds."""
@@ -312,10 +323,11 @@ class Trainer:
         if not validations:
             return None
         best = max(validations, key=lambda line: (-line["failed_flights"], line["mean_reward"]))
-        return self._folder / "checkpoints" / best["checkpoint"], best["steps"]
+        steps = int(best["steps"])
+        return checkpoint_file(self._job.job_id, steps, self._data), steps
 
     def _read_control(self) -> str | None:
-        path = self._folder / "control.txt"
+        path = wish_file(self._job.job_id, self._data)
         if not path.is_file():
             return None
         wish = path.read_text(encoding="utf-8").strip()
@@ -327,13 +339,13 @@ class Trainer:
         write_job(self._job, self._data)
 
     def _write_progress(self, line: dict[str, Any]) -> None:
-        with (self._folder / "progress.jsonl").open("a", encoding="utf-8") as file:
+        with progress_file(self._job.job_id, self._data).open("a", encoding="utf-8") as file:
             file.write(json.dumps(line) + "\n")
 
     def _forget_progress_after(self, steps: int) -> None:
         """Lines after the checkpoint describe work that was lost and will be done again."""
         lines = read_progress(self._job.job_id, self._data)
-        with (self._folder / "progress.jsonl").open("w", encoding="utf-8") as file:
+        with progress_file(self._job.job_id, self._data).open("w", encoding="utf-8") as file:
             file.writelines(json.dumps(line) + "\n" for line in lines if line["steps"] <= steps)
 
 

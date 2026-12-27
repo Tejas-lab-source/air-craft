@@ -31,7 +31,7 @@ from aircraft.rl.reward import load_hold_reward, load_waypoint_reward
 from aircraft.rl.tasks import TRAINING_SEEDS, VALIDATION_SEEDS, load_stages, make_task
 from aircraft.scenarios.generator import load_generator_config
 from aircraft.simulation.jsbsim_engine import AircraftState
-from aircraft.storage.files import DATA_FOLDER, job_folder, policy_file
+from aircraft.storage.files import curves_file, hold_plot, policy_file
 
 
 def add_commands(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
@@ -138,7 +138,7 @@ def _control(action: str, job_id: str) -> None:
             print(f"Last {kind}: {last}")
     else:
         needed = STAGE_1_ON_TARGET if job.stage == "1" else STAGE_2_WAYPOINTS
-        path = job_folder(job_id) / "curves.png"
+        path = curves_file(job_id)
         save_curves(f"Training {job_id} (stage {job.stage})", read_progress(job_id), needed, path)
         print(f"Curves saved as {path}")
 
@@ -157,7 +157,7 @@ def _score(pilot: str, stage: str, afterburner: bool, processes: int) -> None:
 def _models(args: argparse.Namespace) -> None:
     from aircraft.evaluation import registry
     from aircraft.evaluation.report import write_report
-    from aircraft.storage.files import report_folder
+    from aircraft.storage.files import report_files
 
     if args.action == "list":
         print("model                 stage  parent                status      stage 3 score  gate")
@@ -176,7 +176,7 @@ def _models(args: argparse.Namespace) -> None:
         print(f"{args.model}: {result.score:.2f}. Baselines: {result.baseline_scores}")
         print(f"Gate of stage {args.stage}: {result.gate}")
         print("\n".join(registry.describe_decisions(result.decisions)))
-        print(f"Report saved in {report_folder(result.report)}")
+        print(f"Report saved in {report_files(result.report).text.parent}")
     elif args.action == "decide":
         print(f"{args.model} is now {registry.settle(args.model, args.stage).status}")
     else:
@@ -185,8 +185,9 @@ def _models(args: argparse.Namespace) -> None:
         )
         version = load_stages().waypoint_reward_version
         title = " against ".join((args.pilots[0], ", ".join(args.pilots[1:])))
-        folder = report_folder(args.name)
-        path = write_report(folder, title, args.stage, version, results, (), policies)
+        path = write_report(
+            report_files(args.name), title, args.stage, version, results, (), policies
+        )
         print(f"Report saved as {path}")
 
 
@@ -228,7 +229,7 @@ def _hold(pilot: str, seed: int) -> None:
                 f"{name:20} {state.sim_time_s:6.1f} {state.alt_m:7.1f} "
                 f"{state.heading_deg:12.1f} {state.speed_mps:10.1f}"
             )
-    path = DATA_FOLDER / "hold" / f"{pilot.replace(':', '_')}_{seed}.png"
+    path = hold_plot(pilot, seed)
     draw_flights(f"Hold task, seed {seed}", target, runs, path)
     print(f"Plot saved as {path}")
 

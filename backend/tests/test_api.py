@@ -1,15 +1,20 @@
 """The REST addresses, without a real network."""
 
+import asyncio
 import gzip
 import json
 import socket
+import time
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Literal
 
 import pytest
 from fastapi.testclient import TestClient
 
+from aircraft.api.errors import ApiError
 from aircraft.api.main import HOST, create_app, make_server, open_socket
+from aircraft.api.managers import JobManager
 from aircraft.rl.jobs import (
     create_job,
     load_training_config,
@@ -51,6 +56,37 @@ def test_small_messages_are_sent_at_once() -> None:
     """Python does this only for sockets that are named as TCP. Every connection inherits it."""
     with open_socket(0) as listener:
         assert listener.proto == socket.IPPROTO_TCP
+
+
+def _sleep(seconds: float) -> None:
+    time.sleep(seconds)
+
+
+@pytest.mark.parametrize("word", ["paused", "stopped"])
+def test_the_next_step_waits_until_a_training_has_closed(
+    word: Literal["paused", "stopped"], tmp_path: Path
+) -> None:
+    """The word is in the file before the process is gone. "Resume" was refused in between."""
+    job = create_job("closing", "1", load_training_config(), 0, None, "", tmp_path)
+    write_job(job.model_copy(update={"status": word}), tmp_path)
+    jobs = JobManager(tmp_path)
+    jobs._start("training", "closing", _sleep, 1.0)
+    with pytest.raises(ApiError, match="busy"):
+        jobs.check_free()
+    asyncio.run(jobs.let_it_end())
+    jobs.check_free()
+
+
+def test_the_next_step_does_not_wait_for_a_training_that_goes_on(tmp_path: Path) -> None:
+    job = create_job("busy", "1", load_training_config(), 0, None, "", tmp_path)
+    jobs = JobManager(tmp_path)
+    process = jobs._start("training", "busy", _sleep, 30.0)
+    write_job(job.model_copy(update={"status": "running"}), tmp_path)
+    began = time.monotonic()
+    asyncio.run(jobs.let_it_end())
+    assert time.monotonic() - began < 1
+    process.kill()
+    process.join()
 
 
 def test_health(api: TestClient) -> None:

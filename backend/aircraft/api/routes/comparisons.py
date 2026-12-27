@@ -55,6 +55,7 @@ async def start_comparison(request: ComparisonRequest, data: DataFolder, jobs: J
     except ValueError as error:
         raise ApiError(422, "invalid_request", str(error), "reward_version") from error
     comparison_id = f"{datetime.now():%Y%m%d-%H%M%S}"
+    await jobs.let_it_end()
     jobs.compare(comparison_id, request, PROCESSES)
     total = len(request.pilots) * request.scenarios
     return Work(kind="comparison", name=comparison_id, done=0, total=total, seconds=0)

@@ -1,4 +1,8 @@
-"""Where recordings live. Every ID is checked before it becomes part of a path."""
+"""Where every data file lives. Every ID is checked before it becomes part of a path.
+
+Other modules may write data files, but only to paths that they get from here (PROJECT.md section
+17.3). `test_storage_rule.py` checks it.
+"""
 
 import gzip
 import os
@@ -6,6 +10,7 @@ import re
 import time
 import zlib
 from pathlib import Path
+from typing import NamedTuple
 
 DATA_FOLDER = Path(__file__).parents[3] / "data"
 _SAFE_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
@@ -40,8 +45,65 @@ def job_folder(job_id: str, data_folder: Path = DATA_FOLDER) -> Path:
     return data_folder / "training" / check_id(job_id)
 
 
+def job_file(job_id: str, data_folder: Path = DATA_FOLDER) -> Path:
+    return job_folder(job_id, data_folder) / "job.json"
+
+
+def progress_file(job_id: str, data_folder: Path = DATA_FOLDER) -> Path:
+    """One line for every update and every check."""
+    return job_folder(job_id, data_folder) / "progress.jsonl"
+
+
+def wish_file(job_id: str, data_folder: Path = DATA_FOLDER) -> Path:
+    """A request to pause or stop, for the process that works on the job."""
+    return job_folder(job_id, data_folder) / "control.txt"
+
+
+def process_file(job_id: str, data_folder: Path = DATA_FOLDER) -> Path:
+    """Which process works on the job."""
+    return job_folder(job_id, data_folder) / "process.json"
+
+
+def curves_file(job_id: str, data_folder: Path = DATA_FOLDER) -> Path:
+    return job_folder(job_id, data_folder) / "curves.png"
+
+
+def checkpoint_file(job_id: str, steps: int, data_folder: Path = DATA_FOLDER) -> Path:
+    return job_folder(job_id, data_folder) / "checkpoints" / f"step_{steps:09}.zip"
+
+
+def last_checkpoint(job_id: str, data_folder: Path = DATA_FOLDER) -> Path | None:
+    checkpoints = (job_folder(job_id, data_folder) / "checkpoints").glob("step_*.zip")
+    return max(checkpoints, default=None)
+
+
+def rewards_file(checkpoint: Path) -> Path:
+    """The reward statistics that belong to a checkpoint."""
+    return checkpoint.with_suffix(".pkl")
+
+
+def unfinished_file(path: Path) -> Path:
+    """Where a large file is written first. It gets its real name when it is complete."""
+    return path.with_suffix(".part")
+
+
 def model_folder(model_id: str, data_folder: Path = DATA_FOLDER) -> Path:
     return data_folder / "models" / check_id(model_id)
+
+
+def card_file(model_id: str, data_folder: Path = DATA_FOLDER) -> Path:
+    return model_folder(model_id, data_folder) / "model.json"
+
+
+class ModelFiles(NamedTuple):
+    policy: Path
+    rewards: Path
+
+
+def model_files(model_id: str, data_folder: Path = DATA_FOLDER) -> ModelFiles:
+    """Where the network and its reward statistics belong, also before they exist."""
+    folder = model_folder(model_id, data_folder)
+    return ModelFiles(folder / "policy.zip", folder / "normalization.pkl")
 
 
 def job_ids(data_folder: Path = DATA_FOLDER) -> list[str]:
@@ -106,8 +168,31 @@ def work_path(data_folder: Path = DATA_FOLDER) -> Path:
     return data_folder / "work.json"
 
 
-def report_folder(name: str, data_folder: Path = DATA_FOLDER) -> Path:
-    return data_folder / "reports" / check_id(name)
+class ReportFiles(NamedTuple):
+    text: Path
+    results: Path
+    differences: Path
+    flight: Path
+
+
+def report_files(name: str, data_folder: Path = DATA_FOLDER) -> ReportFiles:
+    folder = data_folder / "reports" / check_id(name)
+    return ReportFiles(
+        folder / "report.md",
+        folder / "results.json",
+        folder / "differences.png",
+        folder / "flight.png",
+    )
+
+
+def step_test_plot(name: str, data_folder: Path = DATA_FOLDER) -> Path:
+    return data_folder / "step_tests" / f"{check_id(name)}.png"
+
+
+def hold_plot(pilot: str, seed: int, data_folder: Path = DATA_FOLDER) -> Path:
+    """Pilots such as model:hold-1 have signs that a file name must not have."""
+    name = check_id(re.sub(r"[^A-Za-z0-9_-]", "_", pilot))
+    return data_folder / "hold" / f"{name}_{seed}.png"
 
 
 def model_ids(data_folder: Path = DATA_FOLDER) -> list[str]:
@@ -116,7 +201,7 @@ def model_ids(data_folder: Path = DATA_FOLDER) -> list[str]:
 
 
 def policy_file(model_id: str, data_folder: Path = DATA_FOLDER) -> Path:
-    path = model_folder(model_id, data_folder) / "policy.zip"
+    path = model_files(model_id, data_folder).policy
     if not path.is_file():
         raise ValueError(f"There is no model {model_id!r} in {path.parent.parent}")
     return path

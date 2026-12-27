@@ -12,6 +12,7 @@ Done in milestone 12 at 1366 x 768 and 1920 x 1080, with and without data, by mo
 | Play, Train | "Go on" on one page, "Resume" on another | "Resume" |
 | Simulate | "Frames per second" in the settings, "pictures per second" on the picture | "Frames per second" |
 | Map | "Carrier" in a hint, "ship" everywhere else | "Ship" |
+| Presets | "Carrier support" in their names | "Ship support" |
 | Models | "candidate" in lists, "Candidate" in the filter | "Candidate" |
 | Play | Other widths, title and button sizes than Train | The same |
 | Play | Other words when the server is away | One message on all pages |
@@ -30,6 +31,5 @@ Done in milestone 12 at 1366 x 768 and 1920 x 1080, with and without data, by mo
 ## Left as it is
 
 - **Dragging on the map needs a mouse.** Every value can also be typed in the setup.
-- **The presets say "carrier support".** Their names are part of a contract, see [the comparison](spec_check.md).
 - **Long scenario names are cut** in the list of presets. The full name stands below it.
 - **Below 1100 pixels of width** the pages use one column. They are not made for phones.

@@ -88,6 +88,7 @@ async def list_training_jobs(data: DataFolder, jobs: Jobs) -> list[TrainingView]
 async def start_training(request: TrainingRequest, data: DataFolder, jobs: Jobs) -> TrainingView:
     config = _config(request)
     _check_choices(request, data)
+    await jobs.let_it_end()
     jobs.check_free()  # before the job gets its folder
     first = request.first_scenario
     try:
@@ -125,6 +126,7 @@ async def control_training(
     elif job.status == "finished":
         raise ApiError(409, "finished", f"Job {job_id!r} is finished already")
     else:
+        await jobs.let_it_end()
         jobs.train(job_id)
     return _view(read_job(job_id, data), data)
 

@@ -34,7 +34,7 @@ seeds.
 
 Rules pilot against rules pilot, seed 42, afterburner allowed. Both jets reach all 5 waypoints in every race.
 
-| Preset | Winner | Time A / B | Fuel A / B | Closest | Own radar A / B | Carrier A / B |
+| Preset | Winner | Time A / B | Fuel A / B | Closest | Own radar A / B | Ship A / B |
 |---|---|---|---|---|---|---|
 | 1 | A, by 0.008 s | 978.78 / 978.79 s | 331.6 / 332.3 kg | 43.1 km | 191 / 193 s | 0 / 0 s |
 | 2 | A, by 0.008 s | 978.78 / 978.79 s | 331.6 / 332.3 kg | 43.1 km | 191 / 193 s | 978 / 0 s |
