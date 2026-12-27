@@ -9,11 +9,32 @@ DATA_FOLDER = Path(__file__).parents[3] / "data"
 _SAFE_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 
 
-def recording_path(run_id: str, data_folder: Path = DATA_FOLDER) -> Path:
-    if not _SAFE_ID.fullmatch(run_id):
+def check_id(name: str) -> str:
+    if not _SAFE_ID.fullmatch(name):
         raise ValueError(
-            f"{run_id!r} is not a valid ID: use 1 to 64 letters, digits, hyphens and underscores"
+            f"{name!r} is not a valid ID: use 1 to 64 letters, digits, hyphens and underscores"
         )
+    return name
+
+
+def job_folder(job_id: str, data_folder: Path = DATA_FOLDER) -> Path:
+    """Checkpoints and progress of one training job."""
+    return data_folder / "training" / check_id(job_id)
+
+
+def model_folder(model_id: str, data_folder: Path = DATA_FOLDER) -> Path:
+    return data_folder / "models" / check_id(model_id)
+
+
+def policy_file(model_id: str, data_folder: Path = DATA_FOLDER) -> Path:
+    path = model_folder(model_id, data_folder) / "policy.zip"
+    if not path.is_file():
+        raise ValueError(f"There is no model {model_id!r} in {path.parent.parent}")
+    return path
+
+
+def recording_path(run_id: str, data_folder: Path = DATA_FOLDER) -> Path:
+    check_id(run_id)
     return data_folder / "recordings" / f"{run_id}.jsonl.gz"
 
 

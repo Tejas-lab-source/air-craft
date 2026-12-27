@@ -7,17 +7,19 @@ import time
 from collections.abc import Iterator
 from pathlib import Path
 
+from aircraft import training_cli
 from aircraft.contracts.base import AircraftId
 from aircraft.contracts.evaluation import BaselineReport
 from aircraft.contracts.events import Event
 from aircraft.contracts.recording import RunResult
-from aircraft.contracts.run_request import PilotChoice, RulesPilotChoice
+from aircraft.contracts.run_request import ModelPilotChoice, PilotChoice, RulesPilotChoice
 from aircraft.contracts.scenario import Scenario
 from aircraft.contracts.snapshot import Snapshot
 from aircraft.control.flight_controller import FlightController, Target, load_config
 from aircraft.control.step_tests import STEP_TESTS, run_step_test, save_plot
 from aircraft.evaluation.evaluate import VALIDATION_SEEDS, fly_baseline, summary
 from aircraft.pilots.base import Pilot
+from aircraft.pilots.model import ModelPilot
 from aircraft.pilots.rules import RulesPilot, load_rules_config
 from aircraft.recording.plot import save_map
 from aircraft.recording.reader import read_recording
@@ -37,7 +39,7 @@ from aircraft.simulation.jsbsim_engine import (
 )
 from aircraft.simulation.runner import Simulation
 from aircraft.simulation.world import World
-from aircraft.storage.files import recording_map_path, write_baseline
+from aircraft.storage.files import policy_file, recording_map_path, write_baseline
 
 PRINT_EVERY_S = 10
 PLOT_FOLDER = Path(__file__).parents[2] / "data" / "step_tests"
@@ -153,10 +155,16 @@ def _hold_course(world: World, scenario: Scenario, seconds: float) -> Iterator[N
 
 
 def make_pilot(name: str) -> tuple[Pilot, PilotChoice]:
-    """The pilot itself, and how the recording names it. Models and humans come later."""
-    if name != "rules":
-        raise ValueError(f"Unknown pilot {name!r}: only 'rules' exists so far")
-    return RulesPilot(load_rules_config()), RulesPilotChoice(type="rules")
+    """The pilot itself, and how the recording names it: "rules" or "model:<id>"."""
+    if name == "rules":
+        return RulesPilot(load_rules_config()), RulesPilotChoice(type="rules")
+    kind, _, model_id = name.partition(":")
+    if kind != "model":
+        raise ValueError(f"Unknown pilot {name!r}: use rules or model:<id>")
+    path = policy_file(model_id)
+    from aircraft.rl.network import load_network  # loads PyTorch, which takes a few seconds
+
+    return ModelPilot(load_network(path)), ModelPilotChoice(type="model", model_id=model_id)
 
 
 def run_race(
@@ -164,7 +172,8 @@ def run_race(
 ) -> None:
     """Fly a preset to its end, record it and print the result."""
     if run_id is None:
-        run_id = f"{preset_id}_{names['A']}_{names['B']}_{seed}{'' if afterburner else '_dry'}"
+        pair = f"{names['A']}_{names['B']}".replace("model:", "")
+        run_id = f"{preset_id}_{pair}_{seed}{'' if afterburner else '_dry'}"
     loaded = load_preset(preset_id)
     _print_problems("Warning", loaded.warnings)
     pilots, choices = {}, {}
@@ -384,7 +393,7 @@ def main(argv: list[str] | None = None) -> int:
     validate_parser.add_argument("file", type=Path)
     run_parser = commands.add_parser("run", help="fly a preset as a race and record it")
     run_parser.add_argument("preset", choices=PRESET_IDS)
-    run_parser.add_argument("--a", default="rules", help="pilot of jet A (only 'rules' so far)")
+    run_parser.add_argument("--a", default="rules", help="pilot of jet A: rules or model:<id>")
     run_parser.add_argument("--b", default="rules", help="pilot of jet B")
     run_parser.add_argument("--seed", type=_count, default=42, help="for the sensor errors")
     run_parser.add_argument("--no-afterburner", action="store_true", help="never use afterburner")
@@ -408,6 +417,7 @@ def main(argv: list[str] | None = None) -> int:
     sense_parser.add_argument("--every", type=_positive, default=30, help="seconds between rows")
     sense_parser.add_argument("--seed", type=_count, default=42, help="for the sensor errors")
     baseline_parser.add_argument("--calm", action="store_true", help="switch the wind off")
+    training_cli.add_commands(commands)
     args = parser.parse_args(argv)
 
     try:
@@ -422,6 +432,9 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.command == "baseline":
             baseline(args.count, args.processes, args.calm)
+            return 0
+        if args.command in ("train", "score", "hold"):
+            training_cli.run_command(args)
             return 0
         if args.command == "sense":
             sense_preset(args.preset, args.seconds, args.seed, args.every)

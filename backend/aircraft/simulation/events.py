@@ -16,12 +16,14 @@ from aircraft.contracts.base import AircraftId, Message
 from aircraft.contracts.events import Event, EventName
 from aircraft.contracts.recording import AircraftResult, EndReason, Leg, RunResult
 from aircraft.contracts.scenario import Scenario, Waypoint
-from aircraft.rl.observation import Goal
+from aircraft.control.flight_controller import Target
+from aircraft.rl.observation import Goal, hold_goal
 from aircraft.sensors.carrier import carrier_linked
 from aircraft.simulation.geo import LatLon, bearing_deg, distance_m, shortest_turn, to_local
 from aircraft.simulation.jsbsim_engine import DEFAULT_DT_S, AircraftState
 
 CONFIG_FILE = Path(__file__).parents[3] / "config" / "events.v1.json"
+FASTEST_MPS = 1000  # over the ground; no F-16 with any allowed wind comes near this
 SLOW_CHECK_STEPS = 12  # map edge and data link change slowly: 10 checks a second are enough
 
 Positive = Annotated[float, Field(gt=0)]
@@ -51,6 +53,7 @@ class _Progress:
     leg_start_s: float = 0.0
     leg_fuel_kg: float = 0.0
     legs: list[Leg] = field(default_factory=list)
+    look_again_s: float = 0.0
     finish_s: float | None = None
     own_contact_steps: int = 0
     carrier_contact_steps: int = 0
@@ -62,8 +65,14 @@ class Referee:
     """Call `check` after every world step."""
 
     def __init__(
-        self, scenario: Scenario, states: Mapping[AircraftId, AircraftState], config: EventConfig
+        self,
+        scenario: Scenario,
+        states: Mapping[AircraftId, AircraftState],
+        config: EventConfig,
+        hold: Target | None = None,
     ) -> None:
+        """With `hold`, the jets hold that target and their waypoints do not count."""
+        self._hold = hold
         self._scenario = scenario
         self._config = config
         self._jets = {
@@ -91,22 +100,39 @@ class Referee:
 
     def goal(self, aircraft_id: AircraftId, own: AircraftState) -> Goal:
         """The way to the next waypoint, from where the jet is now."""
+        if self._hold is not None:
+            return hold_goal(self._hold)
         jet = self._jets[aircraft_id]
-        waypoint = jet.course[jet.next_waypoint]
+        # After the course is finished, the last waypoint stays the goal.
+        index = min(jet.next_waypoint, len(jet.course) - 1)
+        waypoint = jet.course[index]
         here, there = LatLon(own.lat, own.lon), LatLon(waypoint.lat, waypoint.lon)
         direction = bearing_deg(here, there)
         turn = 0.0
-        if jet.next_waypoint + 1 < len(jet.course):
-            after = jet.course[jet.next_waypoint + 1]
+        if index + 1 < len(jet.course):
+            after = jet.course[index + 1]
             turn = shortest_turn(direction, bearing_deg(there, LatLon(after.lat, after.lon)))
         return Goal(
             direction_deg=direction,
-            distance_m=math.hypot(distance_m(here, there), waypoint.alt_m - own.alt_m),
+            distance_m=_distance_m(own, waypoint),
             alt_m=waypoint.alt_m,
             speed_mps=jet.speed_mps,
             waypoints_left=1 - jet.next_waypoint / len(jet.course),
             next_turn_deg=turn,
         )
+
+    def distance_to_waypoint_m(
+        self, aircraft_id: AircraftId, index: int, own: AircraftState
+    ) -> float:
+        return _distance_m(own, self._jets[aircraft_id].course[index])
+
+    def is_true_now(self, aircraft_id: AircraftId, name: EventName) -> bool:
+        """Whether a condition that is reported as an event is still true."""
+        return name in self._jets[aircraft_id].active
+
+    @property
+    def are_too_close(self) -> bool:
+        return self._are_too_close
 
     def check(
         self,
@@ -153,12 +179,13 @@ class Referee:
 
     def _check_waypoint(self, aircraft_id: AircraftId, state: AircraftState) -> list[Event]:
         jet = self._jets[aircraft_id]
-        if jet.finish_s is not None:
+        if jet.finish_s is not None or self._hold is not None or self._time_s < jet.look_again_s:
             return []
-        waypoint = jet.course[jet.next_waypoint]
-        surface = distance_m(LatLon(state.lat, state.lon), LatLon(waypoint.lat, waypoint.lon))
-        distance = math.hypot(surface, waypoint.alt_m - state.alt_m)
-        if distance > self._scenario.task.capture_radius_m:
+        distance = _distance_m(state, jet.course[jet.next_waypoint])
+        missing = distance - self._scenario.task.capture_radius_m
+        if missing > 0:
+            # Even the fastest jet needs this long, so looking earlier would only cost time.
+            jet.look_again_s = self._time_s + missing / FASTEST_MPS
             return []
 
         events = [self._event("waypoint_reached", aircraft_id, jet.next_waypoint)]
@@ -311,3 +338,9 @@ class Referee:
             aircraft=aircraft_id,
             waypoint=waypoint,
         )
+
+
+def _distance_m(own: AircraftState, waypoint: Waypoint) -> float:
+    """In 3D: along the surface and in height."""
+    surface = distance_m(LatLon(own.lat, own.lon), LatLon(waypoint.lat, waypoint.lon))
+    return math.hypot(surface, waypoint.alt_m - own.alt_m)

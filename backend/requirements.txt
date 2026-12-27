@@ -11,6 +11,22 @@ pydantic_core==2.50.5
 typing_extensions==4.16.0
 typing-inspection==0.4.5
 
+# Training. The CPU build of PyTorch, from its own server: the normal Linux build is several GB.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.16.0+cpu
+gymnasium==1.4.0
+stable_baselines3==2.9.2
+cloudpickle==3.1.3
+Farama-Notifications==0.0.6
+filelock==4.7.0
+fsspec==2026.9.0
+Jinja2==3.1.6
+MarkupSafe==3.0.4
+mpmath==1.3.0
+networkx==3.7
+setuptools==84.2.1
+sympy==1.14.0
+
 # Plots for the step tests
 matplotlib==3.11.2
 contourpy==1.4.0
