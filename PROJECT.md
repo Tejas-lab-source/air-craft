@@ -4,7 +4,7 @@ This file is the single source of truth for the project. It says what to build, 
 
 - **Owner:** Tejas
 - **Repository:** `air-craft`
-- **Status:** milestones 0 and 1 done, milestone 2 in review. See [section 24](#24-progress-log) for live progress.
+- **Status:** milestones 0 to 2 done, milestone 3 in review. See [section 24](#24-progress-log) for live progress.
 - **Written:** 27 December 2026
 
 **How to read the labels**
@@ -342,7 +342,7 @@ Jet B's course is jet A's course rotated half a turn about the map centre, so bo
 | Each aircraft has a course with at least one waypoint | Reject |
 | Start altitude 1,000 to 12,000 m; start speed 150 to 350 m/s | Reject |
 | Aircraft start at least 5 km apart | Reject |
-| Each aircraft can trim for level flight at its start height, speed and fuel | Reject, naming the aircraft and its start conditions |
+| Each aircraft can trim for level flight at its start height, speed and fuel | Reject, naming the aircraft and its start conditions. JSBSim's trim search can also fail where the jet can fly (section 11) |
 | Carrier coverage reaches past the whole map | Warn: the limit has no effect |
 | Waypoint closer than 8 km to the one before it | Warn: tighter than the jet can turn comfortably |
 
@@ -393,6 +393,8 @@ A contact:
   "age_s": 0.5, "error_m": 400 }
 ```
 
+`source` is `own` for the jet's own radar, or `carrier`.
+
 ### 8.4 Commands (browser to server)
 
 ```json
@@ -432,7 +434,8 @@ Names: `waypoint_reached`, `course_finished`, `contact_found`, `contact_lost`, `
 
 ```python
 class AircraftEngine:
-    def __init__(self, model: str, start: StartState, fuel_kg: float, dt: float = 1 / 120): ...
+    def __init__(self, model: str, start: StartState, fuel_kg: float, dt: float = 1 / 120,
+                 wind: Wind = CALM): ...
     def step(self, controls: Controls) -> AircraftState: ...
     @property
     def state(self) -> AircraftState: ...
@@ -444,12 +447,19 @@ class AircraftEngine:
 
 1. `FGFDMExec(None)` (uses the aircraft data installed with the package), then `set_debug_level(0)`
 2. `load_model('f16')`, then `set_dt(1/120)`
-3. Set `ic/h-sl-ft`, `ic/vt-fps`, `ic/lat-geod-deg`, `ic/long-gc-deg`, `ic/psi-true-deg`
+3. Set `ic/h-sl-ft`, `ic/lat-geod-deg`, `ic/long-gc-deg`, then heading, wind and speed in exactly this order:
+   1. `ic/psi-true-deg`
+   2. `ic/vw-mag-fps`, the wind speed. JSBSim ignores a wind direction while this is 0
+   3. `ic/vw-dir-deg`, where the wind blows **to**: `wind_from_deg + 180`
+   4. `ic/vn-fps` and `ic/ve-fps`, the speed over the ground: airspeed along the heading plus the wind
+   5. `ic/psi-true-deg` again, because step 4 turns the nose
 4. Raise the gear: `gear/gear-cmd-norm = 0` and `gear/gear-pos-norm = 0`
 5. Set fuel: half in `propulsion/tank[0]/contents-lbs`, half in `propulsion/tank[1]/contents-lbs`
 6. `run_ic()`
 7. `propulsion/set-running = -1` (all engines)
 8. `simulation/do_simple_trim = 0`, then store the trimmed throttle as the controller's starting throttle
+
+Do not set the airspeed with `ic/vt-fps`: with wind it gives a wrong airspeed or a sideways start. Without wind, both ways match to 12 digits. The prototype in section 27 has no wind, so it still uses `ic/vt-fps`.
 
 If trim fails, raise a clear error that includes the start conditions.
 
@@ -572,7 +582,7 @@ Speeds at which a 90 degree turn, left or right, stays within 20 m of its height
 | 11,000 m | 210 to 240 m/s, and from 320 |
 | 12,000 m | 220 to 240 m/s, and 350 |
 
-Outside this range the error was at most 37 m, and the jet returned to its height. A start at 12,000 m, 150 m/s and 3,000 kg cannot be trimmed.
+Outside this range the error was at most 37 m, and the jet returned to its height. A start at 12,000 m, 150 m/s and 3,000 kg can fail to trim, although the jet can fly there (section 11).
 
 ### Afterburner setting
 
@@ -586,7 +596,7 @@ A working prototype is in [section 27](#27-appendix-tested-flight-controller-pro
 
 **Files:** `scenarios/loader.py`, `validator.py`, `generator.py`. The loader reads JSON, the validator applies section 8.1, and the runner builds the world from the result.
 
-The validator also asks the JSBSim engine to trim each aircraft at its start conditions, and rejects the scenario with a clear error if it cannot. Being inside the height and speed limits is not enough: 12,000 m at 150 m/s with 3,000 kg of fuel cannot be trimmed.
+The validator also asks the JSBSim engine to trim each aircraft at its start conditions, and rejects the scenario with a clear error if it cannot. Being inside the height and speed limits is not enough. For example, 12,000 m at 150 m/s with 3,000 kg of fuel fails when flying east. The jet can fly there: it trims at 140 m/s, and at 150 m/s when flying west. JSBSim's trim search gets stuck when the answer is almost exactly 15.0 degrees angle of attack. The start is still rejected, because the run could not begin; a small change of speed or fuel avoids it.
 
 ### The six presets
 
@@ -1106,8 +1116,8 @@ Update this table in every pull request.
 |---|---|---|---|
 | 0 | Done | 27 Dec 2026 | Python project, CLAUDE.md, README, CI on Windows and Linux |
 | 1 | Done | 27 Dec 2026 | Engine, units, geography and `cli fly`. Measurements corrected sections 7, 8.1, 9, 11, 14.2 and 21, with the owner's approval; details in `docs/measurements.md` |
-| 2 | Built, waiting for owner's review | 27 Dec 2026 | Flight Controller, afterburner setting and `cli step-tests`; `hold_level` is gone. `kivs` changed from 0.02 to 0.007 with the owner's approval, and bank protection was added at the owner's request. Safe range in section 10, details in `docs/flight_controller.md` |
-| 3 | Not started | | |
+| 2 | Done | 27 Dec 2026 | Flight Controller, afterburner setting and `cli step-tests`; `hold_level` is gone. `kivs` changed from 0.02 to 0.007 with the owner's approval, and bank protection was added at the owner's request. Safe range in section 10, details in `docs/flight_controller.md` |
+| 3 | Built, waiting for owner's review | 27 Dec 2026 | Contracts, scenario rules, six presets, generator, two aircraft in one world, wind, `cli validate` and `cli run`. Sections 8.1, 8.3, 9, 10 and 11 were corrected with the owner's approval: the start-up order with wind, the reason one start fails to trim, and the contact source `own` |
 | 4 | Not started | | |
 | 5 | Not started | | |
 | 6 | Not started | | |

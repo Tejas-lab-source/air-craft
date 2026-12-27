@@ -7,6 +7,7 @@ import pytest
 from aircraft import cli
 from aircraft.cli import main
 from aircraft.control.step_tests import StepTest
+from aircraft.scenarios.loader import PRESET_FOLDER, PRESET_IDS
 
 
 def test_fly_prints_a_level_flight_with_fuel(capsys: pytest.CaptureFixture[str]) -> None:
@@ -23,7 +24,7 @@ def test_fly_prints_a_level_flight_with_fuel(capsys: pytest.CaptureFixture[str])
 
 def test_impossible_flight_is_a_clear_error(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["fly", "--speed-mps", "80"]) == 1
-    assert "cannot fly level" in capsys.readouterr().err
+    assert "no level flight" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("seconds", ["0", "-5", "nan", "abc"])
@@ -50,3 +51,41 @@ def test_step_tests_print_results_and_save_plots(
     images = sorted((tmp_path / "plots").iterdir())
     assert [image.name for image in images] == ["one.png", "two.png"]
     assert all(image.read_bytes().startswith(b"\x89PNG") for image in images)
+
+
+def test_validate_command(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    preset = (PRESET_FOLDER / "preset_4.json").read_text(encoding="utf-8")
+    path = tmp_path / "mine.json"
+
+    path.write_text(preset, encoding="utf-8")
+    assert main(["validate", str(path)]) == 0
+    assert "mine.json: valid" in capsys.readouterr().out
+
+    path.write_text(preset.replace('"radar_km": 150', '"radar_km": 500'), encoding="utf-8")
+    assert main(["validate", str(path)]) == 0
+    assert "Warning: carriers[0].radar_km:" in capsys.readouterr().out
+
+    path.write_text(preset.replace('"fuel_kg": 3000', '"fuel_kg": 5000'), encoding="utf-8")
+    assert main(["validate", str(path)]) == 1
+    output = capsys.readouterr().out
+    assert "NOT VALID" in output
+    assert "Error: aircraft[0].fuel_kg: Fuel must be more than 0 and at most 3162 kg" in output
+    assert "Error: aircraft[1].fuel_kg:" in output
+
+
+def test_validate_a_missing_file(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["validate", "nowhere.json"]) == 1
+    assert "nowhere.json" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("preset_id", PRESET_IDS)
+def test_run_every_preset(preset_id: str, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["run", preset_id, "--seconds", "10"]) == 0
+    rows = [line.split() for line in capsys.readouterr().out.splitlines() if line[:2] in "A B "]
+    ends = {row[0]: row for row in rows if row[1:2] == ["10.0"]}
+    assert sorted(ends) == ["A", "B"]
+    for row, heading in ((ends["A"], 90), (ends["B"], 270)):
+        assert float(row[4]) == pytest.approx(7000, abs=1)
+        assert float(row[5]) == pytest.approx(heading, abs=0.2)
+        assert float(row[6]) == pytest.approx(250, abs=0.5)
+        assert float(row[9]) == pytest.approx(2.5, abs=0.01)

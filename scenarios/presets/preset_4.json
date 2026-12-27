@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "name": "Scenario 4: carrier support with limited coverage (A)",
+  "map": {"center": {"lat": 15.0, "lon": 88.0}, "width_km": 400, "height_km": 300},
+  "environment": {"wind_mps": 0, "wind_from_deg": 0},
+  "time_limit_s": 1200,
+  "aircraft": [
+    {
+      "id": "A",
+      "label": "Indian aircraft",
+      "model": "f16",
+      "start": {"lat": 14.6, "lon": 87.2, "alt_m": 7000, "heading_deg": 90, "speed_mps": 250},
+      "fuel_kg": 3000,
+      "radar": {"range_km": 80, "fov_deg": 120, "jammed": false}
+    },
+    {
+      "id": "B",
+      "label": "Pakistani aircraft",
+      "model": "f16",
+      "start": {"lat": 15.4, "lon": 88.8, "alt_m": 7000, "heading_deg": 270, "speed_mps": 250},
+      "fuel_kg": 3000,
+      "radar": {"range_km": 80, "fov_deg": 120, "jammed": false}
+    }
+  ],
+  "carriers": [
+    {
+      "id": "C1",
+      "label": "Radar support ship",
+      "supports": "A",
+      "lat": 14.2,
+      "lon": 86.8,
+      "radar_km": 150,
+      "datalink_km": 200
+    }
+  ],
+  "task": {
+    "type": "waypoint_race",
+    "capture_radius_m": 1000,
+    "courses": {
+      "A": [
+        {"lat": 14.6, "lon": 87.6, "alt_m": 7000},
+        {"lat": 14.8, "lon": 88.0, "alt_m": 7500},
+        {"lat": 14.6, "lon": 88.4, "alt_m": 7000},
+        {"lat": 14.9, "lon": 88.8, "alt_m": 7500},
+        {"lat": 14.7, "lon": 89.2, "alt_m": 7000}
+      ],
+      "B": [
+        {"lat": 15.4, "lon": 88.4, "alt_m": 7000},
+        {"lat": 15.2, "lon": 88.0, "alt_m": 7500},
+        {"lat": 15.4, "lon": 87.6, "alt_m": 7000},
+        {"lat": 15.1, "lon": 87.2, "alt_m": 7500},
+        {"lat": 15.3, "lon": 86.8, "alt_m": 7000}
+      ]
+    }
+  }
+}

@@ -8,6 +8,8 @@ from pathlib import Path
 
 from aircraft.control.flight_controller import FlightController, Target, load_config
 from aircraft.control.step_tests import STEP_TESTS, run_step_test, save_plot
+from aircraft.scenarios.loader import PRESET_IDS, ScenarioError, load_preset, load_scenario
+from aircraft.scenarios.validator import Problem
 from aircraft.simulation.geo import LatLon, distance_m
 from aircraft.simulation.jsbsim_engine import (
     DEFAULT_DT_S,
@@ -16,6 +18,7 @@ from aircraft.simulation.jsbsim_engine import (
     EngineError,
     StartState,
 )
+from aircraft.simulation.world import World
 
 PRINT_EVERY_S = 10
 PLOT_FOLDER = Path(__file__).parents[2] / "data" / "step_tests"
@@ -88,6 +91,72 @@ def step_tests(folder: Path) -> None:
     print(f"Plots saved in {folder.resolve()}")
 
 
+def validate_file(path: Path) -> int:
+    """Check one scenario file and list every problem in it."""
+    try:
+        loaded = load_scenario(path)
+    except ScenarioError as error:
+        print(f"{path.name}: NOT VALID")
+        _print_problems("Error", error.errors)
+        return 1
+    print(f"{path.name}: valid ({loaded.scenario.name})")
+    _print_problems("Warning", loaded.warnings)
+    return 0
+
+
+def _print_problems(kind: str, problems: tuple[Problem, ...]) -> None:
+    for problem in problems:
+        print(f"  {kind}: {problem.field}: {problem.message}")
+
+
+def run_preset(preset_id: str, seconds: float) -> None:
+    """Fly a preset with every jet holding its start height, heading and speed."""
+    loaded = load_preset(preset_id)
+    scenario = loaded.scenario
+    world = World(scenario)
+    config = load_config()
+    first = world.states
+    controllers = {
+        aircraft_id: FlightController(config, throttle)
+        for aircraft_id, throttle in world.trim_throttles.items()
+    }
+    targets = {
+        aircraft.id: Target(
+            aircraft.start.alt_m, aircraft.start.heading_deg, aircraft.start.speed_mps
+        )
+        for aircraft in scenario.aircraft
+    }
+    for _ in range(max(1, round(seconds / DEFAULT_DT_S))):
+        states = world.states
+        world.step(
+            {
+                aircraft_id: controller.step(targets[aircraft_id], states[aircraft_id]).controls
+                for aircraft_id, controller in controllers.items()
+            }
+        )
+
+    wind = scenario.environment
+    print(scenario.name)
+    _print_problems("Warning", loaded.warnings)
+    print(f"Wind {wind.wind_mps:g} m/s from {wind.wind_from_deg:g} degrees")
+    for carrier in world.carriers:
+        print(f"Carrier {carrier.id} supports {carrier.supports}: {carrier.lat}, {carrier.lon}")
+    print()
+    print(
+        "aircraft  time_s      lat      lon   alt_m  heading_deg  speed_mps  ground_mps  "
+        "fuel_kg  flown_km"
+    )
+    for aircraft in scenario.aircraft:
+        start = first[aircraft.id]
+        for time_s, state in ((0.0, start), (world.sim_time_s, world.states[aircraft.id])):
+            flown = distance_m(LatLon(start.lat, start.lon), LatLon(state.lat, state.lon))
+            print(
+                f"{aircraft.id:8} {time_s:7.1f} {state.lat:8.4f} {state.lon:8.4f} "
+                f"{state.alt_m:7.1f} {state.heading_deg:12.1f} {state.speed_mps:10.1f} "
+                f"{state.ground_speed_mps:11.1f} {state.fuel_kg:8.1f} {flown / 1000:9.2f}"
+            )
+
+
 def _seconds(value: float | None) -> str:
     return "never" if value is None else f"{value:.1f}"
 
@@ -122,9 +191,19 @@ def main(argv: list[str] | None = None) -> int:
     fly_parser.add_argument("--no-afterburner", action="store_true", help="never use afterburner")
     step_parser = commands.add_parser("step-tests", help="test the controller and save plots")
     step_parser.add_argument("--out", type=Path, default=PLOT_FOLDER, help="folder for the plots")
+    validate_parser = commands.add_parser("validate", help="check a scenario file")
+    validate_parser.add_argument("file", type=Path)
+    run_parser = commands.add_parser("run", help="fly a preset with both jets holding course")
+    run_parser.add_argument("preset", choices=PRESET_IDS)
+    run_parser.add_argument("--seconds", type=_positive, default=60, help="simulated time")
     args = parser.parse_args(argv)
 
     try:
+        if args.command == "validate":
+            return validate_file(args.file)
+        if args.command == "run":
+            run_preset(args.preset, args.seconds)
+            return 0
         if args.command == "step-tests":
             step_tests(args.out)
             return 0
@@ -135,7 +214,7 @@ def main(argv: list[str] | None = None) -> int:
             speed_mps=start.speed_mps if args.to_speed_mps is None else args.to_speed_mps,
         )
         fly(start, args.fuel_kg, target, not args.no_afterburner, args.seconds)
-    except (EngineError, ValueError) as error:
+    except (EngineError, OSError, ValueError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
     return 0
