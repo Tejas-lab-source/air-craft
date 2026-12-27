@@ -21,8 +21,8 @@ from aircraft.evaluation.compare import (
 from aircraft.evaluation.report import write_report
 from aircraft.evaluation.score import fly_all
 from aircraft.rl.episode import Summary
+from aircraft.rl.jobs import load_training_config
 from aircraft.rl.tasks import TRAINING_SEEDS, VALIDATION_SEEDS
-from aircraft.rl.train import load_training_config
 from aircraft.storage.files import model_folder
 from tests.test_env import summary
 

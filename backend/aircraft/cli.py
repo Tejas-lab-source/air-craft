@@ -418,6 +418,14 @@ def main(argv: list[str] | None = None) -> int:
     sense_parser.add_argument("--seed", type=_count, default=42, help="for the sensor errors")
     baseline_parser.add_argument("--calm", action="store_true", help="switch the wind off")
     training_cli.add_commands(commands)
+    serve_parser = commands.add_parser("serve", help="start the API server on this computer")
+    serve_parser.add_argument("--port", type=int, default=8000)
+    live_parser = commands.add_parser("live", help="test client: start a run and print live data")
+    live_parser.add_argument("preset", choices=PRESET_IDS)
+    live_parser.add_argument("--seconds", type=_positive, default=20, help="how long to watch")
+    live_parser.add_argument("--speed", type=float, default=1.0, help="0.5 to 8")
+    live_parser.add_argument("--play", choices=("A", "B"), help="fly this jet and see its view")
+    live_parser.add_argument("--port", type=int, default=8000)
     args = parser.parse_args(argv)
 
     try:
@@ -435,6 +443,16 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.command in ("train", "score", "hold", "models", "tune-rules"):
             training_cli.run_command(args)
+            return 0
+        if args.command == "serve":
+            from aircraft.api.main import serve  # the web libraries are only needed here
+
+            serve(args.port)
+            return 0
+        if args.command == "live":
+            from aircraft.api.client import watch_live
+
+            watch_live(args.preset, args.seconds, args.speed, args.play, args.port)
             return 0
         if args.command == "sense":
             sense_preset(args.preset, args.seconds, args.seed, args.every)

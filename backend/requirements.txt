@@ -27,6 +27,19 @@ networkx==3.7
 setuptools==84.2.1
 sympy==1.14.0
 
+# API server
+fastapi==0.168.5
+uvicorn==0.58.0
+websockets==17.4  # also used by the test client
+psutil==7.2.2  # ends the workers of a child process, on Windows and Linux alike
+annotated-doc==0.0.7
+anyio==4.16.0
+click==8.5.1
+h11==0.16.0
+idna==3.22
+opentelemetry-api==1.46.2
+starlette==1.11.2
+
 # Plots for the step tests
 matplotlib==3.11.2
 contourpy==1.4.0
@@ -42,6 +55,7 @@ tzdata==2026.6
 pytest==9.2.0
 ruff==0.17.8
 mypy==2.5.0
+httpx2==2.18.2  # for FastAPI's test client
 
 # Needed by the tools above
 ast_serialize==0.13.1

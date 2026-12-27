@@ -12,15 +12,15 @@ from aircraft.contracts.training import ModelCard, TrainingConfig
 from aircraft.pilots.base import Observation
 from aircraft.pilots.model import ModelPilot
 from aircraft.rl.curves import save_curves
-from aircraft.rl.network import load_network
-from aircraft.rl.train import (
-    Trainer,
+from aircraft.rl.jobs import (
     ask_job,
     create_job,
     load_training_config,
     read_job,
     read_progress,
 )
+from aircraft.rl.network import load_network
+from aircraft.rl.train import Trainer
 from aircraft.sensors.suite import Tracks
 from aircraft.simulation.runner import Simulation
 from aircraft.storage.files import job_folder, model_folder, policy_file
