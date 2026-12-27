@@ -259,6 +259,7 @@ def summary(**changes: Any) -> Summary:  # noqa: ANN401
         seed=1,
         reason="time_limit",
         reward=0,
+        honest_reward=0,
         parts={"height": 0},
         decisions=1200,
         time_s=120,

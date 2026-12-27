@@ -26,6 +26,9 @@ class WaypointReward(Message):
     version: Annotated[int, Field(ge=1)]
     progress_per_km: Positive
     fuel_per_kg: Penalty
+    fuel_counted: Literal["burned", "needed"] = "burned"
+    """"needed" is what the thrust costs in a real engine. JSBSim burns less when the throttle is
+    pumped, so counting the burned fuel would reward a trick. See docs/fuel_loophole.md."""
     time_per_decision: Penalty
     smoothness: Penalty
     limit: Penalty
@@ -87,6 +90,9 @@ class WaypointFlown(Flown):
     progress_m: float
     """How much closer to the waypoint that was the goal at the start of the decision."""
     fuel_kg: float
+    """What left the tanks."""
+    fuel_needed_kg: float
+    """What the thrust really costs."""
     waypoints_reached: int
     too_close: bool
 
@@ -99,9 +105,10 @@ class HoldFlown(Flown):
 
 
 def waypoint_reward(flown: WaypointFlown, config: WaypointReward) -> Parts:
+    fuel_kg = flown.fuel_kg if config.fuel_counted == "burned" else flown.fuel_needed_kg
     return {
         "progress": config.progress_per_km * flown.progress_m / 1000,
-        "fuel": config.fuel_per_kg * flown.fuel_kg,
+        "fuel": config.fuel_per_kg * fuel_kg,
         "time": config.time_per_decision,
         "smoothness": config.smoothness * roughness(flown.action, flown.previous_action),
         "limits": config.limit if flown.limit_exceeded else 0.0,
