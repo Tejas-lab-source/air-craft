@@ -39,7 +39,7 @@ Evaluate. If its score is clearly above the tuned rules pilot's, you may accept 
   pause does not count. The last check of the finished pilot comes on top.
 - Training, evaluations and comparisons run with a lower priority, so a live flight goes first. It can
   still stutter.
-- Closing the server window pauses a training. "Go on" continues from the saved copy.
+- Closing the server window pauses a training. "Resume" continues from the saved copy.
 
 ## What the charts tell
 

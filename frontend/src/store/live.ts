@@ -115,7 +115,7 @@ export const useLive = create<LiveState>()((set, get) => {
         onLost: () => set({ connection: "reconnecting" }),
         onUnknownRun: () => {
           localStorage.removeItem(REMEMBERED_RUN);
-          set({ connection: "gone", error: "The server was restarted, so this run is over" });
+          set({ connection: "gone", error: "The server was restarted, so this race is over" });
         },
       });
     },

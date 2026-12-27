@@ -32,7 +32,7 @@ export function JetPanel({ id }: { id: AircraftId }) {
     return (
       <section className={`panel jet of-${id}`} aria-label={`Jet ${id}`}>
         <h2>Jet {id}</h2>
-        <p className="hint">Live values appear here when a run starts.</p>
+        <p className="hint">Live values appear here when a race starts.</p>
       </section>
     );
   }

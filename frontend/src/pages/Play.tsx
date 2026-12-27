@@ -39,7 +39,7 @@ function Race() {
         <output className="run-clock">{clock(time)}</output>
         {phase === "paused" ? (
           <button type="button" className="primary" onClick={resume}>
-            Go on
+            Resume
           </button>
         ) : (
           <button
@@ -83,10 +83,10 @@ function Race() {
       )}
       {phase === "paused" && (
         <Cover title="Paused" text={pauseReason}>
-          <button type="button" className="primary" onClick={resume}>
-            Go on
+          <button type="button" className="primary" autoFocus onClick={resume}>
+            Resume
           </button>
-          <p className="hint">All keys are released. The race goes on after a countdown.</p>
+          <p className="hint">All keys are released. The race resumes after a countdown.</p>
         </Cover>
       )}
       {isLost && !isOver && (
@@ -153,7 +153,7 @@ function Result() {
       )}
       {replayError !== null && <p className="error-text">{replayError}</p>}
       <div className="buttons">
-        <button type="button" className="primary" onClick={() => void restart()}>
+        <button type="button" className="primary" autoFocus onClick={() => void restart()}>
           Race again
         </button>
         <button

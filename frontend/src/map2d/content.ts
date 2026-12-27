@@ -73,7 +73,7 @@ export function markers(view: MapView): MarkerView[] {
         kind: "radius",
         owner,
         label: "",
-        title: "Drag to change the carrier's radar radius",
+        title: "Drag to change the ship's radar range",
         path: `carriers[${i}].radar_km`,
       });
     }

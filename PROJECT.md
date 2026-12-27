@@ -4,7 +4,7 @@ This file is the single source of truth for the project. It says what to build, 
 
 - **Owner:** Tejas
 - **Repository:** `air-craft`
-- **Status:** milestones 0 to 10 done, milestone 11 in review. See [section 24](#24-progress-log) for live progress.
+- **Status:** milestones 0 to 11 done, milestone 12 part A in review. See [section 24](#24-progress-log) for live progress.
 - **Written:** 27 December 2026
 
 **How to read the labels**
@@ -1170,8 +1170,8 @@ Update this table in every pull request.
 | 8 | Done | 27 Dec 2026 | REST, WebSocket, live runs in their own process, human pilot, view filter, `cli serve` and the test client `cli live`. Details in `docs/api.md`. **For the owner to approve:** the new end reason `stopped`, the messages `player_state` and `status`, and that `Pilot.decide` may also return an assist target or direct controls (sections 8 and 13.1 leave these open). The reward version 3 follow-up of milestone 7 was paused for this and came with milestone 11 |
 | 9 | Done | 27 Dec 2026 | Frontend project, generated types, setup panel, 2D map and live runs on page 2, and `start.cmd`. Details in `docs/frontend.md`. Part B: 3D view with six cameras, replay with timeline, control surfaces in the snapshot and fuel totals for a page that connects. Details in `docs/view3d.md`. **Not measured yet:** the speed on the owner's laptop. **For the owner to approve:** Terra Draw and drei are not used, React Router was added |
 | 10 | Done | 27 Dec 2026 | Page 3: start screen, assisted flying by keyboard, direct flying by gamepad, waypoint guide, round radar, spectator map with a second window, pause and result. New scenario `quick_race`, beside the six presets. Details in `docs/play.md`. **Key to picture:** about 62 ms at 60 pictures per second, but about 146 ms on the build machine in a normal window, which draws only 25 per second without a graphics card. **Not measured yet:** the owner's laptop, and a real gamepad |
-| 11 | Built, waiting for owner's review | 27 Dec 2026 | Page 4: model list, details with curves, comparison, new training, live training and evaluation. Reward version 3 (honest fuel) is in and judges all models now; with it `waypoint-1` scores 110.9 and the tuned rules pilot 114.1. Details in `docs/training_page.md` and `docs/fuel_loophole.md`. **Not done on purpose:** no full training with version 3; the owner starts it from the page |
-| 12 | Not started | | |
+| 11 | Done | 27 Dec 2026 | Page 4: model list, details with curves, comparison, new training, live training and evaluation. Reward version 3 (honest fuel) is in and judges all models now; with it `waypoint-1` scores 110.9 and the tuned rules pilot 114.1. Details in `docs/training_page.md` and `docs/fuel_loophole.md`. **Not done on purpose:** no full training with version 3; the owner starts it from the page |
+| 12 | Part A built, waiting for owner's review | 27 Dec 2026 | Page 1, one review of all pages, a new README, `docs/realism.md` and a full test of the whole journey in a real browser. Every VERIFIED value was measured again; the differences between this file and the code are listed in `docs/spec_check.md` **for the owner to approve**. **Not started:** part B, stage 4 training with two jets. **Not measured yet:** the owner's laptop |
 | 13 | Not started | | |
 
 ---

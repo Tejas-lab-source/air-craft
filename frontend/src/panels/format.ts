@@ -35,7 +35,7 @@ const REASON_TEXT: Record<EndReason, string> = {
   left_map: "A jet left the battle area",
   fuel_empty: "A jet ran out of fuel",
   time_limit: "The time limit was reached",
-  stopped: "The run was stopped",
+  stopped: "The race was stopped",
   simulation_error: "The simulation reported an error",
 };
 
@@ -57,7 +57,7 @@ const EVENT_TEXT: Record<RunEvent["name"], string> = {
   limit_exceeded: "exceeded a flight limit",
   left_map: "left the battle area",
   crashed: "crashed",
-  run_ended: "Run ended",
+  run_ended: "Race ended",
 };
 
 const WARNINGS: readonly RunEvent["name"][] = [

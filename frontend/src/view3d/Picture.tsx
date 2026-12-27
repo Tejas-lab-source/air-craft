@@ -74,7 +74,7 @@ function FrameRate({ clock }: { clock: Clock }) {
       since = now;
     });
   }, [clock]);
-  return <output className="fps">{text} pictures per second</output>;
+  return <output className="fps">{text} frames per second</output>;
 }
 
 /** Without WebGL, only this part of the page fails. */
@@ -89,7 +89,7 @@ class Guard extends Component<{ children: ReactNode }, { error: string | null }>
     if (this.state.error === null) return this.props.children;
     return (
       <p className="cover error-text">
-        The 3D view cannot start here. The map still works. ({this.state.error})
+        The 3D view cannot start in this browser. Races still run without it.
       </p>
     );
   }

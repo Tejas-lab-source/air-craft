@@ -21,28 +21,39 @@ export function recordingDate(run_id: string): string {
 }
 
 export function RecordingList() {
-  const { list, loading, error, loadList, open, recording } = useReplay();
+  const { list, error, loadList } = useReplay();
   useEffect(() => void loadList(), [loadList]);
   return (
     <Group title="Recordings">
       {error !== null && <p className="error-text">{error}</p>}
       {list === null && error === null && <p className="hint loading">Loading recordings</p>}
       {list?.length === 0 && <p className="hint">No recordings yet. Every race is recorded.</p>}
-      <ul className="recordings">
-        {list?.map((entry) => (
-          <li key={entry.run_id}>
-            <button
-              type="button"
-              disabled={loading !== null}
-              aria-current={recording?.header.run_id === entry.run_id}
-              onClick={() => void open(entry.run_id)}
-            >
-              <RecordingText entry={entry} isLoading={loading === entry.run_id} />
-            </button>
-          </li>
-        ))}
-      </ul>
+      <RecordingButtons list={list ?? []} />
     </Group>
+  );
+}
+
+export function RecordingButtons(props: { list: RecordingInfo[]; onOpened?(): void }) {
+  const { loading, open, recording } = useReplay();
+  const choose = async (id: string) => {
+    await open(id);
+    if (useReplay.getState().recording?.header.run_id === id) props.onOpened?.();
+  };
+  return (
+    <ul className="recordings">
+      {props.list.map((entry) => (
+        <li key={entry.run_id}>
+          <button
+            type="button"
+            disabled={loading !== null}
+            aria-current={recording?.header.run_id === entry.run_id}
+            onClick={() => void choose(entry.run_id)}
+          >
+            <RecordingText entry={entry} isLoading={loading === entry.run_id} />
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 

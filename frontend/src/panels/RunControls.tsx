@@ -38,7 +38,7 @@ function BeforeRun() {
     } catch (reason) {
       const isBusy = reason instanceof ApiError && reason.code === "run_active";
       setIsBlocked(isBusy && hasLeftoverRace());
-      setError(isBusy ? "Another run is still going on. Stop it first." : messageOf(reason));
+      setError(isBusy ? "Another race is still running. Stop it first." : messageOf(reason));
     } finally {
       useSetup.setState({ busy: null });
     }
@@ -60,7 +60,7 @@ function BeforeRun() {
       </p>
       {isBlocked && (
         <button type="button" onClick={() => void endLeftoverRace().then(start)}>
-          End the race of page 3 and start
+          End the race on Play and start
         </button>
       )}
     </>

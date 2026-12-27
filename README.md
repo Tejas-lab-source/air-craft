@@ -1,15 +1,30 @@
 # Air-Craft
 
-A 3D aircraft simulation platform. JSBSim calculates the flight physics, Python
-runs the simulation, and a React page shows it.
+Two jets race around their waypoints over the Bay of Bengal. You can watch them, race against them, or teach
+a new pilot to fly. It all runs on your own computer.
 
-The full design is in [PROJECT.md](PROJECT.md). Milestones 0 to 11 are built:
-two F-16s race around their waypoints, flown by rules or by a network that learned to fly, and every race can be replayed.
+![The start page](docs/images/home.webp)
+
+- **The flight is real physics.** JSBSim, a well-known flight simulator, calculates it 120 times a second.
+- **Three kinds of pilots:** simple rules, a network that learned to fly, or you.
+- **Every race is recorded**, so you can watch it again from any side.
+
+It is a learning project with clear limits. **The AI does not beat the rules pilot yet.** Read
+[what is realistic and what is not](docs/realism.md).
+
+| Simulate: set up, watch, replay | Play: fly yourself | Train: teach and test |
+|---|---|---|
+| ![Simulate](docs/images/simulate.webp) | ![Play](docs/images/play.webp) | ![Train](docs/images/train.webp) |
 
 ## Install on Windows
 
-You need [Python 3.12](https://www.python.org/downloads/), [Node.js 24 LTS](https://nodejs.org) and Git.
-In PowerShell:
+You need about 3 GB of free space and these three programs:
+
+1. [Python 3.12](https://www.python.org/downloads/)
+2. [Node.js 24 LTS](https://nodejs.org)
+3. [Git](https://git-scm.com/downloads)
+
+Open **PowerShell** and run these lines one after another:
 
 ```powershell
 git clone https://github.com/Tejas-lab-source/air-craft.git
@@ -21,12 +36,42 @@ cd ..
 npm.cmd ci --prefix frontend
 ```
 
-If PowerShell refuses to run `Activate.ps1`, allow scripts for this window only
-and try again:
+## Start
+
+In the `air-craft` folder:
 
 ```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+.\start.cmd
 ```
+
+The browser opens by itself. Keep the PowerShell window open: it is the server. Press `Ctrl+C` in it to stop.
+
+## Your first flight in five minutes
+
+1. **Watch a race.** Choose **Simulate**, then press **Start race**. Press **4×** to make it faster. The map shows
+   where the jets are; the 3D view follows jet A.
+2. **Look around.** Try **Cockpit**, **Side** and **Fly-by** above the 3D view. Press **B** to follow the other jet.
+3. **Watch it again.** Press **Stop**, then **Watch the replay**. Drag the timeline to any moment.
+4. **Fly yourself.** Choose **Play** and press **Start race**. After the countdown, hold `←` or `→` to turn and
+   `↑` or `↓` to climb or descend. `W` is faster and `S` is slower. Follow the arrow at the top to waypoint 1.
+5. **Take a break** with `P`.
+
+A new installation has no trained models. The rules pilot always works, and **Train** makes your first model.
+Training is long: plan about an hour for each model.
+
+## Common problems
+
+| What you see | What to do |
+|---|---|
+| `Activate.ps1 cannot be loaded because running scripts is disabled` | Run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned`, then try again. It counts for this window only |
+| `py` is not found, or it finds no Python 3.12 | Install Python 3.12 from python.org and open a new PowerShell window |
+| `npm.ps1 cannot be loaded` | Type `npm.cmd` instead of `npm` |
+| "Server not connected" at the top right | The PowerShell window with `start.cmd` was closed. Start it again; the page connects by itself |
+| A port is already in use (8000 or 5173) | Air-Craft is still running in another window. Close that one first |
+| "Another race is still running" | Stop the race on Simulate, or end the one on Play |
+| The 3D view or the map stays empty | Use a new version of Chrome, Edge or Firefox and switch on hardware acceleration in its settings |
+| The picture is not smooth | On Simulate or Play, open **View settings** and switch off **High quality**. Pause a running training |
+| No models in the list | They are not part of the download. Train one, or unpack a zip of models into the `data` folder |
 
 ## Install on Linux
 
@@ -36,108 +81,19 @@ cd air-craft/backend
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-cd ..
-npm ci --prefix frontend
+npm ci --prefix ../frontend
+python -m aircraft.cli start
 ```
 
-## Run the page
+## More to read
 
-On Windows, from the project folder. It starts the server and the page, and opens the browser:
+**Begin here:** [the pages](docs/frontend.md) · [what is realistic](docs/realism.md) ·
+[command line and checks](docs/command_line.md) · [the full design](PROJECT.md)
 
-```
-.\start.cmd
-```
-
-On Linux, from `backend` with the environment active: `python -m aircraft.cli start`.
-See [The web page](docs/frontend.md).
-
-## Run from the command line
-
-Run everything from the `backend` folder with the environment active.
-
-```
-python -m aircraft.cli fly --seconds 60
-```
-
-Fly to 8,000 m and heading 120:
-
-```
-python -m aircraft.cli fly --to-alt-m 8000 --to-heading-deg 120
-```
-
-Run the controller's step tests and save a plot of each in `data/step_tests` (about 25 seconds):
-
-```
-python -m aircraft.cli step-tests
-```
-
-Check a scenario file:
-
-```
-python -m aircraft.cli validate ../scenarios/presets/preset_4.json
-```
-
-Fly a preset as a race, then replay it as a table and a map:
-
-```
-python -m aircraft.cli run preset_4 --a rules --b rules --seed 42
-python -m aircraft.cli replay preset_4_rules_rules_42
-```
-
-See what each jet detects, and from which source:
-
-```
-python -m aircraft.cli sense preset_4
-```
-
-Train a network to hold height, heading and speed, and watch it fly. See [Training](docs/training.md):
-
-```
-python -m aircraft.cli train start hold-1 --stage 1
-python -m aircraft.cli hold model:hold-1
-```
-
-Start the API server, then watch a live run from a second terminal. See [API server](docs/api.md):
-
-```
-python -m aircraft.cli serve
-python -m aircraft.cli live preset_4
-```
-
-`python -m aircraft.cli fly --help` lists the other options.
-
-## Test
-
-`pytest` runs everything. `pytest -m "not slow"` leaves out the longest tests.
-
-```
-pytest
-ruff check .
-ruff format --check .
-mypy
-```
-
-## Documentation
-
-- [JSBSim engine](docs/jsbsim_engine.md)
-- [Flight Controller](docs/flight_controller.md)
-- [JSON messages](docs/contracts.md)
-- [Scenarios](docs/scenarios.md)
-- [World and wind](docs/world.md)
-- [Radar, god mode and jamming](docs/sensors.md)
-- [Pilots](docs/pilots.md)
-- [Race loop, events and endings](docs/race.md)
-- [Recordings](docs/recording.md)
-- [Baseline of the rules pilot](docs/baseline.md)
-- [Evaluation and model registry](docs/evaluation.md)
-- [Training](docs/training.md) and the [training log](docs/training_log.md)
-- [The web page](docs/frontend.md)
-- [3D view and replay](docs/view3d.md)
-- [Play](docs/play.md)
-- [Models and training page](docs/training_page.md)
-- [The fuel loophole, and honest fuel](docs/fuel_loophole.md)
-- [API server, live runs and processes](docs/api.md)
-- [Observation](docs/observation.md)
-- [Units](docs/units.md)
-- [Geography](docs/geo.md)
-- [Measured values compared with PROJECT.md](docs/measurements.md)
+| Topic | Pages |
+|---|---|
+| Using it | [Start page](docs/home.md), [3D view and replay](docs/view3d.md), [Play](docs/play.md), [Models and training](docs/training_page.md) |
+| Flying | [JSBSim engine](docs/jsbsim_engine.md), [Flight Controller](docs/flight_controller.md), [World and wind](docs/world.md), [Units](docs/units.md), [Geography](docs/geo.md) |
+| Racing | [Scenarios](docs/scenarios.md), [Radar, god mode and jamming](docs/sensors.md), [Pilots](docs/pilots.md), [Race loop](docs/race.md), [Recordings](docs/recording.md) |
+| Learning | [Observation](docs/observation.md), [Training](docs/training.md), [Training log](docs/training_log.md), [Evaluation](docs/evaluation.md), [Fuel loophole](docs/fuel_loophole.md), [Baseline](docs/baseline.md) |
+| Building | [API server](docs/api.md), [JSON messages](docs/contracts.md), [Measured values](docs/measurements.md), [PROJECT.md against the code](docs/spec_check.md) |

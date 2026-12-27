@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ServerBanner } from "../panels/ServerBanner";
 import { api, messageOf } from "../services/api";
 import { usePlayer, type Choice } from "../store/player";
 import { useServer } from "../store/server";
@@ -34,6 +35,7 @@ export function StartScreen() {
   const needsPad = choice.mode === "direct" && pad === null;
   return (
     <main className="play-start">
+      <ServerBanner />
       <form
         className="panel"
         onSubmit={(event) => {
@@ -122,9 +124,6 @@ export function StartScreen() {
             The computer is working on {busy}. The race can stutter until that is over.
           </p>
         )}
-        {server === "offline" && (
-          <p className="error-text">The server does not answer. Start it with start.cmd.</p>
-        )}
         <button
           type="submit"
           className="primary"
@@ -139,7 +138,7 @@ export function StartScreen() {
         <h2>During the race</h2>
         <table className="keys">
           <tbody>
-            <Row keys={["P"]} text="Pause or go on" />
+            <Row keys={["P"]} text="Pause or resume" />
             <Row keys={["C"]} text="Next camera" />
           </tbody>
         </table>
