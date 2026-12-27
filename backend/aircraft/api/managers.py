@@ -16,7 +16,7 @@ from aircraft.contracts.api import RunView
 from aircraft.contracts.base import AircraftId, Message
 from aircraft.contracts.commands import Command, PauseCommand, ResumeCommand, StopCommand
 from aircraft.contracts.events import Event
-from aircraft.contracts.live import RunState, RunStatus
+from aircraft.contracts.live import FuelTotals, RunState, RunStatus
 from aircraft.contracts.recording import RunResult
 from aircraft.contracts.run_request import RunRequest
 from aircraft.contracts.scenario import Scenario
@@ -48,6 +48,10 @@ class Watcher:
         if shown is not None:
             self.mailbox.put_important(shown.model_dump_json())
 
+    def show_fuel(self, fuel: FuelTotals) -> None:
+        if self.player is None:  # it tells about both jets
+            self.mailbox.put_important(fuel.model_dump_json())
+
     def show_snapshot(self, snapshot: Snapshot) -> None:
         shown = snapshot if self.player is None else player_snapshot(snapshot, self.player)
         self.mailbox.put_snapshot(shown.model_dump_json())
@@ -68,6 +72,7 @@ class LiveRun:
         self.error: str | None = None
         self._events: list[Event] = []
         self._snapshot: Snapshot | None = None
+        self._fuel: FuelTotals | None = None
         self._watchers: set[Watcher] = set()
         self._paused_by_absence = False
         self._loop = asyncio.get_running_loop()
@@ -97,6 +102,8 @@ class LiveRun:
         """A new browser gets the present state and all events so far, then everything new."""
         for event in self._events:
             watcher.show_event(event)
+        if self._fuel is not None:
+            watcher.show_fuel(self._fuel)
         if self._snapshot is not None:
             watcher.show_snapshot(self._snapshot)
         watcher.mailbox.put_important(self.status.model_dump_json())
@@ -143,6 +150,8 @@ class LiveRun:
                 message = Snapshot.model_validate_json(text)
             elif kind == "event":
                 message = Event.model_validate_json(text)
+            elif kind == "fuel":
+                message = FuelTotals.model_validate_json(text)
             elif kind == "status":
                 message = RunStatus.model_validate_json(text)
             elif kind == "result":
@@ -164,6 +173,10 @@ class LiveRun:
             self._events.append(message)
             for watcher in self._watchers:
                 watcher.show_event(message)
+        elif isinstance(message, FuelTotals):
+            self._fuel = message
+            for watcher in self._watchers:
+                watcher.show_fuel(message)
         elif isinstance(message, RunStatus):
             self._set_status(message)
         elif isinstance(message, RunResult):

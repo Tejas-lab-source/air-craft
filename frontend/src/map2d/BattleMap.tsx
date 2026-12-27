@@ -1,24 +1,14 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
-import { useLive } from "../store/live";
+import { onFrame, type Moment } from "../store/clock";
 import { useSetup } from "../store/setup";
-import { jetsAtStart, moveMarker, type MapView } from "./content";
+import { useShown } from "../store/shown";
+import { moveMarker, type MapView } from "./content";
 import type { Point } from "./geo";
 import { MapScene } from "./scene";
 
 const SHAPES_EVERY_MS = 100;
-
-/** What the map shows now: the setup, or the run 67 ms ago. */
-function currentView(now: number): MapView | null {
-  const live = useLive.getState();
-  if (live.scenario === null) {
-    const { scenario } = useSetup.getState();
-    if (scenario === null) return null;
-    return { scenario, jets: jetsAtStart(scenario), trails: { A: [], B: [] }, locked: false };
-  }
-  const jets = live.frames.sample(now) ?? jetsAtStart(live.scenario);
-  return { scenario: live.scenario, jets, trails: live.frames.trails, locked: true };
-}
+const NO_TRAILS = { A: [], B: [] };
 
 export function BattleMap() {
   const container = useRef<HTMLDivElement>(null);
@@ -26,7 +16,7 @@ export function BattleMap() {
   const pointer = useRef<HTMLSpanElement>(null);
   const [canDraw] = useState(() => document.createElement("canvas").getContext("webgl2") !== null);
   const loads = useSetup((state) => state.loads);
-  const runScenario = useLive((state) => state.scenario);
+  const runScenario = useShown().scenario;
 
   useEffect(() => {
     const showPointer = ({ lat, lon }: Point) => {
@@ -41,26 +31,28 @@ export function BattleMap() {
     scene.current = map;
 
     // Outside React, because this happens at every frame.
-    let frame = 0;
+    let last: Moment | null = null;
     let lastShapes = 0;
-    let lastSetup: unknown = null;
-    const draw = (now: number) => {
-      frame = requestAnimationFrame(draw);
-      const isLive = useLive.getState().scenario !== null;
-      const setup = useSetup.getState().scenario;
-      if (!isLive && setup === lastSetup) return; // nothing has changed
-      lastSetup = isLive ? null : setup;
-      const view = currentView(now);
-      if (view === null) return;
+    const stop = onFrame((moment, now) => {
+      const isSame = last?.scenario === moment.scenario && last.state === moment.state;
+      if (isSame && last?.mode === moment.mode) return;
+      const isNew = last?.mode !== moment.mode || moment.mode === "setup";
+      const isDue = isNew || now - lastShapes > SHAPES_EVERY_MS;
+      const { scenario, state } = moment;
+      const view: MapView = {
+        scenario,
+        jets: state.aircraft,
+        trails: isDue ? moment.trails() : NO_TRAILS,
+        locked: moment.mode !== "setup",
+      };
       map.drawMarkers(view);
-      if (!isLive || now - lastShapes > SHAPES_EVERY_MS) {
-        lastShapes = now;
-        map.drawShapes(view);
-      }
-    };
-    frame = requestAnimationFrame(draw);
+      if (!isDue) return; // `last` stays, so a pause still gets its final picture
+      last = moment;
+      lastShapes = now;
+      map.drawShapes(view);
+    });
     return () => {
-      cancelAnimationFrame(frame);
+      stop();
       scene.current = null;
       map.destroy();
     };
@@ -73,7 +65,7 @@ export function BattleMap() {
   }, [loads, runScenario]);
 
   const showArea = () => {
-    const area = (useLive.getState().scenario ?? useSetup.getState().scenario)?.map;
+    const area = (runScenario ?? useSetup.getState().scenario)?.map;
     if (area) scene.current?.showArea(area);
   };
 

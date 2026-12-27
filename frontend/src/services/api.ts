@@ -3,6 +3,7 @@ import type {
   ErrorReply,
   Health,
   ModelView,
+  RecordingInfo,
   RunRequest,
   RunView,
   Scenario,
@@ -33,7 +34,7 @@ export class OfflineError extends Error {
   }
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function ask(method: string, path: string, body?: unknown): Promise<Response> {
   let response: Response;
   try {
     response = await fetch(`${API_URL}/api${path}`, {
@@ -50,7 +51,11 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     const unknown = { error: "unknown", field: null, message: `Server error ${response.status}` };
     throw new ApiError(response.status, reply?.message ? reply : unknown);
   }
-  return (await response.json()) as T;
+  return response;
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  return (await (await ask(method, path, body)).json()) as T;
 }
 
 export const api = {
@@ -62,6 +67,9 @@ export const api = {
   save: (scenario: Scenario) => request<ScenarioSaved>("POST", "/scenarios", scenario),
   models: () => request<ModelView[]>("GET", "/models"),
   startRun: (run: RunRequest) => request<RunView>("POST", "/runs", run),
+  recordings: () => request<RecordingInfo[]>("GET", "/recordings"),
+  /** All lines of a recording as text. */
+  recording: async (id: string) => (await ask("GET", `/recordings/${id}`)).text(),
   run: (id: string) => request<RunView>("GET", `/runs/${id}`),
 };
 

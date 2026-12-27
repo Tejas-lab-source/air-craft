@@ -28,3 +28,9 @@ export type Snapshot = Schemas["Snapshot"];
 export type SpectatorMessage = Schemas["SpectatorMessage"];
 
 export const AIRCRAFT_IDS: readonly AircraftId[] = ["A", "B"];
+
+export type FuelTotals = Schemas["FuelTotals"];
+export type RecordingHeader = Schemas["RecordingHeader"];
+export type RecordingInfo = Schemas["RecordingInfo"];
+export type RecordingLine = Schemas["RecordingLine"];
+export type RunResult = Schemas["RunResult"];

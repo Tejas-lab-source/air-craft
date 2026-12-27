@@ -24,6 +24,20 @@ class RunStatus(Message):
     slower_than_real_time: bool
 
 
+class JetLegs(Message):
+    id: AircraftId
+    legs_kg: tuple[NotNegative, ...]
+    """Fuel burned on each finished leg, added up at every physics step. The leg that is being
+    flown is not in it: it is the fuel at the start, minus these, minus the fuel left now."""
+
+
+class FuelTotals(Message):
+    """Sent to spectators when they connect, and after every waypoint."""
+
+    type: Literal["fuel"]
+    aircraft: tuple[JetLegs, ...]
+
+
 class PlayerAircraft(Message):
     """The player's own jet. Every field is listed on purpose: see api/view_filter.py."""
 

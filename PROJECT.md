@@ -4,7 +4,7 @@ This file is the single source of truth for the project. It says what to build, 
 
 - **Owner:** Tejas
 - **Repository:** `air-craft`
-- **Status:** milestones 0 to 8 done, milestone 9 part A in review. See [section 24](#24-progress-log) for live progress.
+- **Status:** milestones 0 to 8 and 9 part A done, milestone 9 part B in review. See [section 24](#24-progress-log) for live progress.
 - **Written:** 27 December 2026
 
 **How to read the labels**
@@ -380,11 +380,14 @@ At 250 m/s and 60 degrees of bank, the turning radius is about 3.7 km. That is w
       "fuel_kg": 2996.2, "fuel_flow_kgps": 0.31, "mass_kg": 10993,
       "target": { "alt_m": 7000, "heading_deg": 90, "speed_mps": 250 },
       "waypoint": 0,
-      "contacts": []
+      "contacts": [],
+      "surfaces": { "aileron_deg": 0.0, "elevator_deg": 0.4, "rudder_deg": 0.0 }
     }
   ]
 }
 ```
+
+`surfaces` is only for drawing. Positive rolls right, raises the nose, turns the nose right. It is `null` in older recordings.
 
 A contact:
 
@@ -1157,7 +1160,7 @@ Update this table in every pull request.
 | 6 | Done | 27 Dec 2026 | Reward (hold version 2), environment, PPO training with pause and resume, and the model pilot. Stage 1 and stage 2 pass their gates on the 100 validation seeds. `waypoint-1` is as good as the rules pilot, not better. All runs are in `docs/training_log.md` |
 | 7 | Done | 27 Dec 2026 | Paired evaluation, model registry, reports and the tuned baseline. **The AI does not beat the tuned rules pilot:** `stage3-1` and `stage3-2` miss the stage 3 gate and are rejected. **Open:** JSBSim gives free fuel for pumping the throttle, and the AI uses it. A reward version 3 with honest fuel is approved; the work has begun but is not finished, see milestone 8 |
 | 8 | Done | 27 Dec 2026 | REST, WebSocket, live runs in their own process, human pilot, view filter, `cli serve` and the test client `cli live`. Details in `docs/api.md`. **For the owner to approve:** the new end reason `stopped`, the messages `player_state` and `status`, and that `Pilot.decide` may also return an assist target or direct controls (sections 8 and 13.1 leave these open). **Paused:** the reward version 3 follow-up of milestone 7, on the owner's request to do milestone 8. Its code is in the branch `reward-v3-followup`, and nothing was trained yet |
-| 9 | Part A built, waiting for owner's review | 27 Dec 2026 | Frontend project, generated types, setup panel, 2D map and live runs on page 2, and `start.cmd`. Details in `docs/frontend.md`. **Part B, not started:** 3D view and replay. **For the owner to approve:** Terra Draw is not used, because MapLibre's own markers can be dragged; React Router was added |
+| 9 | Part A done, part B built, waiting for owner's review | 27 Dec 2026 | Frontend project, generated types, setup panel, 2D map and live runs on page 2, and `start.cmd`. Details in `docs/frontend.md`. Part B: 3D view with six cameras, replay with timeline, control surfaces in the snapshot and fuel totals for a page that connects. Details in `docs/view3d.md`. **Not measured yet:** the speed on the owner's laptop. **For the owner to approve:** Terra Draw and drei are not used, React Router was added |
 | 10 | Not started | | |
 | 11 | Not started | | |
 | 12 | Not started | | |

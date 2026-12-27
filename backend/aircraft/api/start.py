@@ -47,9 +47,14 @@ def _find_node() -> str:
 def _run_page(node: str) -> None:
     """Runs in its own process, which ends Node when the server is gone.
 
+    It shows the finished page and not the one for development: that one is slower, and its tools
+    never forget a closed 3D view, so the memory would grow.
+
     Node is started directly: npm on Windows is a batch file, which asks a question on Ctrl+C.
     """
-    subprocess.run([node, str(VITE)], cwd=FRONTEND, check=True, stdin=subprocess.DEVNULL)
+    for work in (["build", "--logLevel", "error"], ["preview"]):
+        command = [node, str(VITE), *work]
+        subprocess.run(command, cwd=FRONTEND, check=True, stdin=subprocess.DEVNULL)
 
 
 def _announce(page: SpawnProcess, open_browser: bool) -> None:

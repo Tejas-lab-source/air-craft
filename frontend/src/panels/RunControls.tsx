@@ -1,17 +1,20 @@
 import { useState } from "react";
 import { ApiError, api, messageOf } from "../services/api";
+import { useMoment } from "../store/clock";
 import { useLive } from "../store/live";
+import { useReplay } from "../store/replay";
 import { useSetup, whyNotReady } from "../store/setup";
 import { STATE_TEXT, clock, resultText } from "./format";
-import { useLatest } from "./JetPanel";
+import { ReplayControls } from "./ReplayControls";
 
 const SPEEDS = [0.5, 1, 2, 4, 8];
 
 export function RunControls() {
   const hasRun = useLive((state) => state.scenario !== null);
+  const isReplay = useReplay((state) => state.recording !== null);
   return (
     <section className="panel controls" aria-label="Run controls">
-      {hasRun ? <DuringRun /> : <BeforeRun />}
+      {isReplay ? <ReplayControls /> : hasRun ? <DuringRun /> : <BeforeRun />}
     </section>
   );
 }
@@ -57,17 +60,29 @@ function BeforeRun() {
 
 function DuringRun() {
   const { connection, status, run, error, send, leave } = useLive();
-  const snapshot = useLatest();
+  const moment = useMoment();
+  const { loading, open } = useReplay();
   const state = status?.state ?? "starting";
+  const watch = async (id: string) => {
+    await open(id);
+    if (useReplay.getState().recording !== null) leave();
+  };
   const isOver = connection === "ended" || connection === "gone";
   const canCommand = connection === "open";
   const result = run?.result;
   return (
     <>
       {isOver ? (
-        <button type="button" className="primary" onClick={leave}>
-          Back to setup
-        </button>
+        <>
+          <button type="button" className="primary" onClick={leave}>
+            Back to setup
+          </button>
+          {connection === "ended" && run !== null && (
+            <button type="button" disabled={loading !== null} onClick={() => void watch(run.run_id)}>
+              {loading === null ? "Watch the replay" : "Loading"}
+            </button>
+          )}
+        </>
       ) : (
         <>
           {state === "paused" ? (
@@ -94,7 +109,7 @@ function DuringRun() {
           </button>
         </>
       )}
-      <output className="run-clock">{clock(snapshot?.sim_time_s ?? 0)}</output>
+      <output className="run-clock">{clock(moment?.state.sim_time_s ?? 0)}</output>
       {!isOver && (
         <Speeds
           value={status?.speed ?? run?.speed ?? 1}
@@ -117,7 +132,7 @@ function DuringRun() {
   );
 }
 
-function Speeds(props: { value: number; disabled?: boolean; onChoose(speed: number): void }) {
+export function Speeds(props: { value: number; disabled?: boolean; onChoose(speed: number): void }) {
   return (
     <div className="speeds" role="group" aria-label="Speed">
       {SPEEDS.map((speed) => (

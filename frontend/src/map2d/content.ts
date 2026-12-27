@@ -39,18 +39,6 @@ export interface MarkerView extends Point {
   path?: string;
 }
 
-/** Before a run, the jets stand at their start positions. */
-export function jetsAtStart(scenario: Scenario): JetView[] {
-  return scenario.aircraft.map((jet) => ({
-    id: jet.id,
-    lat: jet.start.lat,
-    lon: jet.start.lon,
-    heading_deg: jet.start.heading_deg,
-    waypoint: 0,
-    contacts: [],
-  }));
-}
-
 const ownerOf = (name: string): AircraftId | null => (name === "A" || name === "B" ? name : null);
 
 export function markers(view: MapView): MarkerView[] {

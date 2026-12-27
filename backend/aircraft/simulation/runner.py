@@ -7,7 +7,7 @@ from aircraft.contracts.base import AircraftId
 from aircraft.contracts.events import Event
 from aircraft.contracts.recording import EndReason, RunResult
 from aircraft.contracts.scenario import Scenario
-from aircraft.contracts.snapshot import AircraftSnapshot, Snapshot, TargetView
+from aircraft.contracts.snapshot import AircraftSnapshot, Snapshot, Surfaces, TargetView
 from aircraft.control.flight_controller import AssistTarget, FlightController, Target, load_config
 from aircraft.pilots.base import Decision, Observation, Pilot
 from aircraft.pilots.human import HumanPilot
@@ -200,6 +200,11 @@ class Simulation:
             ),
             waypoint=self._referee.next_waypoint(aircraft_id),
             contacts=self._sensors.tracks(aircraft_id).contacts,
+            surfaces=Surfaces(
+                aileron_deg=round(state.aileron_deg, 2),
+                elevator_deg=round(state.elevator_deg, 2),
+                rudder_deg=round(state.rudder_deg, 2),
+            ),
         )
 
 

@@ -1,28 +1,48 @@
 import { useEffect, useRef } from "react";
-import { useLive } from "../store/live";
+import { useMoment } from "../store/clock";
+import { useReplay } from "../store/replay";
+import { useShown } from "../store/shown";
 import { clock, describeEvent } from "./format";
 
 export function EventList() {
-  const events = useLive((state) => state.events);
-  const hasRun = useLive((state) => state.scenario !== null);
+  const { mode, events } = useShown();
+  const time = useMoment()?.state.sim_time_s ?? 0;
+  const jump = useReplay((state) => state.jump);
+  const past = mode === "replay" ? events.filter((event) => event.sim_time_s <= time) : events;
   const list = useRef<HTMLOListElement>(null);
   useEffect(() => {
-    if (list.current) list.current.scrollTop = list.current.scrollHeight;
-  }, [events.length]);
+    // Keep the newest event in view. In a replay, the later ones stand below it.
+    const newest = list.current?.children[past.length - 1] as HTMLElement | undefined;
+    if (newest && list.current) {
+      list.current.scrollTop = newest.offsetTop - list.current.clientHeight + newest.offsetHeight;
+    }
+  }, [past.length]);
   return (
     <section className="panel events" aria-label="Events">
       <h2>Events</h2>
       {events.length === 0 && (
-        <p className="hint">{hasRun ? "Nothing has happened yet." : "No run yet."}</p>
+        <p className="hint">{mode === "setup" ? "No run yet." : "Nothing has happened yet."}</p>
       )}
       <ol ref={list}>
         {events.map((event, i) => {
           const { text, isWarning } = describeEvent(event);
-          return (
-            <li key={i} className={isWarning ? "warning-text" : ""}>
+          const content = (
+            <>
               <time>{clock(event.sim_time_s)}</time>
               {event.aircraft !== null && <b className={`of-${event.aircraft}`}>{event.aircraft}</b>}
               <span>{text}</span>
+            </>
+          );
+          const style = `${isWarning ? "warning-text" : ""} ${i < past.length ? "" : "later"}`;
+          return (
+            <li key={i} className={style}>
+              {mode === "replay" ? (
+                <button type="button" title="Jump here" onClick={() => jump(event.sim_time_s)}>
+                  {content}
+                </button>
+              ) : (
+                content
+              )}
             </li>
           );
         })}

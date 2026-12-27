@@ -1,4 +1,11 @@
 {
   "plugins": ["react", "typescript", "import"],
-  "rules": { "react/exhaustive-deps": "error", "react/rules-of-hooks": "error" }
+  "rules": { "react/exhaustive-deps": "error", "react/rules-of-hooks": "error" },
+  "overrides": [
+    {
+      // Three.js objects are changed in place in every frame. That is the point of the 3D view.
+      "files": ["src/view3d/*"],
+      "rules": { "react/immutability": "off", "react/use-memo": "off" }
+    }
+  ]
 }

@@ -1,7 +1,7 @@
 // Shared by the tests: a real preset and a small server in place of the real one.
 import { vi } from "vitest";
 import preset4 from "../../scenarios/presets/preset_4.json";
-import type { Scenario, ScenarioReport, Snapshot } from "./types";
+import type { AircraftSnapshot, Scenario, ScenarioReport, Snapshot } from "./types";
 
 export const PRESET = preset4 as unknown as Scenario;
 
@@ -32,13 +32,13 @@ export const LISTS: Record<string, Answer> = {
   "POST /scenarios/validate": () => VALID,
 };
 
-export function snapshot(time: number, changes: Partial<Snapshot["aircraft"][number]> = {}): Snapshot {
+export function snapshot(time: number, changes: Partial<AircraftSnapshot> = {}): Snapshot {
   return {
     type: "state",
     version: 1,
     seq: Math.round(time * 30),
     sim_time_s: time,
-    aircraft: PRESET.aircraft.map((jet) => ({
+    aircraft: PRESET.aircraft.map((jet): AircraftSnapshot => ({
       id: jet.id,
       lat: jet.start.lat,
       lon: jet.start.lon,
@@ -59,6 +59,7 @@ export function snapshot(time: number, changes: Partial<Snapshot["aircraft"][num
       target: { alt_m: 7000, heading_deg: 90, speed_mps: 250 },
       waypoint: 0,
       contacts: [],
+      surfaces: { aileron_deg: 0, elevator_deg: 0, rudder_deg: 0 },
       ...(jet.id === "A" ? changes : {}),
     })),
   };

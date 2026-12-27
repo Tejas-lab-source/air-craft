@@ -1,20 +1,9 @@
-import { useEffect, useState } from "react";
+import { useMoment } from "../store/clock";
 import { legFuel } from "../store/fuel";
 import { useLive } from "../store/live";
-import type { AircraftId, Snapshot } from "../types";
+import { useShown } from "../store/shown";
+import type { AircraftId } from "../types";
 import { bank, heading } from "./format";
-
-const REFRESH_MS = 100; // numbers that change faster cannot be read
-
-/** The newest snapshot, 10 times a second instead of 30. */
-export function useLatest(): Snapshot | null {
-  const [snapshot, setSnapshot] = useState(() => useLive.getState().latest);
-  useEffect(() => {
-    const timer = setInterval(() => setSnapshot(useLive.getState().latest), REFRESH_MS);
-    return () => clearInterval(timer);
-  }, []);
-  return snapshot;
-}
 
 function Value(props: { name: string; value: string; unit?: string }) {
   return (
@@ -31,16 +20,14 @@ function Value(props: { name: string; value: string; unit?: string }) {
 const whole = (value: number) => Math.round(value).toLocaleString("en-US");
 
 export function JetPanel({ id }: { id: AircraftId }) {
-  const snapshot = useLatest();
-  const scenario = useLive((state) => state.scenario);
-  const run = useLive((state) => state.run);
-  const legs = useLive((state) => state.legs[id]);
+  const { mode, scenario, pilots, legs } = useShown();
+  const moment = useMoment();
   const isOld = useLive((state) => state.connection === "reconnecting");
-  const jet = snapshot?.aircraft.find((entry) => entry.id === id);
+  // For a tenth of a second, the moment can still belong to the run before.
+  const state = moment?.mode === mode && moment.scenario === scenario ? moment.state : null;
+  const jet = state?.aircraft.find((entry) => entry.id === id);
   const start = scenario?.aircraft.find((entry) => entry.id === id);
-  const result = run?.result?.aircraft.find((entry) => entry.id === id);
-  const pilot = run?.request.pilots[id];
-
+  const pilot = pilots[id];
   if (!scenario || !start) {
     return (
       <section className={`panel jet of-${id}`} aria-label={`Jet ${id}`}>
@@ -57,7 +44,8 @@ export function JetPanel({ id }: { id: AircraftId }) {
       </section>
     );
   }
-  const total = legs.length;
+  const course = scenario.task.courses[id] ?? [];
+  const total = course.length;
   return (
     <section className={`panel jet of-${id}${isOld ? " old" : ""}`} aria-label={`Jet ${id}`}>
       <header>
@@ -84,16 +72,16 @@ export function JetPanel({ id }: { id: AircraftId }) {
         <caption>Fuel per leg, kg</caption>
         <tbody>
           <tr>
-            {legs.map((_, i) => (
+            {course.map((_, i) => (
               <th key={i} scope="col" className={i === jet.waypoint ? "now" : ""}>
                 {i + 1}
               </th>
             ))}
           </tr>
           <tr>
-            {legs.map((_, i) => (
+            {course.map((_, i) => (
               <td key={i} className={i === jet.waypoint ? "now" : ""}>
-                {legFuel(legs, i, jet, result)?.toFixed(1) ?? "–"}
+                {legFuel(legs[id], i, jet, start.fuel_kg)?.toFixed(1) ?? "–"}
               </td>
             ))}
           </tr>
