@@ -18,11 +18,12 @@ from aircraft.rl.reward import (
     WaypointFlown,
     WaypointReward,
     hold_reward,
+    roughness,
     waypoint_reward,
 )
 from aircraft.rl.tasks import Task
 from aircraft.simulation.geo import shortest_turn
-from aircraft.simulation.jsbsim_engine import AircraftState
+from aircraft.simulation.jsbsim_engine import DEFAULT_DT_S, AircraftState
 from aircraft.simulation.runner import DECISION_STEPS, Simulation
 
 FAILURES: tuple[EndReason, ...] = (
@@ -32,6 +33,7 @@ FAILURES: tuple[EndReason, ...] = (
     "fuel_empty",
     "simulation_error",
 )
+DECISION_S = DECISION_STEPS * DEFAULT_DT_S
 NO_ACTION: Action = (0.0, 0.0, 0.0)
 
 # The gate of stage 1 (PROJECT.md section 15.2). Not in a config file: a gate is not for tuning.
@@ -54,6 +56,18 @@ class Summary:
     waypoints_total: int
     on_target: float
     """Hold task: share of the last 30 s inside the gate limits. A failed flight gets 0."""
+    limit_decisions: int
+    """Decisions with more than 9 g or 25 degrees angle of attack."""
+    roughness: float
+    """Mean squared change of the actions from one decision to the next: 0 is perfectly smooth."""
+    throttle_travel: float
+    """How far the throttle moves in one second, added up. Flicker makes this large."""
+    speed_mps: float
+    speed_climbing_mps: float | None
+    """Mean speed while climbing faster than 10 m/s. None when it never did."""
+    speed_descending_mps: float | None
+    closest_distance_m: float | None
+    """To the other jet. None when only one jet flies."""
 
     @property
     def failed(self) -> bool:
@@ -93,6 +107,10 @@ class Episode:
         self._totals: Counter[str] = Counter()
         self._on_target: list[bool] = []
         self._decisions = 0
+        self._limit_decisions = 0
+        self._roughness = 0.0
+        self._throttle_travel = 0.0
+        self._speeds: list[tuple[float, float]] = []  # speed and climb rate
 
     @property
     def state(self) -> AircraftState:
@@ -152,6 +170,10 @@ class Episode:
                 HoldFlown(action, self._previous_action, exceeded, failed, *errors),
                 self._hold_config,
             )
+        self._roughness += roughness(action, self._previous_action)
+        self._limit_decisions += exceeded
+        self._throttle_travel += abs(after.throttle - before.throttle)
+        self._speeds.append((after.speed_mps, after.climb_mps))
         self._previous_action = action
         self._totals.update(parts)
         self._decisions += 1
@@ -174,4 +196,15 @@ class Episode:
             waypoints_reached=jet.waypoints_reached,
             waypoints_total=jet.waypoints_total,
             on_target=sum(last) / len(last) if last and not failed else 0.0,
+            limit_decisions=self._limit_decisions,
+            roughness=self._roughness / self._decisions,
+            throttle_travel=self._throttle_travel / (self._decisions * DECISION_S),
+            speed_mps=_mean([speed for speed, _ in self._speeds]) or 0.0,
+            speed_climbing_mps=_mean([speed for speed, climb in self._speeds if climb > 10]),
+            speed_descending_mps=_mean([speed for speed, climb in self._speeds if climb < -10]),
+            closest_distance_m=result.closest_distance_m,
         )
+
+
+def _mean(values: list[float]) -> float | None:
+    return sum(values) / len(values) if values else None

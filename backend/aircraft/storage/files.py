@@ -26,6 +26,15 @@ def model_folder(model_id: str, data_folder: Path = DATA_FOLDER) -> Path:
     return data_folder / "models" / check_id(model_id)
 
 
+def report_folder(name: str, data_folder: Path = DATA_FOLDER) -> Path:
+    return data_folder / "reports" / check_id(name)
+
+
+def model_ids(data_folder: Path = DATA_FOLDER) -> list[str]:
+    """Every model that has a card, in alphabetical order."""
+    return sorted(card.parent.name for card in (data_folder / "models").glob("*/model.json"))
+
+
 def policy_file(model_id: str, data_folder: Path = DATA_FOLDER) -> Path:
     path = model_folder(model_id, data_folder) / "policy.zip"
     if not path.is_file():

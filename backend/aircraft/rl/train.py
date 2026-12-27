@@ -30,7 +30,7 @@ from aircraft.rl.action import ACTION_VERSION
 from aircraft.rl.env import make_env
 from aircraft.rl.episode import Summary
 from aircraft.rl.observation import OBSERVATION_VERSION
-from aircraft.rl.reward import load_hold_reward, load_waypoint_reward
+from aircraft.rl.reward import load_hold_reward
 from aircraft.rl.tasks import VALIDATION_SEEDS, load_stages
 from aircraft.storage.files import DATA_FOLDER, job_folder, model_folder, policy_file
 
@@ -227,7 +227,8 @@ class Trainer:
         checkpoint, steps = best
         print(f"Best checkpoint: {checkpoint.name}. Flying all {len(VALIDATION_SEEDS)} seeds.")
         summaries = self._fly(checkpoint, VALIDATION_SEEDS)
-        gate = check_gate(self._job.stage, summaries)
+        tuned_rules = self._fly("tuned_rules", VALIDATION_SEEDS) if self._job.stage == "3" else None
+        gate = check_gate(self._job.stage, summaries, tuned_rules)
         print(describe(summaries))
         print(f"Gate of stage {self._job.stage}: {gate.text}")
 
@@ -245,7 +246,7 @@ class Trainer:
             observation_version=OBSERVATION_VERSION,
             action_version=ACTION_VERSION,
             reward_versions={
-                "waypoints": load_waypoint_reward().version,
+                "waypoints": stages.waypoint_reward_version,
                 "hold": load_hold_reward().version,
             },
             afterburner=stages.afterburner,
@@ -258,9 +259,9 @@ class Trainer:
         (folder / "model.json").write_text(card.model_dump_json(indent=1), encoding="utf-8")
         print(f"Saved as model {self._job.job_id}")
 
-    def _fly(self, checkpoint: Path, seeds: Sequence[int]) -> list[Summary]:
+    def _fly(self, policy: Path | str, seeds: Sequence[int]) -> list[Summary]:
         return fly_all(
-            self._job.stage, str(checkpoint), seeds, load_stages().afterburner, self._processes
+            self._job.stage, str(policy), seeds, load_stages().afterburner, self._processes
         )
 
     def _save(self, model: PPO, rewards: VecNormalize) -> Path:

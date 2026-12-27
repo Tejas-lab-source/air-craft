@@ -15,7 +15,6 @@ from aircraft.contracts.base import Message
 from aircraft.rl.observation import Action
 
 CONFIG_FOLDER = Path(__file__).parents[3] / "config"
-WAYPOINT_FILE = CONFIG_FOLDER / "reward.waypoint.v1.json"
 HOLD_FILE = CONFIG_FOLDER / "reward.hold.v2.json"
 
 Positive = Annotated[float, Field(gt=0)]
@@ -24,7 +23,7 @@ Parts = dict[str, float]
 
 
 class WaypointReward(Message):
-    version: Literal[1]
+    version: Annotated[int, Field(ge=1)]
     progress_per_km: Positive
     fuel_per_kg: Penalty
     time_per_decision: Penalty
@@ -59,8 +58,13 @@ class HoldReward(Message):
     failure: Penalty
 
 
-def load_waypoint_reward(path: Path = WAYPOINT_FILE) -> WaypointReward:
-    return WaypointReward.model_validate_json(path.read_text(encoding="utf-8"))
+def load_waypoint_reward(version: int) -> WaypointReward:
+    """Old versions stay available, so that old results can be repeated."""
+    path = CONFIG_FOLDER / f"reward.waypoint.v{version}.json"
+    config = WaypointReward.model_validate_json(path.read_text(encoding="utf-8"))
+    if config.version != version:
+        raise ValueError(f"{path.name} says that it is version {config.version}")
+    return config
 
 
 def load_hold_reward(path: Path = HOLD_FILE) -> HoldReward:
@@ -99,7 +103,7 @@ def waypoint_reward(flown: WaypointFlown, config: WaypointReward) -> Parts:
         "progress": config.progress_per_km * flown.progress_m / 1000,
         "fuel": config.fuel_per_kg * flown.fuel_kg,
         "time": config.time_per_decision,
-        "smoothness": config.smoothness * _roughness(flown),
+        "smoothness": config.smoothness * roughness(flown.action, flown.previous_action),
         "limits": config.limit if flown.limit_exceeded else 0.0,
         "separation": config.separation if flown.too_close else 0.0,
         "waypoint": config.waypoint * flown.waypoints_reached,
@@ -112,13 +116,12 @@ def hold_reward(flown: HoldFlown, config: HoldReward) -> Parts:
         "height": config.height.points(flown.alt_error_m),
         "heading": config.heading.points(flown.heading_error_deg),
         "speed": config.speed.points(flown.speed_error_mps),
-        "smoothness": config.smoothness * _roughness(flown),
+        "smoothness": config.smoothness * roughness(flown.action, flown.previous_action),
         "limits": config.limit if flown.limit_exceeded else 0.0,
         "failure": config.failure if flown.failed else 0.0,
     }
 
 
-def _roughness(flown: Flown) -> float:
-    return sum(
-        (now - before) ** 2 for now, before in zip(flown.action, flown.previous_action, strict=True)
-    )
+def roughness(action: Action, previous: Action) -> float:
+    """Sum of the squared changes of the three actions."""
+    return sum((now - before) ** 2 for now, before in zip(action, previous, strict=True))

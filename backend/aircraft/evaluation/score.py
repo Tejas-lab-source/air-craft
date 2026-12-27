@@ -6,10 +6,11 @@ from dataclasses import dataclass
 from multiprocessing import get_context
 
 from aircraft.rl.episode import Episode, Summary
-from aircraft.rl.policies import make_policy
+from aircraft.rl.policies import Policy, make_policy
 from aircraft.rl.reward import load_hold_reward, load_waypoint_reward
 from aircraft.rl.tasks import load_stages, make_task
 from aircraft.scenarios.generator import load_generator_config
+from aircraft.simulation.jsbsim_engine import AircraftState
 
 # PROJECT.md section 15.2. Not in a config file: a gate is not for tuning.
 STAGE_1_ON_TARGET = 0.95
@@ -24,25 +25,53 @@ class Flight:
     seed: int
     policy: str
     afterburner: bool
+    reward_version: int
 
 
 def fly(flight: Flight) -> Summary:
-    config = load_stages()
-    task = make_task(config.stages[flight.stage], flight.seed, load_generator_config(), config.hold)
-    episode = Episode(
-        task, flight.seed, flight.afterburner, load_waypoint_reward(), load_hold_reward()
-    )
-    choose = make_policy(flight.policy, flight.seed)
+    episode, choose = _begin(flight)
     while episode.end_reason is None:
         episode.fly(*choose(episode.observe()))
     return episode.summary()
 
 
+def fly_track(stage: str, seed: int, policy: str) -> list[AircraftState]:
+    """The states of one flight, 10 a second, to look at it."""
+    config = load_stages()
+    episode, choose = _begin(
+        Flight(stage, seed, policy, config.afterburner, config.waypoint_reward_version)
+    )
+    states = [episode.state]
+    while episode.end_reason is None:
+        episode.fly(*choose(episode.observe()))
+        states.append(episode.state)
+    return states
+
+
+def _begin(flight: Flight) -> tuple[Episode, Policy]:
+    config = load_stages()
+    task = make_task(config.stages[flight.stage], flight.seed, load_generator_config(), config.hold)
+    episode = Episode(
+        task,
+        flight.seed,
+        flight.afterburner,
+        load_waypoint_reward(flight.reward_version),
+        load_hold_reward(),
+    )
+    return episode, make_policy(flight.policy, flight.seed)
+
+
 def fly_all(
-    stage: str, policy: str, seeds: Sequence[int], afterburner: bool, processes: int
+    stage: str,
+    policy: str,
+    seeds: Sequence[int],
+    afterburner: bool,
+    processes: int,
+    reward_version: int | None = None,
 ) -> list[Summary]:
     """Every seed once, in order. "spawn" starts processes the same way on Linux and Windows."""
-    flights = [Flight(stage, seed, policy, afterburner) for seed in seeds]
+    version = reward_version or load_stages().waypoint_reward_version
+    flights = [Flight(stage, seed, policy, afterburner, version) for seed in seeds]
     with get_context("spawn").Pool(processes) as pool:
         return pool.map(fly, flights, chunksize=max(1, len(flights) // (4 * processes)))
 
@@ -54,19 +83,30 @@ class Gate:
     text: str
 
 
-def check_gate(stage: str, summaries: Sequence[Summary]) -> Gate:
-    """The gate of stage 1 or 2. Every failed flight counts, not only a crash into the sea."""
+def check_gate(
+    stage: str, summaries: Sequence[Summary], tuned_rules: Sequence[Summary] | None = None
+) -> Gate:
+    """The gate of a stage. Every failed flight counts, not only a crash into the sea.
+
+    Stage 3 also needs the results of the tuned rules pilot on the same seeds.
+    """
     failures = sum(summary.failed for summary in summaries)
     if load_stages().stages[stage].task == "hold":
         name, share, needed = "on target in the last 30 s", _on_target(summaries), STAGE_1_ON_TARGET
     else:
         name, share, needed = "waypoints reached", _waypoints(summaries), STAGE_2_WAYPOINTS
     passed = share >= needed and failures == 0
+    score = ""
+    if stage == "3" and tuned_rules is not None:
+        ours = statistics.mean(summary.reward for summary in summaries)
+        theirs = statistics.mean(summary.reward for summary in tuned_rules)
+        passed = passed and ours >= theirs
+        score = f", score {ours:.2f} (tuned rules pilot {theirs:.2f}, must not be lower)"
     return Gate(
         passed,
         share,
         f"{'PASSED' if passed else 'NOT PASSED'}: {name} {share:.1%} (needed {needed:.0%}), "
-        f"failed flights {failures} of {len(summaries)} (needed 0)",
+        f"failed flights {failures} of {len(summaries)} (needed 0){score}",
     )
 
 

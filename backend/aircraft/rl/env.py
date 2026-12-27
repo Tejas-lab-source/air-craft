@@ -29,7 +29,10 @@ class FlightEnv(gymnasium.Env[ObservationVector, ActionVector]):
         self._stage = self._config.stages[stage]
         self._generator = load_generator_config()
         self._limits = load_config()
-        self._rewards = load_waypoint_reward(), load_hold_reward()
+        self._rewards = (
+            load_waypoint_reward(self._config.waypoint_reward_version),
+            load_hold_reward(),
+        )
         self._episode: Episode | None = None
 
     def reset(

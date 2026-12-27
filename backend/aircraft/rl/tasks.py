@@ -40,6 +40,8 @@ class StagesConfig(Message):
     version: Literal[1]
     afterburner: bool
     """Off, because the baseline to beat also flies without afterburner."""
+    waypoint_reward_version: Annotated[int, Field(ge=1)]
+    """Training and evaluation use this version, unless another one is asked for."""
     hold: HoldRanges
     stages: dict[str, Stage]
 

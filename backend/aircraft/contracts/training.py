@@ -55,6 +55,40 @@ class TrainingJob(Message):
     libraries: dict[str, str]
 
 
+class Interval(Message):
+    """The 95% bootstrap interval of a mean difference."""
+
+    mean: float
+    low: float
+    high: float
+
+
+class Decision(Message):
+    """The answer to PROJECT.md section 16.3, with a reason for every rule."""
+
+    baseline: str
+    accepted: bool
+    reasons: tuple[str, ...]
+    score_difference: Interval
+
+
+class Evaluation(Message):
+    """How a model did on one set of seeds, next to a baseline on the same seeds."""
+
+    seeds: Literal["validation", "final_test"]
+    stage: str
+    reward_version: int
+    git_commit: str | None
+    gate: str
+    gate_passed: bool
+    score: float
+    baseline_scores: dict[str, float]
+    decisions: tuple[Decision, ...]
+    """One for the tuned rules pilot, and one for the best accepted model if there is one."""
+    report: str
+    """Name of the report in data/reports."""
+
+
 class ModelCard(Message):
     """What a model is and how good it was (PROJECT.md section 16.4)."""
 
@@ -74,3 +108,5 @@ class ModelCard(Message):
     gate: str
     gate_passed: bool
     status: Literal["candidate", "accepted", "rejected"]
+    evaluations: tuple[Evaluation, ...] = ()
+    """Empty until the model is evaluated."""
