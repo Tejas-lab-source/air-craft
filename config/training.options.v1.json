@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "options": [
+    { "name": "total_steps", "type": "integer", "min": 10000, "max": 20000000, "help": "Decisions to learn from" },
+    { "name": "n_envs", "type": "integer", "min": 1, "max": 12, "help": "Flights at once, one process each" },
+    { "name": "n_steps", "type": "integer", "min": 64, "max": 8192, "help": "Decisions of each flight before an update" },
+    { "name": "batch_size", "type": "integer", "min": 32, "max": 8192, "help": "Decisions in one learning step" },
+    { "name": "n_epochs", "type": "integer", "min": 1, "max": 30, "help": "How often each decision is learned from" },
+    { "name": "learning_rate", "type": "number", "min": 0.000001, "max": 0.01, "help": "Size of a learning step" },
+    { "name": "gamma", "type": "number", "min": 0.9, "max": 0.9999, "help": "How much later points count" },
+    { "name": "gae_lambda", "type": "number", "min": 0.8, "max": 1.0, "help": "How far a result is traced back" },
+    { "name": "clip_range", "type": "number", "min": 0.05, "max": 0.5, "help": "Largest change of behaviour in one update" },
+    { "name": "ent_coef", "type": "number", "min": 0.0, "max": 0.1, "help": "Reward for trying things out" },
+    { "name": "checkpoint_every_steps", "type": "integer", "min": 10000, "max": 5000000, "help": "Decisions between two saved copies" },
+    { "name": "validate_every_steps", "type": "integer", "min": 10000, "max": 5000000, "help": "Decisions between two checks" }
+  ]
+}

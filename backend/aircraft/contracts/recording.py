@@ -20,6 +20,7 @@ EndReason = Literal[
     "left_map",
     "fuel_empty",
     "time_limit",
+    "stopped",
     "simulation_error",
 ]
 

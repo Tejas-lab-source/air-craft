@@ -1,7 +1,9 @@
 """Where recordings live. Every ID is checked before it becomes part of a path."""
 
 import gzip
+import os
 import re
+import time
 import zlib
 from pathlib import Path
 
@@ -17,6 +19,22 @@ def check_id(name: str) -> str:
     return name
 
 
+def replace_text(path: Path, text: str) -> None:
+    """Write a file in one step, so that another process never reads half of it.
+
+    Windows refuses the step while somebody is reading the old file. That takes only a moment.
+    """
+    new = path.with_name(f"{path.name}.{os.getpid()}.new")
+    new.write_text(text, encoding="utf-8")
+    for _ in range(50):
+        try:
+            new.replace(path)
+            return
+        except PermissionError:
+            time.sleep(0.02)
+    new.replace(path)
+
+
 def job_folder(job_id: str, data_folder: Path = DATA_FOLDER) -> Path:
     """Checkpoints and progress of one training job."""
     return data_folder / "training" / check_id(job_id)
@@ -24,6 +42,37 @@ def job_folder(job_id: str, data_folder: Path = DATA_FOLDER) -> Path:
 
 def model_folder(model_id: str, data_folder: Path = DATA_FOLDER) -> Path:
     return data_folder / "models" / check_id(model_id)
+
+
+def job_ids(data_folder: Path = DATA_FOLDER) -> list[str]:
+    return sorted(job.parent.name for job in (data_folder / "training").glob("*/job.json"))
+
+
+def scenario_path(scenario_id: str, data_folder: Path = DATA_FOLDER) -> Path:
+    """A scenario that somebody saved. The presets are somewhere else and stay read-only."""
+    return data_folder / "scenarios" / f"{check_id(scenario_id)}.json"
+
+
+def scenario_ids(data_folder: Path = DATA_FOLDER) -> list[str]:
+    return sorted(path.stem for path in (data_folder / "scenarios").glob("*.json"))
+
+
+def recording_ids(data_folder: Path = DATA_FOLDER) -> list[str]:
+    """The newest first."""
+    paths = (data_folder / "recordings").glob("*.jsonl.gz")
+    newest = sorted(paths, key=lambda path: path.stat().st_mtime, reverse=True)
+    return [path.name.removesuffix(".jsonl.gz") for path in newest]
+
+
+def read_first_recording_line(run_id: str, data_folder: Path = DATA_FOLDER) -> bytes:
+    """Only the header, without unpacking the whole file."""
+    with recording_path(run_id, data_folder).open("rb") as file:
+        packed = file.read(65536)
+    try:
+        text = zlib.decompressobj(wbits=31).decompress(packed)
+    except zlib.error as error:
+        raise ValueError(f"{run_id!r} is not a recording") from error
+    return text.split(b"\n", 1)[0]
 
 
 def report_folder(name: str, data_folder: Path = DATA_FOLDER) -> Path:

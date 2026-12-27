@@ -13,7 +13,6 @@ import shutil
 import time
 from collections.abc import Sequence
 from functools import partial
-from importlib.metadata import version
 from pathlib import Path
 from typing import Any
 
@@ -23,18 +22,18 @@ from stable_baselines3.common.callbacks import BaseCallback
 from stable_baselines3.common.logger import Logger
 from stable_baselines3.common.vec_env import SubprocVecEnv, VecNormalize
 
-from aircraft.contracts.training import JobStatus, ModelCard, TrainingConfig, TrainingJob
+from aircraft.contracts.training import JobStatus, ModelCard
 from aircraft.evaluation.score import check_gate, describe, fly_all
-from aircraft.recording.recorder import git_commit
 from aircraft.rl.action import ACTION_VERSION
-from aircraft.rl.env import make_env
+from aircraft.rl.env import FlightEnv, make_env
 from aircraft.rl.episode import Summary
+from aircraft.rl.jobs import read_job, read_progress, write_job, write_process
 from aircraft.rl.observation import OBSERVATION_VERSION
 from aircraft.rl.reward import load_hold_reward
 from aircraft.rl.tasks import VALIDATION_SEEDS, load_stages
-from aircraft.storage.files import DATA_FOLDER, job_folder, model_folder, policy_file
+from aircraft.simulation.children import ignore_ctrl_c, watch_parent
+from aircraft.storage.files import DATA_FOLDER, job_folder, model_folder, policy_file, replace_text
 
-CONFIG_FILE = Path(__file__).parents[3] / "config" / "training.default.json"
 QUICK_VALIDATION = 20  # seeds during training; the gate always uses all 100
 NEVER = 10**9
 LEARNER_THREADS = 2  # the network is small, so more threads do not make it faster
@@ -50,8 +49,12 @@ LOGGED = {
 }
 
 
-def load_training_config(path: Path = CONFIG_FILE) -> TrainingConfig:
-    return TrainingConfig.model_validate_json(path.read_text(encoding="utf-8"))
+def _worker_env(stage: str) -> FlightEnv:
+    """Called inside each worker. It must survive Ctrl+C until the training has saved its work, and
+    it must not survive the training."""
+    ignore_ctrl_c()
+    watch_parent()
+    return make_env(stage)
 
 
 class _FinishedEpisodes(BaseCallback):
@@ -76,6 +79,7 @@ class Trainer:
         self._processes = self._job.config.n_envs
 
     def run(self) -> JobStatus:
+        write_process(self._job.job_id, data_folder=self._data)
         self._set_status("running")
         try:
             status = self._train()
@@ -94,7 +98,7 @@ class Trainer:
         checkpoint = self._last_checkpoint()
         # "spawn" works the same on Windows and Linux.
         environments = SubprocVecEnv(
-            [partial(make_env, self._job.stage)] * config.n_envs, start_method="spawn"
+            [partial(_worker_env, self._job.stage)] * config.n_envs, start_method="spawn"
         )
         try:
             model, rewards = self._load_or_create(environments, checkpoint)
@@ -256,7 +260,7 @@ class Trainer:
             gate_passed=gate.passed,
             status="candidate",
         )
-        (folder / "model.json").write_text(card.model_dump_json(indent=1), encoding="utf-8")
+        replace_text(folder / "model.json", card.model_dump_json(indent=1))
         print(f"Saved as model {self._job.job_id}")
 
     def _fly(self, policy: Path | str, seeds: Sequence[int]) -> list[Summary]:
@@ -311,74 +315,6 @@ class Trainer:
         lines = read_progress(self._job.job_id, self._data)
         with (self._folder / "progress.jsonl").open("w", encoding="utf-8") as file:
             file.writelines(json.dumps(line) + "\n" for line in lines if line["steps"] <= steps)
-
-
-def create_job(
-    job_id: str,
-    stage: str,
-    config: TrainingConfig,
-    seed: int,
-    parent_model: str | None,
-    note: str,
-    data_folder: Path = DATA_FOLDER,
-) -> TrainingJob:
-    folder = job_folder(job_id, data_folder)
-    if folder.exists():
-        raise ValueError(f"Job {job_id!r} exists already: use another ID, or train resume")
-    if stage not in load_stages().stages:
-        raise ValueError(f"Unknown stage {stage!r}")
-    if parent_model is not None:
-        policy_file(parent_model, data_folder)  # a clear error now, not after the start
-    job = TrainingJob(
-        version=1,
-        job_id=job_id,
-        stage=stage,
-        parent_model=parent_model,
-        seed=seed,
-        note=note,
-        config=config,
-        status="paused",
-        git_commit=git_commit(),
-        libraries={
-            name: version(name) for name in ("torch", "stable_baselines3", "gymnasium", "jsbsim")
-        },
-    )
-    folder.mkdir(parents=True)
-    write_job(job, data_folder)
-    return job
-
-
-def ask_job(job_id: str, wish: str, data_folder: Path = DATA_FOLDER) -> None:
-    """Leave a note for the running job. It reads the note after its current update."""
-    job = read_job(job_id, data_folder)
-    if job.status != "running":
-        raise ValueError(f"Job {job_id!r} is not running, it is {job.status}")
-    (job_folder(job_id, data_folder) / "control.txt").write_text(wish, encoding="utf-8")
-
-
-def read_job(job_id: str, data_folder: Path = DATA_FOLDER) -> TrainingJob:
-    path = job_folder(job_id, data_folder) / "job.json"
-    if not path.is_file():
-        raise ValueError(f"There is no training job {job_id!r}")
-    return TrainingJob.model_validate_json(path.read_text(encoding="utf-8"))
-
-
-def write_job(job: TrainingJob, data_folder: Path = DATA_FOLDER) -> None:
-    path = job_folder(job.job_id, data_folder) / "job.json"
-    path.write_text(job.model_dump_json(indent=1), encoding="utf-8")
-
-
-def read_progress(job_id: str, data_folder: Path = DATA_FOLDER) -> list[dict[str, Any]]:
-    path = job_folder(job_id, data_folder) / "progress.jsonl"
-    if not path.is_file():
-        return []
-    lines = []
-    for text in path.read_text(encoding="utf-8").splitlines():
-        try:
-            lines.append(json.loads(text))
-        except json.JSONDecodeError:
-            break  # the last line was cut off by a crash
-    return lines
 
 
 def _copy_pilot(parent: Path, model: PPO) -> None:

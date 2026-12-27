@@ -19,6 +19,13 @@ from aircraft.evaluation.score import (
 )
 from aircraft.rl.curves import save_curves
 from aircraft.rl.episode import Episode
+from aircraft.rl.jobs import (
+    ask_job,
+    create_job,
+    load_training_config,
+    read_job,
+    read_progress,
+)
 from aircraft.rl.policies import make_policy
 from aircraft.rl.reward import load_hold_reward, load_waypoint_reward
 from aircraft.rl.tasks import TRAINING_SEEDS, VALIDATION_SEEDS, load_stages, make_task
@@ -99,7 +106,7 @@ def run_command(args: argparse.Namespace) -> None:
 
 
 def _start(args: argparse.Namespace) -> None:
-    from aircraft.rl.train import Trainer, create_job, load_training_config
+    from aircraft.rl.train import Trainer
 
     config = load_training_config(args.config) if args.config else load_training_config()
     changes = {"total_steps": args.steps, "n_envs": args.envs}
@@ -113,7 +120,7 @@ def _start(args: argparse.Namespace) -> None:
 
 
 def _control(action: str, job_id: str) -> None:
-    from aircraft.rl.train import Trainer, ask_job, read_job, read_progress
+    from aircraft.rl.train import Trainer
 
     job = read_job(job_id)
     if action == "resume":

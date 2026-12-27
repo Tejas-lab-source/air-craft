@@ -31,4 +31,6 @@ python -m aircraft.cli run preset_4 --a rules --b rules --seed 42
 python -m aircraft.cli replay preset_4_rules_rules_42
 python -m aircraft.cli sense preset_4
 python -m aircraft.cli models list
+python -m aircraft.cli serve            # then, in a second terminal:
+python -m aircraft.cli live preset_4
 ```

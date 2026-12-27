@@ -10,6 +10,7 @@ from aircraft.rl.policies import Policy, make_policy
 from aircraft.rl.reward import load_hold_reward, load_waypoint_reward
 from aircraft.rl.tasks import load_stages, make_task
 from aircraft.scenarios.generator import load_generator_config
+from aircraft.simulation.children import watch_parent
 from aircraft.simulation.jsbsim_engine import AircraftState
 
 # PROJECT.md section 15.2. Not in a config file: a gate is not for tuning.
@@ -72,7 +73,7 @@ def fly_all(
     """Every seed once, in order. "spawn" starts processes the same way on Linux and Windows."""
     version = reward_version or load_stages().waypoint_reward_version
     flights = [Flight(stage, seed, policy, afterburner, version) for seed in seeds]
-    with get_context("spawn").Pool(processes) as pool:
+    with get_context("spawn").Pool(processes, initializer=watch_parent) as pool:
         return pool.map(fly, flights, chunksize=max(1, len(flights) // (4 * processes)))
 
 

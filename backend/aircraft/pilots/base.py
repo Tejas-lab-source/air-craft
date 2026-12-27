@@ -4,10 +4,13 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from aircraft.contracts.scenario import MapArea
-from aircraft.control.flight_controller import Target
+from aircraft.control.flight_controller import AssistTarget, Target
 from aircraft.rl.observation import Action, Goal, ObservationVector, build_observation
 from aircraft.sensors.suite import Tracks
-from aircraft.simulation.jsbsim_engine import AircraftState
+from aircraft.simulation.jsbsim_engine import AircraftState, Controls
+
+Decision = Target | AssistTarget | Controls
+"""Two kinds of target for the Flight Controller, or stick and throttle directly."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,5 +34,5 @@ class Pilot(Protocol):
     def reset(self, seed: int) -> None:
         """Forget everything and get ready for a new run."""
 
-    def decide(self, observation: Observation) -> Target:
+    def decide(self, observation: Observation) -> Decision:
         """Where to fly until the next decision."""

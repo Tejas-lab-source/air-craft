@@ -19,6 +19,7 @@ from aircraft.storage.files import (
     model_folder,
     model_ids,
     policy_file,
+    replace_text,
     report_folder,
 )
 
@@ -38,7 +39,7 @@ def read_card(model_id: str, data_folder: Path = DATA_FOLDER) -> ModelCard:
 
 def write_card(card: ModelCard, data_folder: Path = DATA_FOLDER) -> None:
     path = model_folder(card.model_id, data_folder) / "model.json"
-    path.write_text(card.model_dump_json(indent=1), encoding="utf-8")
+    replace_text(path, card.model_dump_json(indent=1))
 
 
 def list_cards(data_folder: Path = DATA_FOLDER) -> list[ModelCard]:
