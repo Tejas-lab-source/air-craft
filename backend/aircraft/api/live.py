@@ -130,6 +130,9 @@ async def watch_training(socket: WebSocket, job_id: IdInPath, data: DataFolder, 
             jobs.look()
             is_running = read_job(job_id, data).status == "running"  # before reading the lines
             lines = await asyncio.to_thread(read_progress, job_id, data)
+            if len(lines) < sent:  # a resumed training has dropped what it does again
+                await socket.send_text(json.dumps({"type": "reset"}))
+                sent = 0
             for line in lines[sent:]:
                 await socket.send_text(json.dumps(line))
             sent = len(lines)

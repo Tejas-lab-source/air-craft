@@ -169,5 +169,5 @@ def test_pumping_the_throttle_no_longer_pays(pump: float, period_s: float) -> No
 
 
 def test_unknown_version() -> None:
-    with pytest.raises(FileNotFoundError):
+    with pytest.raises(ValueError, match="no waypoint reward"):
         load_waypoint_reward(99)

@@ -38,3 +38,21 @@ export type RunResult = Schemas["RunResult"];
 export type PlayerMessage = Schemas["PlayerMessage"];
 export type PlayerSnapshot = Schemas["PlayerSnapshot"];
 export type PlayerEvent = Schemas["PlayerEvent"];
+
+export type Comparison = Schemas["Comparison"];
+export type ComparisonRequest = Schemas["ComparisonRequest"];
+export type RewardRequest = Schemas["RewardRequest"];
+export type RewardView = Schemas["RewardView"];
+export type TrainingOption = Schemas["TrainingOption"];
+export type TrainingOptions = Schemas["TrainingOptions"];
+export type TrainingRequest = Schemas["TrainingRequest"];
+export type TrainingView = Schemas["TrainingView"];
+export type Work = Schemas["Work"];
+
+/** One line of a training's progress file. Its fields differ, so it is no fixed message. */
+export interface ProgressLine {
+  type: "start" | "update" | "validation" | "reset";
+  steps: number;
+  parts?: Record<string, number>;
+  [name: string]: unknown;
+}

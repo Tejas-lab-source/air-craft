@@ -10,6 +10,7 @@ const QUICK = "quick_race";
 export function StartScreen() {
   const { choice, error, phase, start } = usePlayer();
   const server = useServer((state) => state.state);
+  const busy = useServer((state) => state.busy);
   const [scenarios, setScenarios] = useState<ScenarioInfo[] | null>(null);
   const [models, setModels] = useState<ModelView[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -114,6 +115,11 @@ export function StartScreen() {
         {(error ?? loadError) !== null && (
           <p className="error-text" role="alert">
             {error ?? loadError}
+          </p>
+        )}
+        {busy !== null && (
+          <p className="warning-text">
+            The computer is working on {busy}. The race can stutter until that is over.
           </p>
         )}
         {server === "offline" && (

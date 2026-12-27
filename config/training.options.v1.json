@@ -1,17 +1,45 @@
 {
   "version": 1,
-  "options": [
-    { "name": "total_steps", "type": "integer", "min": 10000, "max": 20000000, "help": "Decisions to learn from" },
-    { "name": "n_envs", "type": "integer", "min": 1, "max": 12, "help": "Flights at once, one process each" },
-    { "name": "n_steps", "type": "integer", "min": 64, "max": 8192, "help": "Decisions of each flight before an update" },
-    { "name": "batch_size", "type": "integer", "min": 32, "max": 8192, "help": "Decisions in one learning step" },
-    { "name": "n_epochs", "type": "integer", "min": 1, "max": 30, "help": "How often each decision is learned from" },
-    { "name": "learning_rate", "type": "number", "min": 0.000001, "max": 0.01, "help": "Size of a learning step" },
-    { "name": "gamma", "type": "number", "min": 0.9, "max": 0.9999, "help": "How much later points count" },
-    { "name": "gae_lambda", "type": "number", "min": 0.8, "max": 1.0, "help": "How far a result is traced back" },
-    { "name": "clip_range", "type": "number", "min": 0.05, "max": 0.5, "help": "Largest change of behaviour in one update" },
-    { "name": "ent_coef", "type": "number", "min": 0.0, "max": 0.1, "help": "Reward for trying things out" },
-    { "name": "checkpoint_every_steps", "type": "integer", "min": 10000, "max": 5000000, "help": "Decisions between two saved copies" },
-    { "name": "validate_every_steps", "type": "integer", "min": 10000, "max": 5000000, "help": "Decisions between two checks" }
+  "settings": [
+    { "name": "total_steps", "label": "Length of the training", "group": "basic", "type": "integer", "min": 128, "max": 20000000, "help": "How many decisions the pilot learns from; one second of flight has ten." },
+    { "name": "learning_rate", "label": "Learning rate", "group": "basic", "type": "number", "min": 0.000001, "max": 0.01, "help": "How far each correction moves the network; a trained pilot forgets when this is too large." },
+    { "name": "n_envs", "label": "Flights at once", "group": "basic", "type": "integer", "min": 1, "max": 12, "help": "Each flight uses one processor core, so leave one or two cores free." },
+    { "name": "n_steps", "label": "Decisions per flight and update", "group": "advanced", "type": "integer", "min": 64, "max": 8192, "help": "How long every flight collects experience before the network is corrected." },
+    { "name": "batch_size", "label": "Batch size", "group": "advanced", "type": "integer", "min": 32, "max": 8192, "help": "How many decisions are looked at together for one correction." },
+    { "name": "n_epochs", "label": "Repetitions", "group": "advanced", "type": "integer", "min": 1, "max": 30, "help": "How often the same experience is used before it is thrown away." },
+    { "name": "gamma", "label": "Foresight", "group": "advanced", "type": "number", "min": 0.9, "max": 0.9999, "help": "How much later points count; 0.995 looks about 20 seconds ahead." },
+    { "name": "gae_lambda", "label": "Credit for earlier actions", "group": "advanced", "type": "number", "min": 0.8, "max": 1.0, "help": "How far back a good or bad result is credited to the actions before it." },
+    { "name": "clip_range", "label": "Largest change", "group": "advanced", "type": "number", "min": 0.05, "max": 0.5, "help": "Stops one update from changing the behaviour too much." },
+    { "name": "ent_coef", "label": "Reward for trying", "group": "advanced", "type": "number", "min": 0.0, "max": 0.1, "help": "Points for trying different actions; usually 0 for a pilot that can fly already." },
+    { "name": "checkpoint_every_steps", "label": "Save every", "group": "advanced", "type": "integer", "min": 128, "max": 5000000, "help": "How many decisions lie between two saved copies." },
+    { "name": "validate_every_steps", "label": "Check every", "group": "advanced", "type": "integer", "min": 128, "max": 5000000, "help": "How often 20 validation flights check the pilot; the best checked copy becomes the model." }
+  ],
+  "reward_values": [
+    { "name": "progress_per_km", "label": "Progress, per km", "min": 0.01, "max": 10, "help": "Points for every kilometre closer to the waypoint." },
+    { "name": "waypoint", "label": "Waypoint reached", "min": 0.1, "max": 100, "help": "Points for every waypoint." },
+    { "name": "time_per_decision", "label": "Time, per decision", "min": -0.1, "max": 0, "help": "A small loss every tenth of a second, so a slow flight costs more." },
+    { "name": "fuel_per_kg", "label": "Fuel, per kg", "min": -5, "max": 0, "help": "A loss for every kilogram of fuel." },
+    { "name": "smoothness", "label": "Jerky control", "min": -1, "max": 0, "help": "A loss for sudden changes of the commands; it works against throttle flicker." },
+    { "name": "limit", "label": "Flight limits, per decision", "min": -10, "max": 0, "help": "A loss while the jet is above 9 g or 25 degrees of angle of attack." },
+    { "name": "separation", "label": "Too close, per decision", "min": -10, "max": 0, "help": "A loss while another jet is closer than 1 km." },
+    { "name": "failure", "label": "Failed flight", "min": -1000, "max": 0, "help": "The loss for a crash, for leaving the area or for empty tanks." }
+  ],
+  "rewards": {
+    "1": { "name": "first", "help": "The first version. Counts the fuel that left the tanks, which can be tricked." },
+    "2": { "name": "less flicker", "help": "As version 1, but jerky control costs ten times more." },
+    "3": { "name": "honest fuel", "help": "As version 2, but counts the fuel that the thrust really needs, so pumping the throttle earns nothing." }
+  },
+  "stages": {
+    "1": { "title": "Hold", "help": "Hold a height, a heading and a speed, in calm air.", "gate": "95% of the last 30 seconds on target, and no failed flight" },
+    "2": { "title": "Waypoints", "help": "Fly courses of five waypoints in calm air, with full tanks.", "gate": "95% of all waypoints, and no failed flight" },
+    "3": { "title": "Waypoints with wind", "help": "The same courses with up to 20 m/s of wind and 1,500 to 3,000 kg of fuel.", "gate": "95% of all waypoints, no failed flight, and a score that is not lower than the tuned rules pilot's" }
+  },
+  "inputs": [
+    { "name": "Own flight", "count": 14, "help": "Height, speed, climb, attitude, turn rates, angle of attack, sideslip, G, fuel and throttle." },
+    { "name": "Goal", "count": 8, "help": "Direction, distance and height of the waypoint, the wanted speed, what is left of the course, and the next turn." },
+    { "name": "Last action", "count": 3, "help": "What the pilot asked for a moment ago." },
+    { "name": "Edge of the area", "count": 1, "help": "Distance to the nearest edge of the battle area." },
+    { "name": "Own radar", "count": 8, "help": "The other jet as the own radar reports it: seen or not, direction, distance, height, closing speed, age and error." },
+    { "name": "Support ship", "count": 8, "help": "The same eight numbers as the ship reports them." }
   ]
 }

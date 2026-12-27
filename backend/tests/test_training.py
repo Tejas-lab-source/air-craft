@@ -94,7 +94,7 @@ def test_pause_and_resume(data: Path) -> None:
     helper.start()
     assert Trainer("paused", data).run() == "paused"
     helper.join()
-    before = read_progress("paused", data)
+    before = [line for line in read_progress("paused", data) if line["type"] == "update"]
     steps = before[-1]["steps"]
     assert steps < 100_000
     assert (job_folder("paused", data) / "checkpoints" / f"step_{steps:09}.zip").is_file()

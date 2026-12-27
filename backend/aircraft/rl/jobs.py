@@ -9,8 +9,16 @@ import psutil  # type: ignore[import-untyped]
 
 from aircraft.contracts.training import TrainingConfig, TrainingJob
 from aircraft.recording.recorder import git_commit
-from aircraft.rl.tasks import load_stages
-from aircraft.storage.files import DATA_FOLDER, job_folder, job_ids, policy_file, replace_text
+from aircraft.rl.reward import load_waypoint_reward
+from aircraft.rl.tasks import TRAINING_SEEDS, load_stages
+from aircraft.storage.files import (
+    DATA_FOLDER,
+    job_folder,
+    job_ids,
+    model_folder,
+    policy_file,
+    replace_text,
+)
 
 CONFIG_FILE = Path(__file__).parents[3] / "config" / "training.default.json"
 
@@ -27,10 +35,19 @@ def create_job(
     parent_model: str | None,
     note: str,
     data_folder: Path = DATA_FOLDER,
+    reward_version: int | None = None,
+    scenarios: range = TRAINING_SEEDS,
 ) -> TrainingJob:
     folder = job_folder(job_id, data_folder)
     if folder.exists():
         raise ValueError(f"Job {job_id!r} exists already: use another ID, or train resume")
+    if model_folder(job_id, data_folder).exists():
+        raise ValueError(f"There is a model {job_id!r} already, and it would be replaced")
+    if not (scenarios and scenarios[0] in TRAINING_SEEDS and scenarios[-1] in TRAINING_SEEDS):
+        raise ValueError("A pilot may only learn from the training seeds")
+    reward = load_waypoint_reward(
+        reward_version or load_stages().waypoint_reward_version, data_folder
+    )
     if stage not in load_stages().stages:
         raise ValueError(f"Unknown stage {stage!r}")
     if parent_model is not None:
@@ -48,6 +65,9 @@ def create_job(
         libraries={
             name: version(name) for name in ("torch", "stable_baselines3", "gymnasium", "jsbsim")
         },
+        waypoint_reward_version=reward.version,
+        first_scenario=scenarios.start,
+        scenarios=len(scenarios),
     )
     folder.mkdir(parents=True)
     write_job(job, data_folder)
@@ -121,3 +141,22 @@ def list_jobs(data_folder: Path = DATA_FOLDER) -> list[TrainingJob]:
             write_job(job, data_folder)
         jobs.append(job)
     return jobs
+
+
+def measured_speed(lines: list[dict[str, Any]]) -> float | None:
+    """Decisions per second since the last start, with the time of all checks. None at first."""
+    starts = [index for index, line in enumerate(lines) if line["type"] == "start"]
+    timed = [line for line in lines[starts[-1] :] if "at" in line] if starts else []
+    if len(timed) < 3:  # the first round alone tells little
+        return None
+    seconds = timed[-1]["at"] - timed[0]["at"]
+    steps = timed[-1]["steps"] - timed[0]["steps"]
+    return float(steps / seconds) if seconds > 0 and steps > 0 else None
+
+
+def seconds_left(job: TrainingJob, lines: list[dict[str, Any]]) -> float | None:
+    """From the measured speed. The last check of the finished pilot comes on top."""
+    speed = measured_speed(lines)
+    if speed is None or job.status != "running":
+        return None
+    return max(0, job.config.total_steps - int(lines[-1]["steps"])) / speed

@@ -1,13 +1,11 @@
 import { useSetup } from "../store/setup";
 import { AIRCRAFT_IDS, type AircraftId, type ModelView } from "../types";
+import { judgement } from "../train/text";
 import { Group } from "./fields";
 
 const TASKS = { hold: "Hold", waypoints: "Waypoints" };
 
-function scoreOf({ card }: ModelView): string {
-  const newest = card.evaluations.at(-1);
-  return newest === undefined ? "–" : newest.score.toFixed(1);
-}
+const scoreOf = (model: ModelView) => judgement(model)?.score.toFixed(1) ?? "–";
 
 export function PilotPicker() {
   const models = useSetup((state) => state.models);

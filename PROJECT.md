@@ -4,7 +4,7 @@ This file is the single source of truth for the project. It says what to build, 
 
 - **Owner:** Tejas
 - **Repository:** `air-craft`
-- **Status:** milestones 0 to 9 done, milestone 10 in review. See [section 24](#24-progress-log) for live progress.
+- **Status:** milestones 0 to 10 done, milestone 11 in review. See [section 24](#24-progress-log) for live progress.
 - **Written:** 27 December 2026
 
 **How to read the labels**
@@ -791,6 +791,8 @@ This was the first baseline. Since milestone 7 the baseline to beat is the **tun
 
 Reward version 2 is version 1 with a smoothness penalty of -0.05 instead of -0.005, to stop a flickering throttle.
 
+**Reward version 3 judges all models since milestone 11.** It counts honest fuel, which is what the thrust really needs, because JSBSim gives free fuel for pumping the throttle (`docs/fuel_loophole.md`). The tuned rules pilot scores **114.1** with it on the validation seeds.
+
 The older prototype result, for comparison only:
 
 The rule-based prototype flew 10 random courses of 5 waypoints, 20 km apart, at 250 m/s with no wind:
@@ -956,6 +958,11 @@ Only `storage/` touches data files. Check every ID against `^[A-Za-z0-9_-]{1,64}
 | `POST /api/training-jobs`, `GET /api/training-jobs` | Start, list |
 | `POST /api/training-jobs/{id}/pause`, `/resume`, `/stop` | Control |
 | `POST /api/models/{id}/evaluate` | Start an evaluation |
+| `POST /api/models/{id}/decide` | Accept or reject, as the evaluation says |
+| `GET /api/training-jobs/{id}/progress` | Every progress line, for the curves |
+| `GET`, `POST /api/rewards` | List reward versions, save changed values as a new one |
+| `GET`, `POST /api/comparisons`, `GET /api/comparisons/{id}` | Compare pilots on the validation seeds |
+| `GET /api/work` | How far the present evaluation or comparison is |
 
 ### 18.2 WebSocket
 
@@ -1159,11 +1166,11 @@ Update this table in every pull request.
 | 4 | Done | 27 Dec 2026 | Own radar, carrier radar, sensor errors, jamming, the 42-number observation and `cli sense`. Choices that sections 12 and 13 leave open are listed in `docs/sensors.md` |
 | 5 | Done | 27 Dec 2026 | Rules pilot, events, race loop, recorder, replay and baseline. A pilot gets an `Observation` object with its own state, goal and contacts; the 42 numbers come from it. With the owner's approval, all presets have 120 km radars and courses of equal length. The baseline to beat is in section 14.2 |
 | 6 | Done | 27 Dec 2026 | Reward (hold version 2), environment, PPO training with pause and resume, and the model pilot. Stage 1 and stage 2 pass their gates on the 100 validation seeds. `waypoint-1` is as good as the rules pilot, not better. All runs are in `docs/training_log.md` |
-| 7 | Done | 27 Dec 2026 | Paired evaluation, model registry, reports and the tuned baseline. **The AI does not beat the tuned rules pilot:** `stage3-1` and `stage3-2` miss the stage 3 gate and are rejected. **Open:** JSBSim gives free fuel for pumping the throttle, and the AI uses it. A reward version 3 with honest fuel is approved; the work has begun but is not finished, see milestone 8 |
-| 8 | Done | 27 Dec 2026 | REST, WebSocket, live runs in their own process, human pilot, view filter, `cli serve` and the test client `cli live`. Details in `docs/api.md`. **For the owner to approve:** the new end reason `stopped`, the messages `player_state` and `status`, and that `Pilot.decide` may also return an assist target or direct controls (sections 8 and 13.1 leave these open). **Paused:** the reward version 3 follow-up of milestone 7, on the owner's request to do milestone 8. Its code is in the branch `reward-v3-followup`, and nothing was trained yet |
+| 7 | Done | 27 Dec 2026 | Paired evaluation, model registry, reports and the tuned baseline. **The AI does not beat the tuned rules pilot:** `stage3-1` and `stage3-2` miss the stage 3 gate and are rejected. **Open:** JSBSim gives free fuel for pumping the throttle, and the AI uses it. Reward version 3 with honest fuel came with milestone 11 |
+| 8 | Done | 27 Dec 2026 | REST, WebSocket, live runs in their own process, human pilot, view filter, `cli serve` and the test client `cli live`. Details in `docs/api.md`. **For the owner to approve:** the new end reason `stopped`, the messages `player_state` and `status`, and that `Pilot.decide` may also return an assist target or direct controls (sections 8 and 13.1 leave these open). The reward version 3 follow-up of milestone 7 was paused for this and came with milestone 11 |
 | 9 | Done | 27 Dec 2026 | Frontend project, generated types, setup panel, 2D map and live runs on page 2, and `start.cmd`. Details in `docs/frontend.md`. Part B: 3D view with six cameras, replay with timeline, control surfaces in the snapshot and fuel totals for a page that connects. Details in `docs/view3d.md`. **Not measured yet:** the speed on the owner's laptop. **For the owner to approve:** Terra Draw and drei are not used, React Router was added |
-| 10 | Built, waiting for owner's review | 27 Dec 2026 | Page 3: start screen, assisted flying by keyboard, direct flying by gamepad, waypoint guide, round radar, spectator map with a second window, pause and result. New scenario `quick_race`, beside the six presets. Details in `docs/play.md`. **Key to picture:** about 62 ms at 60 pictures per second, but about 146 ms on the build machine in a normal window, which draws only 25 per second without a graphics card. **Not measured yet:** the owner's laptop, and a real gamepad |
-| 11 | Not started | | |
+| 10 | Done | 27 Dec 2026 | Page 3: start screen, assisted flying by keyboard, direct flying by gamepad, waypoint guide, round radar, spectator map with a second window, pause and result. New scenario `quick_race`, beside the six presets. Details in `docs/play.md`. **Key to picture:** about 62 ms at 60 pictures per second, but about 146 ms on the build machine in a normal window, which draws only 25 per second without a graphics card. **Not measured yet:** the owner's laptop, and a real gamepad |
+| 11 | Built, waiting for owner's review | 27 Dec 2026 | Page 4: model list, details with curves, comparison, new training, live training and evaluation. Reward version 3 (honest fuel) is in and judges all models now; with it `waypoint-1` scores 110.9 and the tuned rules pilot 114.1. Details in `docs/training_page.md` and `docs/fuel_loophole.md`. **Not done on purpose:** no full training with version 3; the owner starts it from the page |
 | 12 | Not started | | |
 | 13 | Not started | | |
 

@@ -18,7 +18,8 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from aircraft.api import live
 from aircraft.api.errors import add_error_handlers
 from aircraft.api.managers import JobManager, RunManager
-from aircraft.api.routes import models, recordings, runs, scenarios, training
+from aircraft.api.routes import comparisons, models, recordings, rewards, runs, scenarios, training
+from aircraft.api.state import Jobs
 from aircraft.contracts.api import Health
 from aircraft.storage.files import DATA_FOLDER
 
@@ -73,13 +74,16 @@ def create_app(data_folder: Path = DATA_FOLDER) -> FastAPI:
     app.include_router(recordings.router)
     app.include_router(models.router)
     app.include_router(training.router)
+    app.include_router(rewards.router)
+    app.include_router(comparisons.router)
     app.include_router(live.router)
 
     @app.get("/api/health")
-    async def health() -> Health:
+    async def health(jobs: Jobs) -> Health:
         names = ("jsbsim", "fastapi", "pydantic")
         versions = {name: version(name) for name in names}
-        return Health(status="ok", versions=versions | {"python": platform.python_version()})
+        versions["python"] = platform.python_version()
+        return Health(status="ok", versions=versions, busy=jobs.busy)
 
     app.add_middleware(
         CORSMiddleware,

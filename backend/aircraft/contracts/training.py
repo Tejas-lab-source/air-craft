@@ -53,6 +53,11 @@ class TrainingJob(Message):
     status: JobStatus
     git_commit: str | None
     libraries: dict[str, str]
+    waypoint_reward_version: Count | None = None
+    """None in jobs from before a job could choose it."""
+    first_scenario: Annotated[int, Field(ge=0)] = 0
+    scenarios: Count = 1_000_000
+    """It learns from these training seeds only."""
 
 
 class Interval(Message):
@@ -87,6 +92,9 @@ class Evaluation(Message):
     """One for the tuned rules pilot, and one for the best accepted model if there is one."""
     report: str
     """Name of the report in data/reports."""
+    honest_fuel_kg: float | None = None
+    throttle_travel: float | None = None
+    """How far the throttle moves in one second. None in evaluations from before this field."""
 
 
 class ModelCard(Message):
@@ -110,3 +118,5 @@ class ModelCard(Message):
     status: Literal["candidate", "accepted", "rejected"]
     evaluations: tuple[Evaluation, ...] = ()
     """Empty until the model is evaluated."""
+    saved_at: str | None = None
+    """Date and time, as 2026-12-27T14:05:00. None in older cards."""

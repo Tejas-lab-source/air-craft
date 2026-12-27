@@ -1,13 +1,13 @@
 """Flies scored episodes on validation seeds and checks the gates of the training stages."""
 
 import statistics
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from multiprocessing import get_context
 
 from aircraft.rl.episode import Episode, Summary
 from aircraft.rl.policies import Policy, make_policy
-from aircraft.rl.reward import load_hold_reward, load_waypoint_reward
+from aircraft.rl.reward import WaypointReward, load_hold_reward, load_waypoint_reward
 from aircraft.rl.tasks import load_stages, make_task
 from aircraft.scenarios.generator import load_generator_config
 from aircraft.simulation.children import watch_parent
@@ -26,7 +26,13 @@ class Flight:
     seed: int
     policy: str
     afterburner: bool
-    reward_version: int
+    reward: WaypointReward
+    """The whole reward and not its number, so other processes need not look for it."""
+
+
+def standard_reward() -> WaypointReward:
+    """The version that decides about models, whatever they were trained with."""
+    return load_waypoint_reward(load_stages().waypoint_reward_version)
 
 
 def fly(flight: Flight) -> Summary:
@@ -39,9 +45,7 @@ def fly(flight: Flight) -> Summary:
 def fly_track(stage: str, seed: int, policy: str) -> list[AircraftState]:
     """The states of one flight, 10 a second, to look at it."""
     config = load_stages()
-    episode, choose = _begin(
-        Flight(stage, seed, policy, config.afterburner, config.waypoint_reward_version)
-    )
+    episode, choose = _begin(Flight(stage, seed, policy, config.afterburner, standard_reward()))
     states = [episode.state]
     while episode.end_reason is None:
         episode.fly(*choose(episode.observe()))
@@ -56,7 +60,7 @@ def _begin(flight: Flight) -> tuple[Episode, Policy]:
         task,
         flight.seed,
         flight.afterburner,
-        load_waypoint_reward(flight.reward_version),
+        flight.reward,
         load_hold_reward(),
     )
     return episode, make_policy(flight.policy, flight.seed)
@@ -68,13 +72,22 @@ def fly_all(
     seeds: Sequence[int],
     afterburner: bool,
     processes: int,
-    reward_version: int | None = None,
+    reward: WaypointReward | None = None,
+    on_flight: Callable[[], None] | None = None,
 ) -> list[Summary]:
-    """Every seed once, in order. "spawn" starts processes the same way on Linux and Windows."""
-    version = reward_version or load_stages().waypoint_reward_version
-    flights = [Flight(stage, seed, policy, afterburner, version) for seed in seeds]
+    """Every seed once, in order. "spawn" starts processes the same way on Linux and Windows.
+
+    `on_flight` is called after every flight, to show the progress."""
+    flights = [
+        Flight(stage, seed, policy, afterburner, reward or standard_reward()) for seed in seeds
+    ]
     with get_context("spawn").Pool(processes, initializer=watch_parent) as pool:
-        return pool.map(fly, flights, chunksize=max(1, len(flights) // (4 * processes)))
+        summaries = []
+        for summary in pool.imap(fly, flights):
+            summaries.append(summary)
+            if on_flight is not None:
+                on_flight()
+        return summaries
 
 
 @dataclass(frozen=True, slots=True)

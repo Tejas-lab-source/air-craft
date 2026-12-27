@@ -4,6 +4,41 @@
  */
 
 export interface paths {
+    "/api/comparisons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Comparisons */
+        get: operations["comparisons_api_comparisons_get"];
+        put?: never;
+        /** Start Comparison */
+        post: operations["start_comparison_api_comparisons_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comparisons/{comparison_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Comparison */
+        get: operations["comparison_api_comparisons__comparison_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -55,6 +90,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/models/{model_id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide Model
+         * @description Accept or reject it. The evaluation decides, not the person who asks.
+         */
+        post: operations["decide_model_api_models__model_id__decide_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/models/{model_id}/evaluate": {
         parameters: {
             query?: never;
@@ -67,6 +122,8 @@ export interface paths {
         /**
          * Evaluate Model
          * @description Fly the 100 validation courses. The result appears in the model's card after some minutes.
+         *
+         *     The final test cannot be started here: it counts only once, and never for tuning.
          */
         post: operations["evaluate_model_api_models__model_id__evaluate_post"];
         delete?: never;
@@ -110,6 +167,24 @@ export interface paths {
         get: operations["load_recording_api_recordings__run_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rewards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Rewards */
+        get: operations["list_rewards_api_rewards_get"];
+        put?: never;
+        /** Save Reward */
+        post: operations["save_reward_api_rewards_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -227,6 +302,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/training-jobs/{job_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Training Progress
+         * @description Every line so far, for the curves of a training that is over.
+         */
+        get: operations["training_progress_api_training_jobs__job_id__progress_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/training-jobs/{job_id}/{action}": {
         parameters: {
             query?: never;
@@ -256,6 +351,23 @@ export interface paths {
          * @description Everything the form needs, so that a new setting needs no change in the browser.
          */
         get: operations["training_options_api_training_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Work */
+        get: operations["read_work_api_work_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -389,6 +501,54 @@ export interface components {
             supports: string;
         };
         Command: components["schemas"]["ControlCommand"] | components["schemas"]["AssistCommand"] | components["schemas"]["PauseCommand"] | components["schemas"]["ResumeCommand"] | components["schemas"]["StopCommand"] | components["schemas"]["SetSpeedCommand"];
+        /** Comparison */
+        Comparison: {
+            /** Comparison Id */
+            comparison_id: string;
+            /** Created */
+            created: string;
+            /** First Seed */
+            first_seed: number;
+            /** Pairs */
+            pairs: components["schemas"]["PairResult"][];
+            /** Pilots */
+            pilots: components["schemas"]["PilotResult"][];
+            /** Reference */
+            reference: string;
+            /** Reward Version */
+            reward_version: number;
+            /** Scenarios */
+            scenarios: number;
+            /** Stage */
+            stage: string;
+            /**
+             * Version
+             * @constant
+             */
+            version: 1;
+        };
+        /**
+         * ComparisonRequest
+         * @description There is no field for seeds on purpose: a comparison always uses the validation seeds.
+         */
+        ComparisonRequest: {
+            /** Pilots */
+            pilots: string[];
+            /** Reward Version */
+            reward_version: number;
+            /**
+             * Scenarios
+             * @default 100
+             * @enum {integer}
+             */
+            scenarios: 20 | 50 | 100;
+            /**
+             * Stage
+             * @default 3
+             * @enum {string}
+             */
+            stage: "2" | "3";
+        };
         /**
          * Contact
          * @description What a radar believes about another aircraft. Never its true position.
@@ -487,6 +647,8 @@ export interface components {
             gate_passed: boolean;
             /** Git Commit */
             git_commit: string | null;
+            /** Honest Fuel Kg */
+            honest_fuel_kg?: number | null;
             /** Report */
             report: string;
             /** Reward Version */
@@ -500,6 +662,8 @@ export interface components {
             seeds: "validation" | "final_test";
             /** Stage */
             stage: string;
+            /** Throttle Travel */
+            throttle_travel?: number | null;
         };
         /** Event */
         Event: {
@@ -546,6 +710,8 @@ export interface components {
         };
         /** Health */
         Health: {
+            /** Busy */
+            busy: string | null;
             /**
              * Status
              * @constant
@@ -563,6 +729,18 @@ export interface components {
              * @enum {string}
              */
             type: "human";
+        };
+        /**
+         * InputGroup
+         * @description Some of the 42 numbers that every model sees.
+         */
+        InputGroup: {
+            /** Count */
+            count: number;
+            /** Help */
+            help: string;
+            /** Name */
+            name: string;
         };
         /**
          * Interval
@@ -636,6 +814,8 @@ export interface components {
             reward_versions: {
                 [key: string]: number;
             };
+            /** Saved At */
+            saved_at?: string | null;
             /** Stage */
             stage: string;
             /**
@@ -670,10 +850,27 @@ export interface components {
         /** ModelView */
         ModelView: {
             card: components["schemas"]["ModelCard"];
+            /** Date */
+            date: string;
             /** Evaluating */
             evaluating: boolean;
             /** Evaluation Error */
             evaluation_error: string | null;
+            /** Needs Evaluation */
+            needs_evaluation: boolean;
+            /** Reward Version */
+            reward_version: number;
+        };
+        /**
+         * PairResult
+         * @description One pilot minus the reference, scenario by scenario.
+         */
+        PairResult: {
+            /** Better On */
+            better_on: number;
+            difference: components["schemas"]["Interval"];
+            /** Pilot */
+            pilot: string;
         };
         /** PauseCommand */
         PauseCommand: {
@@ -682,6 +879,34 @@ export interface components {
              * @constant
              */
             type: "pause";
+        };
+        /**
+         * PilotResult
+         * @description Mean values over all scenarios.
+         */
+        PilotResult: {
+            /** Completed */
+            completed: number;
+            /** Crash Rate */
+            crash_rate: number;
+            /** Fuel Kg */
+            fuel_kg: number;
+            /** Honest Fuel Kg */
+            honest_fuel_kg: number;
+            /** Pilot */
+            pilot: string;
+            /** Rewards */
+            rewards: number[];
+            /** Score */
+            score: number;
+            /** Spread */
+            spread: number;
+            /** Throttle Travel */
+            throttle_travel: number;
+            /** Time S */
+            time_s: number;
+            /** Worst */
+            worst: number;
         };
         /**
          * PlayerAircraft
@@ -853,6 +1078,52 @@ export interface components {
              * @constant
              */
             type: "resume";
+        };
+        /**
+         * RewardRequest
+         * @description Values that are left out stay as they are in the version it is based on.
+         */
+        RewardRequest: {
+            /** Based On */
+            based_on: number;
+            /** Name */
+            name: string;
+            /** Values */
+            values: {
+                [key: string]: number;
+            };
+        };
+        /** RewardValue */
+        RewardValue: {
+            /** Help */
+            help: string;
+            /** Label */
+            label: string;
+            /** Max */
+            max: number;
+            /** Min */
+            min: number;
+            /** Name */
+            name: string;
+        };
+        /** RewardView */
+        RewardView: {
+            /** Based On */
+            based_on: number | null;
+            /** Help */
+            help: string;
+            /** Honest Fuel */
+            honest_fuel: boolean;
+            /** Name */
+            name: string;
+            /** Read Only */
+            read_only: boolean;
+            /** Values */
+            values: {
+                [key: string]: number;
+            };
+            /** Version */
+            version: number;
         };
         /** RulesPilotChoice */
         RulesPilotChoice: {
@@ -1044,6 +1315,24 @@ export interface components {
             version: 1;
         };
         SpectatorMessage: components["schemas"]["Snapshot"] | components["schemas"]["Event"] | components["schemas"]["FuelTotals"] | components["schemas"]["RunStatus"] | components["schemas"]["ErrorReply"];
+        /** StageInfo */
+        StageInfo: {
+            /** Gate */
+            gate: string;
+            /** Help */
+            help: string;
+            /** Id */
+            id: string;
+            /** Suggested Parent */
+            suggested_parent: string | null;
+            /**
+             * Task
+             * @enum {string}
+             */
+            task: "hold" | "waypoints";
+            /** Title */
+            title: string;
+        };
         /** Start */
         Start: {
             /** Alt M */
@@ -1149,6 +1438,11 @@ export interface components {
          */
         TrainingJob: {
             config: components["schemas"]["TrainingConfig"];
+            /**
+             * First Scenario
+             * @default 0
+             */
+            first_scenario: number;
             /** Git Commit */
             git_commit: string | null;
             /** Job Id */
@@ -1161,6 +1455,11 @@ export interface components {
             note: string;
             /** Parent Model */
             parent_model: string | null;
+            /**
+             * Scenarios
+             * @default 1000000
+             */
+            scenarios: number;
             /** Seed */
             seed: number;
             /** Stage */
@@ -1175,6 +1474,8 @@ export interface components {
              * @constant
              */
             version: 1;
+            /** Waypoint Reward Version */
+            waypoint_reward_version?: number | null;
         };
         /**
          * TrainingOption
@@ -1183,8 +1484,15 @@ export interface components {
         TrainingOption: {
             /** Default */
             default?: number | null;
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "basic" | "advanced";
             /** Help */
             help: string;
+            /** Label */
+            label: string;
             /** Max */
             max: number;
             /** Min */
@@ -1199,16 +1507,34 @@ export interface components {
         };
         /** TrainingOptions */
         TrainingOptions: {
-            defaults: components["schemas"]["TrainingConfig"];
+            /** Cores */
+            cores: number;
+            /** Inputs */
+            inputs: components["schemas"]["InputGroup"][];
             /** Parent Models */
             parent_models: string[];
+            /** Reward Values */
+            reward_values: components["schemas"]["RewardValue"][];
+            /** Rewards */
+            rewards: components["schemas"]["RewardView"][];
             /** Settings */
             settings: components["schemas"]["TrainingOption"][];
             /** Stages */
-            stages: string[];
+            stages: components["schemas"]["StageInfo"][];
+            /** Standard Reward */
+            standard_reward: number;
+            /** Steps Per Second */
+            steps_per_second: number | null;
+            /** Training Scenarios */
+            training_scenarios: number;
         };
         /** TrainingRequest */
         TrainingRequest: {
+            /**
+             * First Scenario
+             * @default 0
+             */
+            first_scenario: number;
             /** Job Id */
             job_id: string;
             /**
@@ -1218,6 +1544,13 @@ export interface components {
             note: string;
             /** Parent Model */
             parent_model?: string | null;
+            /** Reward Version */
+            reward_version?: number | null;
+            /**
+             * Scenarios
+             * @default 1000000
+             */
+            scenarios: number;
             /**
              * Seed
              * @default 0
@@ -1232,6 +1565,8 @@ export interface components {
         };
         /** TrainingView */
         TrainingView: {
+            /** Has Model */
+            has_model: boolean;
             job: components["schemas"]["TrainingJob"];
             /** Last Update */
             last_update: {
@@ -1241,6 +1576,12 @@ export interface components {
             last_validation: {
                 [key: string]: unknown;
             } | null;
+            /** Seconds Left */
+            seconds_left: number | null;
+            /** Steps */
+            steps: number;
+            /** Steps Per Second */
+            steps_per_second: number | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -1278,6 +1619,25 @@ export interface components {
              */
             type: "waypoint_race";
         };
+        /**
+         * Work
+         * @description The evaluation or comparison that is going on, and how many flights are done.
+         */
+        Work: {
+            /** Done */
+            done: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "evaluation" | "comparison";
+            /** Name */
+            name: string;
+            /** Seconds */
+            seconds: number;
+            /** Total */
+            total: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -1287,6 +1647,90 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    comparisons_api_comparisons_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comparison"][];
+                };
+            };
+        };
+    };
+    start_comparison_api_comparisons_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComparisonRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Work"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    comparison_api_comparisons__comparison_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comparison_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comparison"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_api_health_get: {
         parameters: {
             query?: never;
@@ -1328,6 +1772,37 @@ export interface operations {
         };
     };
     read_model_api_models__model_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                model_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_model_api_models__model_id__decide_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -1426,6 +1901,59 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_rewards_api_rewards_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewardView"][];
+                };
+            };
+        };
+    };
+    save_reward_api_rewards_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RewardRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewardView"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -1675,6 +2203,39 @@ export interface operations {
             };
         };
     };
+    training_progress_api_training_jobs__job_id__progress_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     control_training_api_training_jobs__job_id___action__post: {
         parameters: {
             query?: never;
@@ -1723,6 +2284,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TrainingOptions"];
+                };
+            };
+        };
+    };
+    read_work_api_work_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Work"] | null;
                 };
             };
         };

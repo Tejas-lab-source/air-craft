@@ -12,6 +12,7 @@ import json
 import shutil
 import time
 from collections.abc import Sequence
+from datetime import datetime
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -29,7 +30,7 @@ from aircraft.rl.env import FlightEnv, make_env
 from aircraft.rl.episode import Summary
 from aircraft.rl.jobs import read_job, read_progress, write_job, write_process
 from aircraft.rl.observation import OBSERVATION_VERSION
-from aircraft.rl.reward import load_hold_reward
+from aircraft.rl.reward import WaypointReward, load_hold_reward, load_waypoint_reward
 from aircraft.rl.tasks import VALIDATION_SEEDS, load_stages
 from aircraft.simulation.children import ignore_ctrl_c, watch_parent
 from aircraft.storage.files import DATA_FOLDER, job_folder, model_folder, policy_file, replace_text
@@ -49,12 +50,12 @@ LOGGED = {
 }
 
 
-def _worker_env(stage: str) -> FlightEnv:
+def _worker_env(stage: str, reward: WaypointReward, scenarios: range) -> FlightEnv:
     """Called inside each worker. It must survive Ctrl+C until the training has saved its work, and
     it must not survive the training."""
     ignore_ctrl_c()
     watch_parent()
-    return make_env(stage)
+    return make_env(stage, reward, scenarios)
 
 
 class _FinishedEpisodes(BaseCallback):
@@ -77,6 +78,9 @@ class Trainer:
         self._folder = job_folder(job_id, data_folder)
         self._job = read_job(job_id, data_folder)
         self._processes = self._job.config.n_envs
+        # Jobs from before the choice existed go on with the version that is standard now.
+        version = self._job.waypoint_reward_version or load_stages().waypoint_reward_version
+        self._reward = load_waypoint_reward(version, data_folder)
 
     def run(self) -> JobStatus:
         write_process(self._job.job_id, data_folder=self._data)
@@ -96,14 +100,17 @@ class Trainer:
         config = self._job.config
         torch.set_num_threads(LEARNER_THREADS)
         checkpoint = self._last_checkpoint()
-        # "spawn" works the same on Windows and Linux.
-        environments = SubprocVecEnv(
-            [partial(_worker_env, self._job.stage)] * config.n_envs, start_method="spawn"
+        first = self._job.first_scenario
+        work = partial(
+            _worker_env, self._job.stage, self._reward, range(first, first + self._job.scenarios)
         )
+        # "spawn" works the same on Windows and Linux.
+        environments = SubprocVecEnv([work] * config.n_envs, start_method="spawn")
         try:
             model, rewards = self._load_or_create(environments, checkpoint)
             # Another start seed after a resume, so the same scenarios are not flown again.
             environments.seed(self._job.seed + model.num_timesteps)
+            self._write_progress({"type": "start", "steps": model.num_timesteps, "at": time.time()})
             return self._learn(model, rewards)
         finally:
             environments.close()
@@ -172,6 +179,8 @@ class Trainer:
             if wish == "pause":
                 return "paused"
             if wish == "stop":
+                if self._best_checkpoint() is None:  # stopped before the first check
+                    self._validate(self._save(model, rewards), model.num_timesteps)
                 self._save_model("stopped")
                 return "stopped"
         self._save_model("finished")
@@ -184,6 +193,7 @@ class Trainer:
             "type": "update",
             "steps": model.num_timesteps,
             "steps_per_second": round(speed),
+            "at": time.time(),
             "episodes": count,
         }
         if count:
@@ -191,6 +201,7 @@ class Trainer:
                 "mean_reward": sum(e.reward for e in episodes) / count,
                 "episode_length": sum(e.decisions for e in episodes) / count,
                 "crash_rate": sum(e.failed for e in episodes) / count,
+                "throttle_travel": sum(e.throttle_travel for e in episodes) / count,
                 "parts": {
                     name: sum(e.parts[name] for e in episodes) / count for name in episodes[0].parts
                 },
@@ -211,6 +222,7 @@ class Trainer:
             {
                 "type": "validation",
                 "steps": steps,
+                "at": time.time(),
                 "checkpoint": checkpoint.name,
                 "flights": len(summaries),
                 "mean_reward": reward,
@@ -218,6 +230,8 @@ class Trainer:
                 "failed_flights": sum(summary.failed for summary in summaries),
                 "mean_time_s": sum(s.time_s for s in summaries) / len(summaries),
                 "mean_fuel_kg": sum(s.fuel_used_kg for s in summaries) / len(summaries),
+                "honest_fuel_kg": sum(s.fuel_needed_kg for s in summaries) / len(summaries),
+                "throttle_travel": sum(s.throttle_travel for s in summaries) / len(summaries),
             }
         )
         print(f"          validation: reward {reward:.1f}. {gate.text}", flush=True)
@@ -250,7 +264,7 @@ class Trainer:
             observation_version=OBSERVATION_VERSION,
             action_version=ACTION_VERSION,
             reward_versions={
-                "waypoints": stages.waypoint_reward_version,
+                "waypoints": self._reward.version,
                 "hold": load_hold_reward().version,
             },
             afterburner=stages.afterburner,
@@ -259,13 +273,19 @@ class Trainer:
             gate=gate.text,
             gate_passed=gate.passed,
             status="candidate",
+            saved_at=datetime.now().isoformat(timespec="seconds"),
         )
         replace_text(folder / "model.json", card.model_dump_json(indent=1))
         print(f"Saved as model {self._job.job_id}")
 
     def _fly(self, policy: Path | str, seeds: Sequence[int]) -> list[Summary]:
         return fly_all(
-            self._job.stage, str(policy), seeds, load_stages().afterburner, self._processes
+            self._job.stage,
+            str(policy),
+            seeds,
+            load_stages().afterburner,
+            self._processes,
+            self._reward,
         )
 
     def _save(self, model: PPO, rewards: VecNormalize) -> Path:
