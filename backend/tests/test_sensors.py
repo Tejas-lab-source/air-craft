@@ -259,7 +259,7 @@ def test_contact_says_how_large_its_error_is() -> None:
     assert [(c.source, c.error_m) for c in jammed.contacts] == [("own", 500)]
 
 
-@pytest.mark.parametrize(("km", "seen"), [(39.9, True), (40.1, False)])
+@pytest.mark.parametrize(("km", "seen"), [(59.9, True), (60.1, False)])
 def test_jamming_halves_the_range(km: float, seen: bool) -> None:
     states = with_b(place(at(90, km)))
     history = watch(load_preset("preset_6").scenario, states, 1200)
@@ -430,8 +430,12 @@ def test_limited_carrier_presets(preset_id: str, helped: str) -> None:
     assert enters + 0.5 <= contact[0] <= enters + 2.6
     # The last report is at most 2 s older than the loss, and is kept for 10 s.
     assert link_lost + 7.9 <= contact[-1] <= link_lost + 10.1
-    others = {key: times for key, times in flight.contact_s.items() if key != (helped, "carrier")}
-    assert not any(others.values())
+    assert not flight.contact_s["B" if helped == "A" else "A", "carrier"]
+    # On these start courses each jet also sees the other with its own radar for about a minute.
+    for jet in ("A", "B"):
+        own = flight.contact_s[jet, "own"]
+        assert 180 < own[0] < 186
+        assert 248 < own[-1] < 255
 
 
 @pytest.mark.parametrize(("preset_id", "helped"), [("preset_2", "A"), ("preset_3", "B")])
@@ -446,12 +450,12 @@ def test_unlimited_carrier_presets(preset_id: str, helped: str) -> None:
 @pytest.mark.parametrize("preset_id", ["preset_1", "preset_6"])
 def test_presets_without_a_carrier(preset_id: str) -> None:
     assert not any(fly_preset(preset_id, 20).contact_s.values())
-    # The jets pass 88 km apart, so own radar needs placed positions: head-on, 50 km apart.
-    head_on = with_b(place(at(90, 50), heading_deg=270))
+    # Head-on and 70 km apart: inside the normal range of 120 km, outside the jammed 60 km.
+    head_on = with_b(place(at(90, 70), heading_deg=270))
     last = watch(load_preset(preset_id).scenario, head_on, 600)[-1]
     for tracks in last.values():
         assert tracks.carrier is None
-        assert (tracks.own is None) == (preset_id == "preset_6")  # jammed: only 40 km
+        assert (tracks.own is None) == (preset_id == "preset_6")
 
 
 def test_errors_never_make_a_position_impossible() -> None:

@@ -15,7 +15,7 @@ from aircraft.rl.observation import (
     OBSERVATION_SIZE,
     Action,
     Goal,
-    Observation,
+    ObservationVector,
     build_observation,
     hold_goal,
 )
@@ -136,14 +136,14 @@ def test_values_stay_between_minus_1_and_1_in_extreme_states() -> None:
         assert np.all(np.abs(observation) <= 1)
 
 
-def observe(scenario: Scenario, seconds: float) -> dict[AircraftId, list[Observation]]:
+def observe(scenario: Scenario, seconds: float) -> dict[AircraftId, list[ObservationVector]]:
     """What both jets see 10 times a second while they fly to a target of their own."""
     world = World(scenario)
     sensors = Sensors(scenario, 42, load_sensor_config())
     config = load_config()
     targets: dict[AircraftId, Target] = {"A": Target(7400, 60, 260), "B": Target(6600, 300, 240)}
     pilots = {name: FlightController(config, t) for name, t in world.trim_throttles.items()}
-    seen: dict[AircraftId, list[Observation]] = {name: [] for name in pilots}
+    seen: dict[AircraftId, list[ObservationVector]] = {name: [] for name in pilots}
     for _ in range(round(seconds * 120)):
         states = world.states
         sensors.update(world.steps, states)
@@ -205,7 +205,7 @@ def test_moving_a_detected_jet_is_noticed() -> None:
 def test_an_unseen_past_does_not_show_when_the_jet_appears() -> None:
     """B hides in two different places, then appears at the same place in both runs."""
 
-    def run(hiding_km: float) -> list[Observation]:
+    def run(hiding_km: float) -> list[ObservationVector]:
         hidden = with_b(place(at(270, hiding_km)))
         history = watch(PRESET_4, lambda step: hidden if step < 1000 else NEAR, 2400)
         return [

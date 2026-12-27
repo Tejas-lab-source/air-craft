@@ -9,7 +9,8 @@ It sees only its target and the aircraft's own state, never radar, waypoints or 
 
 import json
 import math
-from dataclasses import astuple, dataclass, fields
+from dataclasses import dataclass, fields
+from operator import attrgetter
 from pathlib import Path
 
 from aircraft.simulation.geo import shortest_turn
@@ -100,6 +101,10 @@ def load_config(path: Path = DEFAULT_CONFIG) -> ControllerConfig:
     return ControllerConfig(**values)
 
 
+_TARGET_VALUES = attrgetter(*(field.name for field in fields(Target)))
+_ASSIST_VALUES = attrgetter(*(field.name for field in fields(AssistTarget)))
+
+
 class FlightController:
     """One controller per aircraft: it remembers its commands and integrators between steps."""
 
@@ -124,7 +129,8 @@ class FlightController:
 
     def step(self, target: Target | AssistTarget, state: AircraftState) -> ControlOutput:
         """Work out the controls for the next time step."""
-        if not all(math.isfinite(value) for value in astuple(target)):
+        values = _TARGET_VALUES if isinstance(target, Target) else _ASSIST_VALUES
+        if not all(map(math.isfinite, values(target))):
             raise ValueError(f"Target values must be finite numbers, got {target}")
         cfg = self._config
         self._limits = []

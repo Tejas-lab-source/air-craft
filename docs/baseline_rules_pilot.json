@@ -1,0 +1,1808 @@
+{
+ "version": 1,
+ "pilot": "rules",
+ "calm_air": false,
+ "git_commit": "1c18987bf63b961da3cfa99ea85772dcc2dfa1ca",
+ "results": [
+  {
+   "seed": 1000000,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 345.4166666666667,
+   "fuel_used_kg": 130.40526170613157
+  },
+  {
+   "seed": 1000001,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 393.14166666666665,
+   "fuel_used_kg": 134.54923315641736
+  },
+  {
+   "seed": 1000002,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 430.3,
+   "fuel_used_kg": 154.9547133942874
+  },
+  {
+   "seed": 1000003,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 463.69166666666666,
+   "fuel_used_kg": 164.7761205165175
+  },
+  {
+   "seed": 1000004,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 375.8333333333333,
+   "fuel_used_kg": 138.441700983808
+  },
+  {
+   "seed": 1000005,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 450.10833333333335,
+   "fuel_used_kg": 164.04311741963102
+  },
+  {
+   "seed": 1000006,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 379.625,
+   "fuel_used_kg": 192.33933724462167
+  },
+  {
+   "seed": 1000007,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 332.44166666666666,
+   "fuel_used_kg": 110.62559655471523
+  },
+  {
+   "seed": 1000008,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 396.2833333333333,
+   "fuel_used_kg": 130.71877241599168
+  },
+  {
+   "seed": 1000009,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 358.0333333333333,
+   "fuel_used_kg": 188.48426216114922
+  },
+  {
+   "seed": 1000010,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 410.9083333333333,
+   "fuel_used_kg": 158.58233887072902
+  },
+  {
+   "seed": 1000011,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 371.875,
+   "fuel_used_kg": 142.24778222918167
+  },
+  {
+   "seed": 1000012,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 359.9,
+   "fuel_used_kg": 144.44118373925494
+  },
+  {
+   "seed": 1000013,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 355.5,
+   "fuel_used_kg": 156.19307514798948
+  },
+  {
+   "seed": 1000014,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 378.2833333333333,
+   "fuel_used_kg": 148.57785668748238
+  },
+  {
+   "seed": 1000015,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 431.075,
+   "fuel_used_kg": 164.03803509234194
+  },
+  {
+   "seed": 1000016,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 431.325,
+   "fuel_used_kg": 159.96736817475357
+  },
+  {
+   "seed": 1000017,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 436.9,
+   "fuel_used_kg": 156.44808499804503
+  },
+  {
+   "seed": 1000018,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 442.2916666666667,
+   "fuel_used_kg": 159.88150968755053
+  },
+  {
+   "seed": 1000019,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 450.89166666666665,
+   "fuel_used_kg": 149.96304114569193
+  },
+  {
+   "seed": 1000020,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 367.8666666666667,
+   "fuel_used_kg": 129.65083542778416
+  },
+  {
+   "seed": 1000021,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 418.4083333333333,
+   "fuel_used_kg": 160.7842828733087
+  },
+  {
+   "seed": 1000022,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 381.125,
+   "fuel_used_kg": 154.59852628991712
+  },
+  {
+   "seed": 1000023,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 414.425,
+   "fuel_used_kg": 180.48192335507747
+  },
+  {
+   "seed": 1000024,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 351.725,
+   "fuel_used_kg": 158.446881501573
+  },
+  {
+   "seed": 1000025,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 387.71666666666664,
+   "fuel_used_kg": 142.24248345638603
+  },
+  {
+   "seed": 1000026,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 372.6583333333333,
+   "fuel_used_kg": 135.61523581944675
+  },
+  {
+   "seed": 1000027,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 412.48333333333335,
+   "fuel_used_kg": 204.68781310192253
+  },
+  {
+   "seed": 1000028,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 457.59166666666664,
+   "fuel_used_kg": 147.78862455137596
+  },
+  {
+   "seed": 1000029,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 369.975,
+   "fuel_used_kg": 171.16950416181112
+  },
+  {
+   "seed": 1000030,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 349.2,
+   "fuel_used_kg": 166.11972758058755
+  },
+  {
+   "seed": 1000031,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 401.975,
+   "fuel_used_kg": 175.34126691934625
+  },
+  {
+   "seed": 1000032,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 378.30833333333334,
+   "fuel_used_kg": 139.0688185399174
+  },
+  {
+   "seed": 1000033,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 379.1666666666667,
+   "fuel_used_kg": 146.39264009871044
+  },
+  {
+   "seed": 1000034,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 348.98333333333335,
+   "fuel_used_kg": 181.36229564258701
+  },
+  {
+   "seed": 1000035,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 431.5833333333333,
+   "fuel_used_kg": 151.08378154719003
+  },
+  {
+   "seed": 1000036,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 346.89166666666665,
+   "fuel_used_kg": 145.12976168324053
+  },
+  {
+   "seed": 1000037,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 314.325,
+   "fuel_used_kg": 131.01554014971111
+  },
+  {
+   "seed": 1000038,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 432.4,
+   "fuel_used_kg": 134.11929549590332
+  },
+  {
+   "seed": 1000039,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 391.575,
+   "fuel_used_kg": 143.65327624906195
+  },
+  {
+   "seed": 1000040,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 371.7,
+   "fuel_used_kg": 161.52427953865913
+  },
+  {
+   "seed": 1000041,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 416.73333333333335,
+   "fuel_used_kg": 149.63660075983194
+  },
+  {
+   "seed": 1000042,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 382.7,
+   "fuel_used_kg": 131.8897871514705
+  },
+  {
+   "seed": 1000043,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 418.46666666666664,
+   "fuel_used_kg": 115.99580059237269
+  },
+  {
+   "seed": 1000044,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 402.1,
+   "fuel_used_kg": 172.98381930434562
+  },
+  {
+   "seed": 1000045,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 430.0333333333333,
+   "fuel_used_kg": 140.3465078600252
+  },
+  {
+   "seed": 1000046,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 380.56666666666666,
+   "fuel_used_kg": 140.12961544305108
+  },
+  {
+   "seed": 1000047,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 427.9916666666667,
+   "fuel_used_kg": 134.1797702634717
+  },
+  {
+   "seed": 1000048,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 376.48333333333335,
+   "fuel_used_kg": 172.35232778779255
+  },
+  {
+   "seed": 1000049,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 430.825,
+   "fuel_used_kg": 159.39882620918024
+  },
+  {
+   "seed": 1000050,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 362.475,
+   "fuel_used_kg": 180.75875271512973
+  },
+  {
+   "seed": 1000051,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 449.44166666666666,
+   "fuel_used_kg": 141.5514323207526
+  },
+  {
+   "seed": 1000052,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 388.4166666666667,
+   "fuel_used_kg": 147.2169823559252
+  },
+  {
+   "seed": 1000053,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 335.59166666666664,
+   "fuel_used_kg": 148.83724732791325
+  },
+  {
+   "seed": 1000054,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 449.1666666666667,
+   "fuel_used_kg": 168.36520699945322
+  },
+  {
+   "seed": 1000055,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 352.31666666666666,
+   "fuel_used_kg": 146.6522601207139
+  },
+  {
+   "seed": 1000056,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 349.425,
+   "fuel_used_kg": 164.62301416187893
+  },
+  {
+   "seed": 1000057,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 418.7,
+   "fuel_used_kg": 136.11467126595244
+  },
+  {
+   "seed": 1000058,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 359.60833333333335,
+   "fuel_used_kg": 151.09984972543907
+  },
+  {
+   "seed": 1000059,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 446.89166666666665,
+   "fuel_used_kg": 164.42974297339515
+  },
+  {
+   "seed": 1000060,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 357.4916666666667,
+   "fuel_used_kg": 161.62196685964318
+  },
+  {
+   "seed": 1000061,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 449.75,
+   "fuel_used_kg": 149.1705520286705
+  },
+  {
+   "seed": 1000062,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 400.25,
+   "fuel_used_kg": 187.35308735639683
+  },
+  {
+   "seed": 1000063,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 364.39166666666665,
+   "fuel_used_kg": 157.47040978755194
+  },
+  {
+   "seed": 1000064,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 400.225,
+   "fuel_used_kg": 168.20810196652428
+  },
+  {
+   "seed": 1000065,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 426.0416666666667,
+   "fuel_used_kg": 126.87730213446639
+  },
+  {
+   "seed": 1000066,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 417.4583333333333,
+   "fuel_used_kg": 144.6131081999133
+  },
+  {
+   "seed": 1000067,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 386.45,
+   "fuel_used_kg": 109.78715377860726
+  },
+  {
+   "seed": 1000068,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 372.64166666666665,
+   "fuel_used_kg": 171.64653940195922
+  },
+  {
+   "seed": 1000069,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 356.64166666666665,
+   "fuel_used_kg": 163.45457466469816
+  },
+  {
+   "seed": 1000070,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 419.2583333333333,
+   "fuel_used_kg": 150.29941707170428
+  },
+  {
+   "seed": 1000071,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 428.35833333333335,
+   "fuel_used_kg": 149.8585311925549
+  },
+  {
+   "seed": 1000072,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 441.2833333333333,
+   "fuel_used_kg": 135.8440834343428
+  },
+  {
+   "seed": 1000073,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 446.81666666666666,
+   "fuel_used_kg": 140.18094540930088
+  },
+  {
+   "seed": 1000074,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 379.875,
+   "fuel_used_kg": 135.73440212113292
+  },
+  {
+   "seed": 1000075,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 410.1583333333333,
+   "fuel_used_kg": 159.58043394805554
+  },
+  {
+   "seed": 1000076,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 363.9,
+   "fuel_used_kg": 169.53597862998004
+  },
+  {
+   "seed": 1000077,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 364.4166666666667,
+   "fuel_used_kg": 145.65256332045647
+  },
+  {
+   "seed": 1000078,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 357.025,
+   "fuel_used_kg": 130.06478432754193
+  },
+  {
+   "seed": 1000079,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 369.68333333333334,
+   "fuel_used_kg": 155.41501847396557
+  },
+  {
+   "seed": 1000080,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 355.55,
+   "fuel_used_kg": 165.9276308121257
+  },
+  {
+   "seed": 1000081,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 494.01666666666665,
+   "fuel_used_kg": 175.5648798379675
+  },
+  {
+   "seed": 1000082,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 448.875,
+   "fuel_used_kg": 157.07630190949112
+  },
+  {
+   "seed": 1000083,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 396.8333333333333,
+   "fuel_used_kg": 160.67673907650578
+  },
+  {
+   "seed": 1000084,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 435.1666666666667,
+   "fuel_used_kg": 160.3910428656891
+  },
+  {
+   "seed": 1000085,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 379.2,
+   "fuel_used_kg": 151.93382726377854
+  },
+  {
+   "seed": 1000086,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 431.98333333333335,
+   "fuel_used_kg": 162.2603061596435
+  },
+  {
+   "seed": 1000087,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 353.875,
+   "fuel_used_kg": 141.0731172169003
+  },
+  {
+   "seed": 1000088,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 393.175,
+   "fuel_used_kg": 153.3783433384583
+  },
+  {
+   "seed": 1000089,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 432.3333333333333,
+   "fuel_used_kg": 141.47357465936398
+  },
+  {
+   "seed": 1000090,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 419.6166666666667,
+   "fuel_used_kg": 134.076039807519
+  },
+  {
+   "seed": 1000091,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 435.05833333333334,
+   "fuel_used_kg": 145.46077051499287
+  },
+  {
+   "seed": 1000092,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 353.21666666666664,
+   "fuel_used_kg": 139.17350892966306
+  },
+  {
+   "seed": 1000093,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 428.5333333333333,
+   "fuel_used_kg": 157.1761333527552
+  },
+  {
+   "seed": 1000094,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 460.85833333333335,
+   "fuel_used_kg": 144.0621139440243
+  },
+  {
+   "seed": 1000095,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 370.01666666666665,
+   "fuel_used_kg": 138.01888207398952
+  },
+  {
+   "seed": 1000096,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 375.55,
+   "fuel_used_kg": 118.35877511806461
+  },
+  {
+   "seed": 1000097,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 442.625,
+   "fuel_used_kg": 173.2919239154594
+  },
+  {
+   "seed": 1000098,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 400.35,
+   "fuel_used_kg": 163.98816246887782
+  },
+  {
+   "seed": 1000099,
+   "afterburner": true,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 377.59166666666664,
+   "fuel_used_kg": 143.84204655919825
+  },
+  {
+   "seed": 1000000,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 345.43333333333334,
+   "fuel_used_kg": 114.1331119883987
+  },
+  {
+   "seed": 1000001,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 393.4916666666667,
+   "fuel_used_kg": 113.38479964073576
+  },
+  {
+   "seed": 1000002,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 430.3,
+   "fuel_used_kg": 154.9547133942874
+  },
+  {
+   "seed": 1000003,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 463.9166666666667,
+   "fuel_used_kg": 147.45640087749553
+  },
+  {
+   "seed": 1000004,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 375.8333333333333,
+   "fuel_used_kg": 138.441700983808
+  },
+  {
+   "seed": 1000005,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 450.425,
+   "fuel_used_kg": 144.67892182678156
+  },
+  {
+   "seed": 1000006,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 379.725,
+   "fuel_used_kg": 174.1342608167315
+  },
+  {
+   "seed": 1000007,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 332.725,
+   "fuel_used_kg": 92.48843980481024
+  },
+  {
+   "seed": 1000008,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 396.2833333333333,
+   "fuel_used_kg": 130.71877241599168
+  },
+  {
+   "seed": 1000009,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 358.1583333333333,
+   "fuel_used_kg": 170.629722629129
+  },
+  {
+   "seed": 1000010,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 410.925,
+   "fuel_used_kg": 151.20186894004928
+  },
+  {
+   "seed": 1000011,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 372.1,
+   "fuel_used_kg": 131.67631009834804
+  },
+  {
+   "seed": 1000012,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 359.96666666666664,
+   "fuel_used_kg": 132.53231484853404
+  },
+  {
+   "seed": 1000013,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 355.45,
+   "fuel_used_kg": 139.36926649901375
+  },
+  {
+   "seed": 1000014,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 378.2833333333333,
+   "fuel_used_kg": 148.57785668748238
+  },
+  {
+   "seed": 1000015,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 431.76666666666665,
+   "fuel_used_kg": 140.40837832211173
+  },
+  {
+   "seed": 1000016,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 431.34999999999997,
+   "fuel_used_kg": 156.29060216708194
+  },
+  {
+   "seed": 1000017,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 436.81666666666666,
+   "fuel_used_kg": 135.00795684723926
+  },
+  {
+   "seed": 1000018,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 442.30833333333334,
+   "fuel_used_kg": 155.24763097574487
+  },
+  {
+   "seed": 1000019,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 452.375,
+   "fuel_used_kg": 142.98602630631513
+  },
+  {
+   "seed": 1000020,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 368.0083333333333,
+   "fuel_used_kg": 117.70011388689181
+  },
+  {
+   "seed": 1000021,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 418.6166666666667,
+   "fuel_used_kg": 137.49478386201804
+  },
+  {
+   "seed": 1000022,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 381.3333333333333,
+   "fuel_used_kg": 125.857435039969
+  },
+  {
+   "seed": 1000023,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 414.4916666666667,
+   "fuel_used_kg": 169.77373018325397
+  },
+  {
+   "seed": 1000024,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 351.8,
+   "fuel_used_kg": 148.9391895089284
+  },
+  {
+   "seed": 1000025,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 387.71666666666664,
+   "fuel_used_kg": 135.02935921817357
+  },
+  {
+   "seed": 1000026,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 372.68333333333334,
+   "fuel_used_kg": 130.41962990939828
+  },
+  {
+   "seed": 1000027,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 412.48333333333335,
+   "fuel_used_kg": 204.68781310192253
+  },
+  {
+   "seed": 1000028,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 457.59166666666664,
+   "fuel_used_kg": 139.77394567337183
+  },
+  {
+   "seed": 1000029,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 370.2083333333333,
+   "fuel_used_kg": 152.53567204738488
+  },
+  {
+   "seed": 1000030,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 349.2083333333333,
+   "fuel_used_kg": 165.19781651389667
+  },
+  {
+   "seed": 1000031,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 402.0833333333333,
+   "fuel_used_kg": 161.52757423113417
+  },
+  {
+   "seed": 1000032,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 378.30833333333334,
+   "fuel_used_kg": 139.0688185399174
+  },
+  {
+   "seed": 1000033,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 379.1666666666667,
+   "fuel_used_kg": 144.84144261682832
+  },
+  {
+   "seed": 1000034,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 349.10833333333335,
+   "fuel_used_kg": 155.54652919084765
+  },
+  {
+   "seed": 1000035,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 432.6666666666667,
+   "fuel_used_kg": 141.87419627549934
+  },
+  {
+   "seed": 1000036,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 346.89166666666665,
+   "fuel_used_kg": 145.12976168324053
+  },
+  {
+   "seed": 1000037,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 314.5,
+   "fuel_used_kg": 117.52530205998369
+  },
+  {
+   "seed": 1000038,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 432.4,
+   "fuel_used_kg": 134.11929549590332
+  },
+  {
+   "seed": 1000039,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 391.5,
+   "fuel_used_kg": 124.71350218580983
+  },
+  {
+   "seed": 1000040,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 371.7,
+   "fuel_used_kg": 161.52427953865913
+  },
+  {
+   "seed": 1000041,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 416.76666666666665,
+   "fuel_used_kg": 146.65457354842692
+  },
+  {
+   "seed": 1000042,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 382.73333333333335,
+   "fuel_used_kg": 129.69136659765422
+  },
+  {
+   "seed": 1000043,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 418.46666666666664,
+   "fuel_used_kg": 115.99580059237269
+  },
+  {
+   "seed": 1000044,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 402.675,
+   "fuel_used_kg": 142.04735801016477
+  },
+  {
+   "seed": 1000045,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 430.075,
+   "fuel_used_kg": 137.22685552368125
+  },
+  {
+   "seed": 1000046,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 380.6333333333333,
+   "fuel_used_kg": 119.37569275851183
+  },
+  {
+   "seed": 1000047,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 428.0,
+   "fuel_used_kg": 129.83207703233802
+  },
+  {
+   "seed": 1000048,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 376.95,
+   "fuel_used_kg": 146.4587488088414
+  },
+  {
+   "seed": 1000049,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 430.9083333333333,
+   "fuel_used_kg": 129.9363463992545
+  },
+  {
+   "seed": 1000050,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 362.6,
+   "fuel_used_kg": 155.4817305630238
+  },
+  {
+   "seed": 1000051,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 449.4083333333333,
+   "fuel_used_kg": 127.66096135983344
+  },
+  {
+   "seed": 1000052,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 388.4583333333333,
+   "fuel_used_kg": 139.46538533261105
+  },
+  {
+   "seed": 1000053,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 335.625,
+   "fuel_used_kg": 136.18403687696264
+  },
+  {
+   "seed": 1000054,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 449.35833333333335,
+   "fuel_used_kg": 159.54256197220047
+  },
+  {
+   "seed": 1000055,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 352.31666666666666,
+   "fuel_used_kg": 145.84606995502918
+  },
+  {
+   "seed": 1000056,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 349.51666666666665,
+   "fuel_used_kg": 145.55893348040763
+  },
+  {
+   "seed": 1000057,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 418.7,
+   "fuel_used_kg": 135.88202688552792
+  },
+  {
+   "seed": 1000058,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 359.7083333333333,
+   "fuel_used_kg": 134.70721805633366
+  },
+  {
+   "seed": 1000059,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 447.0083333333333,
+   "fuel_used_kg": 143.516616307611
+  },
+  {
+   "seed": 1000060,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 357.575,
+   "fuel_used_kg": 131.2569365871709
+  },
+  {
+   "seed": 1000061,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 449.80833333333334,
+   "fuel_used_kg": 134.30729498714481
+  },
+  {
+   "seed": 1000062,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 400.525,
+   "fuel_used_kg": 155.2543800743831
+  },
+  {
+   "seed": 1000063,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 364.6166666666667,
+   "fuel_used_kg": 124.77143521303879
+  },
+  {
+   "seed": 1000064,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 400.275,
+   "fuel_used_kg": 140.01092220798182
+  },
+  {
+   "seed": 1000065,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 426.0833333333333,
+   "fuel_used_kg": 121.78541254959282
+  },
+  {
+   "seed": 1000066,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 417.6583333333333,
+   "fuel_used_kg": 127.07360819907217
+  },
+  {
+   "seed": 1000067,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 386.45,
+   "fuel_used_kg": 109.78715377860726
+  },
+  {
+   "seed": 1000068,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 372.875,
+   "fuel_used_kg": 145.64591790405802
+  },
+  {
+   "seed": 1000069,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 356.9166666666667,
+   "fuel_used_kg": 123.57024971773853
+  },
+  {
+   "seed": 1000070,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 419.125,
+   "fuel_used_kg": 129.4865328523042
+  },
+  {
+   "seed": 1000071,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 428.625,
+   "fuel_used_kg": 126.05119849727089
+  },
+  {
+   "seed": 1000072,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 441.2833333333333,
+   "fuel_used_kg": 135.8440834343428
+  },
+  {
+   "seed": 1000073,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 447.4,
+   "fuel_used_kg": 127.17378776941177
+  },
+  {
+   "seed": 1000074,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 380.1583333333333,
+   "fuel_used_kg": 128.42032738046328
+  },
+  {
+   "seed": 1000075,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 411.59999999999997,
+   "fuel_used_kg": 131.41276918071617
+  },
+  {
+   "seed": 1000076,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 363.9,
+   "fuel_used_kg": 169.53597862998004
+  },
+  {
+   "seed": 1000077,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 364.475,
+   "fuel_used_kg": 131.73765128638706
+  },
+  {
+   "seed": 1000078,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 356.7,
+   "fuel_used_kg": 108.8722857637938
+  },
+  {
+   "seed": 1000079,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 369.825,
+   "fuel_used_kg": 124.34767874593354
+  },
+  {
+   "seed": 1000080,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 355.55,
+   "fuel_used_kg": 165.9276308121257
+  },
+  {
+   "seed": 1000081,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 494.15,
+   "fuel_used_kg": 145.6781268125103
+  },
+  {
+   "seed": 1000082,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 448.875,
+   "fuel_used_kg": 157.07630190949112
+  },
+  {
+   "seed": 1000083,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 396.96666666666664,
+   "fuel_used_kg": 141.180778119671
+  },
+  {
+   "seed": 1000084,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 435.5833333333333,
+   "fuel_used_kg": 147.54750458627677
+  },
+  {
+   "seed": 1000085,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 379.2916666666667,
+   "fuel_used_kg": 135.0988109681357
+  },
+  {
+   "seed": 1000086,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 431.9916666666667,
+   "fuel_used_kg": 155.13615011261163
+  },
+  {
+   "seed": 1000087,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 353.93333333333334,
+   "fuel_used_kg": 137.09114819074375
+  },
+  {
+   "seed": 1000088,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 393.6,
+   "fuel_used_kg": 135.0789741697754
+  },
+  {
+   "seed": 1000089,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 432.46666666666664,
+   "fuel_used_kg": 130.857576442663
+  },
+  {
+   "seed": 1000090,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 419.6333333333333,
+   "fuel_used_kg": 127.46297148333952
+  },
+  {
+   "seed": 1000091,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 435.18333333333334,
+   "fuel_used_kg": 126.95246862551494
+  },
+  {
+   "seed": 1000092,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 353.225,
+   "fuel_used_kg": 135.10833551292285
+  },
+  {
+   "seed": 1000093,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 428.59166666666664,
+   "fuel_used_kg": 140.4694116526607
+  },
+  {
+   "seed": 1000094,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 460.89166666666665,
+   "fuel_used_kg": 143.16615465173481
+  },
+  {
+   "seed": 1000095,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 370.01666666666665,
+   "fuel_used_kg": 138.01888207398952
+  },
+  {
+   "seed": 1000096,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 375.56666666666666,
+   "fuel_used_kg": 117.56624679920333
+  },
+  {
+   "seed": 1000097,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 442.64166666666665,
+   "fuel_used_kg": 153.93227046785933
+  },
+  {
+   "seed": 1000098,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 402.31666666666666,
+   "fuel_used_kg": 135.3479428448636
+  },
+  {
+   "seed": 1000099,
+   "afterburner": false,
+   "reason": "all_finished",
+   "waypoints_reached": 5,
+   "waypoints_total": 5,
+   "time_s": 377.65,
+   "fuel_used_kg": 113.12474310898801
+  }
+ ]
+}

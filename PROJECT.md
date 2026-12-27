@@ -4,7 +4,7 @@ This file is the single source of truth for the project. It says what to build, 
 
 - **Owner:** Tejas
 - **Repository:** `air-craft`
-- **Status:** milestones 0 to 3 done, milestone 4 in review. See [section 24](#24-progress-log) for live progress.
+- **Status:** milestones 0 to 4 done, milestone 5 in review. See [section 24](#24-progress-log) for live progress.
 - **Written:** 27 December 2026
 
 **How to read the labels**
@@ -293,13 +293,13 @@ Pydantic models in `contracts/` are the source of truth. Generate the TypeScript
       "id": "A", "label": "Indian aircraft", "model": "f16",
       "start": { "lat": 14.6, "lon": 87.2, "alt_m": 7000, "heading_deg": 90, "speed_mps": 250 },
       "fuel_kg": 3000,
-      "radar": { "range_km": 80, "fov_deg": 120, "jammed": false }
+      "radar": { "range_km": 120, "fov_deg": 120, "jammed": false }
     },
     {
       "id": "B", "label": "Pakistani aircraft", "model": "f16",
       "start": { "lat": 15.4, "lon": 88.8, "alt_m": 7000, "heading_deg": 270, "speed_mps": 250 },
       "fuel_kg": 3000,
-      "radar": { "range_km": 80, "fov_deg": 120, "jammed": false }
+      "radar": { "range_km": 120, "fov_deg": 120, "jammed": false }
     }
   ],
   "carriers": [
@@ -322,14 +322,14 @@ Pydantic models in `contracts/` are the source of truth. Generate the TypeScript
         { "lat": 15.2, "lon": 88.0, "alt_m": 7500 },
         { "lat": 15.4, "lon": 87.6, "alt_m": 7000 },
         { "lat": 15.1, "lon": 87.2, "alt_m": 7500 },
-        { "lat": 15.3, "lon": 86.8, "alt_m": 7000 }
+        { "lat": 15.3022, "lon": 86.7957, "alt_m": 7000 }
       ]
     }
   }
 }
 ```
 
-Jet B's course is jet A's course rotated half a turn about the map centre, so both have nearly the same distance to fly. `radar_km: null` means no coverage limit.
+Jet B's course is jet A's course rotated half a turn about the map centre. On the curved Earth that made it 521 m shorter, so B's last waypoint is moved outwards. Both courses are now 242.75 km long, equal to within 10 m. `radar_km: null` means no coverage limit.
 
 **Validation**
 
@@ -600,7 +600,7 @@ The validator also asks the JSBSim engine to trim each aircraft at its start con
 
 ### The six presets
 
-All use the geometry in section 8.1. "God mode" means extra radar information sent by a carrier.
+All use the geometry in section 8.1, with an own-radar range of 120 km for both jets. Presets 1 and 6 therefore differ only by jamming, which halves the range to 60 km. "God mode" means extra radar information sent by a carrier.
 
 | # | God mode for | Carrier coverage | Jamming |
 |---|---|---|---|
@@ -761,6 +761,20 @@ God mode and radar give no points. They help only if the pilot uses the informat
 
 **These scores are provisional.** The course seeds were not saved, so the result cannot be repeated. In milestone 5, save the seeds and measure the baseline again.
 
+**The baseline to beat** was measured in milestone 5: the rules pilot **with afterburner off**, on the 100 validation seeds, with wind.
+
+| | Afterburner off (**to beat**) | Afterburner allowed |
+|---|---|---|
+| Courses finished | 100 of 100 | 100 of 100 |
+| Waypoints reached | 500 of 500 | 500 of 500 |
+| Crashes | 0 | 0 |
+| Mean time | 397.6 s | 397.5 s |
+| Mean fuel | 139.0 kg | 152.2 kg |
+
+A trained model must beat the afterburner-off result **on the same courses**. The result of every seed is in `docs/baseline_rules_pilot.json`. The total reward follows in milestone 6.
+
+The older prototype result, for comparison only:
+
 The rule-based prototype flew 10 random courses of 5 waypoints, 20 km apart, at 250 m/s with no wind:
 
 | | Result |
@@ -770,7 +784,7 @@ The rule-based prototype flew 10 random courses of 5 waypoints, 20 km apart, at 
 | Fuel | 140 to 372 kg |
 | **Total reward** | **91 to 115** |
 
-A trained model must beat this **on the same courses**. The wide fuel range shows where an AI can win: planning climbs and turns so that afterburner is rarely needed.
+The wide fuel range shows where an AI can win: planning climbs and turns so that afterburner is rarely needed.
 
 ### 14.3 Hold task, version 1
 
@@ -1118,8 +1132,8 @@ Update this table in every pull request.
 | 1 | Done | 27 Dec 2026 | Engine, units, geography and `cli fly`. Measurements corrected sections 7, 8.1, 9, 11, 14.2 and 21, with the owner's approval; details in `docs/measurements.md` |
 | 2 | Done | 27 Dec 2026 | Flight Controller, afterburner setting and `cli step-tests`; `hold_level` is gone. `kivs` changed from 0.02 to 0.007 with the owner's approval, and bank protection was added at the owner's request. Safe range in section 10, details in `docs/flight_controller.md` |
 | 3 | Done | 27 Dec 2026 | Contracts, scenario rules, six presets, generator, two aircraft in one world, wind, `cli validate` and `cli run`. Sections 8.1, 8.3, 9, 10 and 11 were corrected with the owner's approval: the start-up order with wind, the reason one start fails to trim, and the contact source `own` |
-| 4 | Built, waiting for owner's review | 27 Dec 2026 | Own radar, carrier radar, sensor errors, jamming, the 42-number observation and `cli sense`. Choices that sections 12 and 13 leave open are listed in `docs/sensors.md` |
-| 5 | Not started | | |
+| 4 | Done | 27 Dec 2026 | Own radar, carrier radar, sensor errors, jamming, the 42-number observation and `cli sense`. Choices that sections 12 and 13 leave open are listed in `docs/sensors.md` |
+| 5 | Built, waiting for owner's review | 27 Dec 2026 | Rules pilot, events, race loop, recorder, replay and baseline. A pilot gets an `Observation` object with its own state, goal and contacts; the 42 numbers come from it. With the owner's approval, all presets have 120 km radars and courses of equal length. The baseline to beat is in section 14.2 |
 | 6 | Not started | | |
 | 7 | Not started | | |
 | 8 | Not started | | |

@@ -7,9 +7,21 @@ import time
 from collections.abc import Iterator
 from pathlib import Path
 
+from aircraft.contracts.base import AircraftId
+from aircraft.contracts.evaluation import BaselineReport
+from aircraft.contracts.events import Event
+from aircraft.contracts.recording import RunResult
+from aircraft.contracts.run_request import PilotChoice, RulesPilotChoice
 from aircraft.contracts.scenario import Scenario
+from aircraft.contracts.snapshot import Snapshot
 from aircraft.control.flight_controller import FlightController, Target, load_config
 from aircraft.control.step_tests import STEP_TESTS, run_step_test, save_plot
+from aircraft.evaluation.evaluate import VALIDATION_SEEDS, fly_baseline, summary
+from aircraft.pilots.base import Pilot
+from aircraft.pilots.rules import RulesPilot, load_rules_config
+from aircraft.recording.plot import save_map
+from aircraft.recording.reader import read_recording
+from aircraft.recording.recorder import Recorder, git_commit, make_header
 from aircraft.scenarios.loader import PRESET_IDS, ScenarioError, load_preset, load_scenario
 from aircraft.scenarios.validator import Problem
 from aircraft.sensors.carrier import carrier_linked, carrier_sees
@@ -23,7 +35,9 @@ from aircraft.simulation.jsbsim_engine import (
     EngineError,
     StartState,
 )
+from aircraft.simulation.runner import Simulation
 from aircraft.simulation.world import World
+from aircraft.storage.files import recording_map_path, write_baseline
 
 PRINT_EVERY_S = 10
 PLOT_FOLDER = Path(__file__).parents[2] / "data" / "step_tests"
@@ -138,35 +152,123 @@ def _hold_course(world: World, scenario: Scenario, seconds: float) -> Iterator[N
         yield
 
 
-def run_preset(preset_id: str, seconds: float) -> None:
-    """Fly a preset with every jet holding its start height, heading and speed."""
-    loaded = load_preset(preset_id)
-    scenario = loaded.scenario
-    world = World(scenario)
-    first = world.states
-    for _ in _hold_course(world, scenario, seconds):
-        pass
+def make_pilot(name: str) -> tuple[Pilot, PilotChoice]:
+    """The pilot itself, and how the recording names it. Models and humans come later."""
+    if name != "rules":
+        raise ValueError(f"Unknown pilot {name!r}: only 'rules' exists so far")
+    return RulesPilot(load_rules_config()), RulesPilotChoice(type="rules")
 
-    wind = scenario.environment
-    print(scenario.name)
+
+def run_race(
+    preset_id: str, names: dict[AircraftId, str], seed: int, afterburner: bool, run_id: str | None
+) -> None:
+    """Fly a preset to its end, record it and print the result."""
+    if run_id is None:
+        run_id = f"{preset_id}_{names['A']}_{names['B']}_{seed}{'' if afterburner else '_dry'}"
+    loaded = load_preset(preset_id)
     _print_problems("Warning", loaded.warnings)
-    print(f"Wind {wind.wind_mps:g} m/s from {wind.wind_from_deg:g} degrees")
-    for carrier in world.carriers:
-        print(f"Carrier {carrier.id} supports {carrier.supports}: {carrier.lat}, {carrier.lon}")
+    pilots, choices = {}, {}
+    for aircraft_id, name in names.items():
+        pilots[aircraft_id], choices[aircraft_id] = make_pilot(name)
+
+    simulation = Simulation(loaded.scenario, pilots, seed, afterburner)
+    header = make_header(run_id, loaded.scenario, choices, seed, afterburner)
+    events = []
+    wall_start = time.perf_counter()
+    with Recorder(header) as recorder:
+        for message in simulation.messages():
+            recorder.write(message)
+            if isinstance(message, Event):
+                events.append(message)
+        recorder.finish(simulation.result)
+    wall_time = time.perf_counter() - wall_start
+
+    print(f"{loaded.scenario.name}, seed {seed}, afterburner {'allowed' if afterburner else 'off'}")
     print()
-    print(
-        "aircraft  time_s      lat      lon   alt_m  heading_deg  speed_mps  ground_mps  "
-        "fuel_kg  flown_km"
-    )
-    for aircraft in scenario.aircraft:
-        start = first[aircraft.id]
-        for time_s, state in ((0.0, start), (world.sim_time_s, world.states[aircraft.id])):
-            flown = distance_m(LatLon(start.lat, start.lon), LatLon(state.lat, state.lon))
+    _print_events(events)
+    print()
+    _print_result(simulation.result)
+    print()
+    print(f"Simulation speed {simulation.result.sim_time_s / wall_time:.0f} x real time")
+    print(f"Recorded as {run_id}. To see it again: python -m aircraft.cli replay {run_id}")
+
+
+def replay(run_id: str, every_s: float) -> None:
+    """Print a recording as a table and save a map of it."""
+    recording = read_recording(run_id)
+    header = recording.header
+    snapshots = [message for message in recording.messages if isinstance(message, Snapshot)]
+    pilots = ", ".join(f"{name} {pilot.type}" for name, pilot in header.pilots.items())
+    print(f"{header.scenario.name}, seed {header.seed}, pilots: {pilots}")
+    print()
+    print("time_s  jet      lat      lon   alt_m  heading_deg  speed_mps  fuel_kg  next  contacts")
+    next_row_s = 0.0
+    for snapshot in snapshots:
+        if snapshot.sim_time_s < next_row_s and snapshot is not snapshots[-1]:
+            continue
+        next_row_s += every_s
+        for jet in snapshot.aircraft:
+            contacts = "+".join(contact.source for contact in jet.contacts) or "-"
             print(
-                f"{aircraft.id:8} {time_s:7.1f} {state.lat:8.4f} {state.lon:8.4f} "
-                f"{state.alt_m:7.1f} {state.heading_deg:12.1f} {state.speed_mps:10.1f} "
-                f"{state.ground_speed_mps:11.1f} {state.fuel_kg:8.1f} {flown / 1000:9.2f}"
+                f"{snapshot.sim_time_s:6.1f}  {jet.id:3} {jet.lat:8.4f} {jet.lon:8.4f} "
+                f"{jet.alt_m:7.1f} {jet.heading_deg:12.1f} {jet.speed_mps:10.1f} "
+                f"{jet.fuel_kg:8.1f} {jet.waypoint:5}  {contacts}"
             )
+    print()
+    _print_events([message for message in recording.messages if isinstance(message, Event)])
+    print()
+    if recording.result is None:
+        print("This recording was cut off, so there is no result.")
+    else:
+        _print_result(recording.result)
+    path = recording_map_path(run_id)
+    save_map(recording, path)
+    print(f"Map saved as {path}")
+
+
+def baseline(count: int, processes: int, calm_air: bool) -> None:
+    """Fly the rules pilot on the validation seeds, with and without afterburner."""
+    seeds = VALIDATION_SEEDS[:count]
+    results = []
+    for result in fly_baseline(seeds, processes, calm_air):
+        results.append(result)
+        if len(results) % 20 == 0:
+            print(f"{len(results)} of {2 * len(seeds)} flights done", flush=True)
+    report = BaselineReport(
+        version=1,
+        pilot="rules",
+        calm_air=calm_air,
+        git_commit=git_commit(),
+        results=tuple(results),
+    )
+    print()
+    print(f"Rules pilot, seeds {seeds[0]} to {seeds[-1]}{', calm air' if calm_air else ''}")
+    print(summary(results))
+    print(f"Saved in {write_baseline(report.model_dump_json(indent=1))}")
+
+
+def _print_events(events: list[Event]) -> None:
+    print("Events")
+    for event in events:
+        who = event.aircraft or ""
+        what = event.name if event.waypoint is None else f"{event.name} {event.waypoint}"
+        print(f"{event.sim_time_s:7.1f} s  {who:2} {what}")
+
+
+def _print_result(result: RunResult) -> None:
+    print(f"End: {result.reason} at {result.sim_time_s:.1f} s. Winner: {result.winner or 'nobody'}")
+    if result.closest_distance_m is not None:
+        print(f"Closest distance between the jets: {result.closest_distance_m / 1000:.1f} km")
+    print("jet  waypoints  time_s  fuel_kg  own_contact_s  carrier_contact_s  fuel per leg (kg)")
+    for jet in result.aircraft:
+        legs = "  ".join(f"{leg.fuel_kg:.1f}" + ("" if leg.reached else "*") for leg in jet.legs)
+        print(
+            f"{jet.id:3} {jet.waypoints_reached:6} / {jet.waypoints_total} {jet.time_s:7.1f} "
+            f"{jet.fuel_used_kg:8.1f} {jet.own_contact_s:14.1f} {jet.carrier_contact_s:18.1f}  "
+            f"{legs}"
+        )
+    if any(not leg.reached for jet in result.aircraft for leg in jet.legs):
+        print("* this waypoint was not reached")
 
 
 def sense_preset(preset_id: str, seconds: float, seed: int, every_s: float) -> None:
@@ -256,6 +358,13 @@ def _positive(text: str) -> float:
     return value
 
 
+def _count(text: str) -> int:
+    value = int(text)
+    if value < 0:
+        raise argparse.ArgumentTypeError(f"must be 0 or more, got {text}")
+    return value
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m aircraft.cli")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -273,21 +382,46 @@ def main(argv: list[str] | None = None) -> int:
     step_parser.add_argument("--out", type=Path, default=PLOT_FOLDER, help="folder for the plots")
     validate_parser = commands.add_parser("validate", help="check a scenario file")
     validate_parser.add_argument("file", type=Path)
-    run_parser = commands.add_parser("run", help="fly a preset with both jets holding course")
+    run_parser = commands.add_parser("run", help="fly a preset as a race and record it")
     run_parser.add_argument("preset", choices=PRESET_IDS)
-    run_parser.add_argument("--seconds", type=_positive, default=60, help="simulated time")
+    run_parser.add_argument("--a", default="rules", help="pilot of jet A (only 'rules' so far)")
+    run_parser.add_argument("--b", default="rules", help="pilot of jet B")
+    run_parser.add_argument("--seed", type=_count, default=42, help="for the sensor errors")
+    run_parser.add_argument("--no-afterburner", action="store_true", help="never use afterburner")
+    run_parser.add_argument("--id", help="name of the recording (default: made from the options)")
+    replay_parser = commands.add_parser("replay", help="show a recording and save a map of it")
+    replay_parser.add_argument("run_id")
+    replay_parser.add_argument("--every", type=_positive, default=60, help="seconds between rows")
+    baseline_parser = commands.add_parser("baseline", help="fly the rules pilot on many courses")
+    baseline_parser.add_argument(
+        "--count",
+        type=int,
+        choices=range(1, 101),
+        default=100,
+        metavar="1-100",
+        help="how many of the 100 validation seeds",
+    )
+    baseline_parser.add_argument("--processes", type=int, default=4, help="flights at once")
     sense_parser = commands.add_parser("sense", help="fly a preset and print what each jet detects")
     sense_parser.add_argument("preset", choices=PRESET_IDS)
     sense_parser.add_argument("--seconds", type=_positive, default=630, help="simulated time")
     sense_parser.add_argument("--every", type=_positive, default=30, help="seconds between rows")
-    sense_parser.add_argument("--seed", type=int, default=42, help="for the sensor errors")
+    sense_parser.add_argument("--seed", type=_count, default=42, help="for the sensor errors")
+    baseline_parser.add_argument("--calm", action="store_true", help="switch the wind off")
     args = parser.parse_args(argv)
 
     try:
         if args.command == "validate":
             return validate_file(args.file)
         if args.command == "run":
-            run_preset(args.preset, args.seconds)
+            names: dict[AircraftId, str] = {"A": args.a, "B": args.b}
+            run_race(args.preset, names, args.seed, not args.no_afterburner, args.id)
+            return 0
+        if args.command == "replay":
+            replay(args.run_id, args.every)
+            return 0
+        if args.command == "baseline":
+            baseline(args.count, args.processes, args.calm)
             return 0
         if args.command == "sense":
             sense_preset(args.preset, args.seconds, args.seed, args.every)

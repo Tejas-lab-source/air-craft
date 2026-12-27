@@ -11,7 +11,7 @@
       "model": "f16",
       "start": {"lat": 14.6, "lon": 87.2, "alt_m": 7000, "heading_deg": 90, "speed_mps": 250},
       "fuel_kg": 3000,
-      "radar": {"range_km": 80, "fov_deg": 120, "jammed": true}
+      "radar": {"range_km": 120, "fov_deg": 120, "jammed": true}
     },
     {
       "id": "B",
@@ -19,7 +19,7 @@
       "model": "f16",
       "start": {"lat": 15.4, "lon": 88.8, "alt_m": 7000, "heading_deg": 270, "speed_mps": 250},
       "fuel_kg": 3000,
-      "radar": {"range_km": 80, "fov_deg": 120, "jammed": true}
+      "radar": {"range_km": 120, "fov_deg": 120, "jammed": true}
     }
   ],
   "carriers": [],
@@ -39,7 +39,7 @@
         {"lat": 15.2, "lon": 88.0, "alt_m": 7500},
         {"lat": 15.4, "lon": 87.6, "alt_m": 7000},
         {"lat": 15.1, "lon": 87.2, "alt_m": 7500},
-        {"lat": 15.3, "lon": 86.8, "alt_m": 7000}
+        {"lat": 15.3022, "lon": 86.7957, "alt_m": 7000}
       ]
     }
   }
