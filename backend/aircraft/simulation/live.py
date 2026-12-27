@@ -20,7 +20,8 @@ from aircraft.contracts.commands import (
     SetSpeedCommand,
     StopCommand,
 )
-from aircraft.contracts.live import RunState, RunStatus
+from aircraft.contracts.events import Event
+from aircraft.contracts.live import FuelTotals, JetLegs, RunState, RunStatus
 from aircraft.contracts.run_request import HumanPilotChoice, ModelPilotChoice, RunRequest
 from aircraft.contracts.scenario import Scenario
 from aircraft.contracts.snapshot import Snapshot
@@ -127,6 +128,7 @@ class _LiveRun:
 
     def run(self) -> None:
         with self._recorder:
+            self._send_fuel()
             self._tell(self._simulation.first_snapshot())
             # A race against a person begins when the person is there.
             self._set_state("waiting_for_player" if self._humans else "running")
@@ -155,6 +157,8 @@ class _LiveRun:
         if not isinstance(message, Snapshot):
             self._recorder.write(message)  # type: ignore[arg-type]
             self._server.send(("event", message.model_dump_json()))
+            if isinstance(message, Event) and message.name == "waypoint_reached":
+                self._send_fuel()
             return
         ended = self._simulation.end_reason is not None
         if not self._humans or message.seq % 2 == 0 or ended:
@@ -186,6 +190,14 @@ class _LiveRun:
                 self._send_status()
             elif isinstance(command, ControlCommand | AssistCommand):
                 self._humans[command.aircraft].receive(command)
+
+    def _send_fuel(self) -> None:
+        referee = self._simulation.referee
+        jets = tuple(
+            JetLegs(id=name, legs_kg=tuple(leg.fuel_kg for leg in referee.finished_legs(name)))
+            for name in self._request.pilots
+        )
+        self._server.send(("fuel", FuelTotals(type="fuel", aircraft=jets).model_dump_json()))
 
     def _set_state(self, state: RunState) -> None:
         self._state = state

@@ -5,8 +5,8 @@
 ## What it is and why
 
 The page shows what the server sends and sends back what the user wants. It calculates no physics, no
-radar and no AI (golden rule 2). Page 2, `/simulate`, is built up to its 2D half. The 3D view and
-replays are part B. The other addresses exist and say that they are not finished.
+radar and no AI (golden rule 2). Page 2, `/simulate`, is built. Its 3D view and replay are described
+in [3D view and replay](view3d.md). The other addresses exist and say that they are not finished.
 
 ## Start it
 
@@ -14,7 +14,7 @@ replays are part B. The other addresses exist and say that they are not finished
 .\start.cmd
 ```
 
-It starts the server (port 8000) and the page (port 5173) and opens the browser. Ctrl+C stops both.
+It builds the page, starts the server (port 8000) and the page (port 5173), and opens the browser. Ctrl+C stops both.
 On Linux: `python -m aircraft.cli start` from `backend`. If either part is killed, nothing stays
 behind, because the page's process watches the server's process.
 
@@ -43,8 +43,9 @@ that field turns red.
 |---|---|
 | `store/setup.ts` | The race that is being prepared, and its problems |
 | `store/live.ts` | The run that is shown, and its connection |
+| `store/clock.ts` | One moment per frame for the map, the 3D view and the panels |
 | `store/frames.ts` | Smooth movement: draws 67 ms in the past, between two known states |
-| `store/fuel.ts` | Fuel per leg, from the tank readings |
+| `store/fuel.ts` | Fuel per leg, from the server's totals |
 | `map2d/content.ts` | What the map shows, as plain lists that tests can check |
 | `map2d/scene.ts`, `style.ts` | MapLibre: draws those lists |
 | `services/` | REST and WebSocket |
@@ -79,8 +80,6 @@ description is old, and CI fails when `api.ts` was not generated from it.
 ## Good to know
 
 - Starting an edited scenario saves it first, because a run is started by the ID of a scenario.
-- After a **reload** of the page during a run, the fuel of legs that began before is shown as "–". The
-  page did not see those tank readings. When the run ends, the server's exact result fills all legs.
 - Without a page the run goes on. The page finds it again after a reload.
 - Speed 0.5 to 8 can be changed during the run.
 

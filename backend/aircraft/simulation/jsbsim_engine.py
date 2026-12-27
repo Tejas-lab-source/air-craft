@@ -107,6 +107,10 @@ class AircraftState:
     below this for seconds, so pumping the throttle saves fuel that a real engine would burn."""
     mass_kg: float
     thrust_n: float
+    aileron_deg: float
+    """Where the surfaces are now. Positive rolls right, raises the nose, turns the nose right."""
+    elevator_deg: float
+    rudder_deg: float
 
 
 # All values of a state at once. This runs 120 times a second, and `astuple` is ten times slower.
@@ -206,6 +210,9 @@ class AircraftEngine:
             fuel_needed_kgps=pounds_to_kg(self._fuel_needed_pps(burner)) if has_fuel else 0.0,
             mass_kg=pounds_to_kg(fdm["inertia/weight-lbs"]),
             thrust_n=pounds_force_to_newtons(fdm["propulsion/engine/thrust-lbs"]),
+            aileron_deg=fdm["fcs/left-aileron-pos-deg"],  # the right one is always opposite
+            elevator_deg=-fdm["fcs/elevator-pos-deg"],
+            rudder_deg=-fdm["fcs/rudder-pos-deg"],
         )
 
 

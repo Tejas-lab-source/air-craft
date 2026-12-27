@@ -157,6 +157,17 @@
       "title": "Speed Mps",
       "type": "number"
      },
+     "surfaces": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Surfaces"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
      "target": {
       "$ref": "#/components/schemas/TargetView"
      },
@@ -675,6 +686,30 @@
     "title": "Event",
     "type": "object"
    },
+   "FuelTotals": {
+    "additionalProperties": false,
+    "description": "Sent to spectators when they connect, and after every waypoint.",
+    "properties": {
+     "aircraft": {
+      "items": {
+       "$ref": "#/components/schemas/JetLegs"
+      },
+      "title": "Aircraft",
+      "type": "array"
+     },
+     "type": {
+      "const": "fuel",
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "aircraft"
+    ],
+    "title": "FuelTotals",
+    "type": "object"
+   },
    "HTTPValidationError": {
     "properties": {
      "detail": {
@@ -749,6 +784,33 @@
      "high"
     ],
     "title": "Interval",
+    "type": "object"
+   },
+   "JetLegs": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "enum": [
+       "A",
+       "B"
+      ],
+      "title": "Id",
+      "type": "string"
+     },
+     "legs_kg": {
+      "items": {
+       "minimum": 0,
+       "type": "number"
+      },
+      "title": "Legs Kg",
+      "type": "array"
+     }
+    },
+    "required": [
+     "id",
+     "legs_kg"
+    ],
+    "title": "JetLegs",
     "type": "object"
    },
    "Leg": {
@@ -1280,6 +1342,101 @@
     "title": "Radar",
     "type": "object"
    },
+   "RecordingHeader": {
+    "additionalProperties": false,
+    "description": "Everything needed to repeat the run.",
+    "properties": {
+     "afterburner": {
+      "title": "Afterburner",
+      "type": "boolean"
+     },
+     "git_commit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Git Commit"
+     },
+     "pilots": {
+      "additionalProperties": {
+       "discriminator": {
+        "mapping": {
+         "human": "#/components/schemas/HumanPilotChoice",
+         "model": "#/components/schemas/ModelPilotChoice",
+         "rules": "#/components/schemas/RulesPilotChoice"
+        },
+        "propertyName": "type"
+       },
+       "oneOf": [
+        {
+         "$ref": "#/components/schemas/ModelPilotChoice"
+        },
+        {
+         "$ref": "#/components/schemas/RulesPilotChoice"
+        },
+        {
+         "$ref": "#/components/schemas/HumanPilotChoice"
+        }
+       ]
+      },
+      "propertyNames": {
+       "enum": [
+        "A",
+        "B"
+       ]
+      },
+      "title": "Pilots",
+      "type": "object"
+     },
+     "run_id": {
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "title": "Run Id",
+      "type": "string"
+     },
+     "scenario": {
+      "$ref": "#/components/schemas/Scenario"
+     },
+     "seed": {
+      "minimum": 0,
+      "title": "Seed",
+      "type": "integer"
+     },
+     "type": {
+      "const": "header",
+      "title": "Type",
+      "type": "string"
+     },
+     "version": {
+      "const": 1,
+      "title": "Version",
+      "type": "integer"
+     },
+     "versions": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Versions",
+      "type": "object"
+     }
+    },
+    "required": [
+     "type",
+     "version",
+     "run_id",
+     "scenario",
+     "pilots",
+     "seed",
+     "afterburner",
+     "versions",
+     "git_commit"
+    ],
+    "title": "RecordingHeader",
+    "type": "object"
+   },
    "RecordingInfo": {
     "additionalProperties": false,
     "properties": {
@@ -1340,6 +1497,22 @@
     ],
     "title": "RecordingInfo",
     "type": "object"
+   },
+   "RecordingLine": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/RecordingHeader"
+     },
+     {
+      "$ref": "#/components/schemas/Snapshot"
+     },
+     {
+      "$ref": "#/components/schemas/Event"
+     },
+     {
+      "$ref": "#/components/schemas/RunResult"
+     }
+    ]
    },
    "ResumeCommand": {
     "additionalProperties": false,
@@ -1895,6 +2068,9 @@
       "$ref": "#/components/schemas/Event"
      },
      {
+      "$ref": "#/components/schemas/FuelTotals"
+     },
+     {
       "$ref": "#/components/schemas/RunStatus"
      },
      {
@@ -1955,6 +2131,31 @@
      "type"
     ],
     "title": "StopCommand",
+    "type": "object"
+   },
+   "Surfaces": {
+    "additionalProperties": false,
+    "description": "Positions of the control surfaces, only for drawing them.\n\nPositive is what rolls the jet to the right, raises the nose, or turns the nose to the right.",
+    "properties": {
+     "aileron_deg": {
+      "title": "Aileron Deg",
+      "type": "number"
+     },
+     "elevator_deg": {
+      "title": "Elevator Deg",
+      "type": "number"
+     },
+     "rudder_deg": {
+      "title": "Rudder Deg",
+      "type": "number"
+     }
+    },
+    "required": [
+     "aileron_deg",
+     "elevator_deg",
+     "rudder_deg"
+    ],
+    "title": "Surfaces",
     "type": "object"
    },
    "TargetView": {

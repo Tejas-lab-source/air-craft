@@ -20,14 +20,16 @@ from aircraft.contracts.commands import (
     StopCommand,
 )
 from aircraft.contracts.events import ErrorReply, Event
-from aircraft.contracts.live import PlayerEvent, PlayerSnapshot, RunStatus
+from aircraft.contracts.live import FuelTotals, PlayerEvent, PlayerSnapshot, RunStatus
+from aircraft.contracts.recording import RecordingHeader, RunResult
 from aircraft.contracts.snapshot import Snapshot
 
 SCHEMA_FILE = Path(__file__).parents[3] / "frontend" / "src" / "types" / "openapi.json"
 
 LIVE_MESSAGES: dict[str, tuple[JsonSchemaMode, tuple[type[BaseModel], ...]]] = {
-    "SpectatorMessage": ("serialization", (Snapshot, Event, RunStatus, ErrorReply)),
+    "SpectatorMessage": ("serialization", (Snapshot, Event, FuelTotals, RunStatus, ErrorReply)),
     "PlayerMessage": ("serialization", (PlayerSnapshot, PlayerEvent, RunStatus, ErrorReply)),
+    "RecordingLine": ("serialization", (RecordingHeader, Snapshot, Event, RunResult)),
     "Command": (
         "validation",
         (
@@ -40,7 +42,7 @@ LIVE_MESSAGES: dict[str, tuple[JsonSchemaMode, tuple[type[BaseModel], ...]]] = {
         ),
     ),
 }
-"""What each WebSocket sends, and what it accepts (PROJECT.md section 18.2)."""
+"""What each WebSocket sends and accepts (section 18.2), and the lines of a recording (17.2)."""
 
 
 def build_schema() -> dict[str, Any]:

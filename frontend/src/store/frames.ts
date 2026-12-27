@@ -1,35 +1,52 @@
-// Smooth movement. The newest snapshots are kept here, outside React, and the map draws the moment
-// 67 ms ago by blending between two known states. It never guesses the future.
+// Smooth movement. The newest snapshots of a live run are kept here, outside React. We draw the
+// moment 67 ms ago by blending between two known states, and never guess the future.
 import type { LngLat } from "../map2d/geo";
 import type { AircraftId, AircraftSnapshot, Snapshot } from "../types";
+import { blendAngles } from "./orientation";
 
 export const DELAY_MS = 67; // PROJECT.md section 19.1
 const KEEP = 12;
 const TRAIL_STEP_S = 1;
 const TRAIL_POINTS = 4000;
 
-/** The way from one angle to another the short way round: from 359 to 1 it passes 0, not 180. */
-export function blendAngle(from: number, to: number, part: number): number {
-  const turn = ((((to - from + 180) % 360) + 360) % 360) - 180;
-  return (((from + turn * part) % 360) + 360) % 360;
-}
+export type Trails = Record<AircraftId, LngLat[][]>;
 
-const blend = (from: number, to: number, part: number) => from + (to - from) * part;
+const mix = (from: number, to: number, part: number) => from + (to - from) * part;
 
 function blendJet(a: AircraftSnapshot, b: AircraftSnapshot, part: number): AircraftSnapshot {
   return {
-    ...b,
-    lat: blend(a.lat, b.lat, part),
-    lon: blend(a.lon, b.lon, part),
-    alt_m: blend(a.alt_m, b.alt_m, part),
-    heading_deg: blendAngle(a.heading_deg, b.heading_deg, part),
-    pitch_deg: blend(a.pitch_deg, b.pitch_deg, part),
-    roll_deg: blendAngle(a.roll_deg, b.roll_deg, part),
+    ...a, // what cannot be blended, such as contacts, stays as it was until it really changes
+    ...blendAngles(a, b, part),
+    lat: mix(a.lat, b.lat, part),
+    lon: mix(a.lon, b.lon, part),
+    alt_m: mix(a.alt_m, b.alt_m, part),
+    surfaces:
+      a.surfaces && b.surfaces
+        ? {
+            aileron_deg: mix(a.surfaces.aileron_deg, b.surfaces.aileron_deg, part),
+            elevator_deg: mix(a.surfaces.elevator_deg, b.surfaces.elevator_deg, part),
+            rudder_deg: mix(a.surfaces.rudder_deg, b.surfaces.rudder_deg, part),
+          }
+        : a.surfaces,
+  };
+}
+
+/** A state between two snapshots. Part 0 is the first one and part 1 the second. */
+export function blendSnapshots(a: Snapshot, b: Snapshot, part: number): Snapshot {
+  if (part <= 0) return a;
+  if (part >= 1) return b;
+  return {
+    ...a,
+    sim_time_s: mix(a.sim_time_s, b.sim_time_s, part),
+    aircraft: a.aircraft.map((jet) => {
+      const next = b.aircraft.find((other) => other.id === jet.id);
+      return next ? blendJet(jet, next, part) : jet;
+    }),
   };
 }
 
 export class Frames {
-  readonly trails: Record<AircraftId, LngLat[][]> = { A: [], B: [] };
+  readonly trails: Trails = { A: [], B: [] };
   private frames: { at: number; snapshot: Snapshot }[] = [];
   private trailTime = -Infinity;
   private startsNewLine = true;
@@ -56,17 +73,13 @@ export class Frames {
   }
 
   /** The state to draw now, or null when nothing has arrived. */
-  sample(now: number): AircraftSnapshot[] | null {
+  sample(now: number): Snapshot | null {
     const time = now - DELAY_MS;
     const after = this.frames.findIndex((frame) => frame.at > time);
-    if (after === -1) return this.frames.at(-1)?.snapshot.aircraft ?? null;
+    if (after === -1) return this.frames.at(-1)?.snapshot ?? null;
     const next = this.frames[after]!;
     const last = this.frames[after - 1];
-    if (!last) return next.snapshot.aircraft;
-    const part = (time - last.at) / (next.at - last.at);
-    return next.snapshot.aircraft.map((jet) => {
-      const before = last.snapshot.aircraft.find((other) => other.id === jet.id);
-      return before ? blendJet(before, jet, part) : jet;
-    });
+    if (!last) return next.snapshot;
+    return blendSnapshots(last.snapshot, next.snapshot, (time - last.at) / (next.at - last.at));
   }
 }

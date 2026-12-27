@@ -46,6 +46,13 @@ def test_a_player_gets_only_the_own_jet() -> None:
         assert str(number) not in text
 
 
+def test_a_recording_from_before_the_surfaces_still_opens() -> None:
+    old = json.loads(first_snapshot().model_dump_json())
+    for jet in old["aircraft"]:
+        del jet["surfaces"]
+    assert Snapshot.model_validate_json(json.dumps(old)).aircraft[0].surfaces is None
+
+
 def test_a_new_field_stays_hidden() -> None:
     """The reason for an allowed list: nobody has to remember to remove a new field."""
     full = first_snapshot()

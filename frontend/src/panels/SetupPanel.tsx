@@ -5,19 +5,22 @@ import { errorsInside, isEdited, problems, useSetup, whyNotReady } from "../stor
 import type { AircraftId, Scenario } from "../types";
 import { CheckField, Group, LimitField, NumberBox, NumberField, Problems } from "./fields";
 import { PilotPicker } from "./PilotPicker";
+import { RecordingList } from "./ReplayPanel";
 
-type Tab = "race" | "A" | "B" | "area";
+type Tab = "race" | "A" | "B" | "area" | "replays";
 
 const TABS: { id: Tab; name: string }[] = [
   { id: "race", name: "Race" },
   { id: "A", name: "Jet A" },
   { id: "B", name: "Jet B" },
   { id: "area", name: "Area" },
+  { id: "replays", name: "Replays" },
 ];
 
 /** Which parts of the scenario a tab shows. Its error count and the problem list use this. */
 function pathsOf(tab: Tab, scenario: Scenario): string[] {
   if (tab === "race") return ["seed", "name"];
+  if (tab === "replays") return [];
   if (tab === "area") return ["map", "environment", "time_limit_s", "task.capture_radius_m"];
   const jets = scenario.aircraft.flatMap((jet, i) => (jet.id === tab ? [`aircraft[${i}]`] : []));
   const ships = scenario.carriers.flatMap((carrier, i) =>
@@ -63,6 +66,7 @@ export function SetupPanel() {
       <fieldset key={loads} disabled={isLocked} className="setup-body">
         {tab === "race" && <RaceTab />}
         {tab === "area" && <AreaTab />}
+        {tab === "replays" && <RecordingList />}
         {(tab === "A" || tab === "B") && <JetTab key={tab} id={tab} scenario={scenario} />}
       </fieldset>
       {!isLocked && <ProblemList scenario={scenario} onOpen={setTab} />}

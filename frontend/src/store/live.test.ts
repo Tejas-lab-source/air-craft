@@ -2,22 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { heading } from "../panels/format";
 import { LISTS, PRESET, fakeServer, snapshot } from "../testing";
 import type { RunView } from "../types";
-import { DELAY_MS, Frames, blendAngle } from "./frames";
-import { legFuel, newLegs, updateLegs } from "./fuel";
+import { DELAY_MS, Frames } from "./frames";
+import { legFuel } from "./fuel";
 import { useLive } from "./live";
 import { useSetup } from "./setup";
 
 describe("smooth movement", () => {
-  it.each([
-    [359, 1, 0.5, 0],
-    [1, 359, 0.5, 0],
-    [350, 20, 0.5, 5],
-    [10, 350, 0.25, 5],
-    [90, 180, 0.5, 135],
-  ])("turns from %d to %d the short way", (from, to, part, expected) => {
-    expect(blendAngle(from, to, part)).toBeCloseTo(expected, 6);
-  });
-
   it("never shows a heading of 360", () => {
     expect(heading(359.6)).toBe("000");
     expect(heading(0.4)).toBe("000");
@@ -28,10 +18,10 @@ describe("smooth movement", () => {
     const frames = new Frames();
     frames.add(snapshot(0, { heading_deg: 358, lat: 14 }), 1000);
     frames.add(snapshot(0.033, { heading_deg: 2, lat: 15 }), 1100);
-    const jet = frames.sample(1050 + DELAY_MS)![0]!;
+    const jet = frames.sample(1050 + DELAY_MS)!.aircraft[0]!;
     expect(jet.heading_deg % 360).toBeCloseTo(0, 6);
     expect(jet.lat).toBeCloseTo(14.5, 6);
-    expect(frames.sample(99_999)![0]!.lat).toBe(15); // stays, and guesses nothing
+    expect(frames.sample(99_999)!.aircraft[0]!.lat).toBe(15); // stays, and guesses nothing
   });
 
   it("leaves a gap in the trail after a lost connection", () => {
@@ -44,24 +34,15 @@ describe("smooth movement", () => {
 });
 
 describe("fuel per leg", () => {
-  it("is the difference between two tank readings", () => {
-    let legs = newLegs(PRESET);
-    const steps = [
-      snapshot(0, { fuel_kg: 3000, waypoint: 0 }),
-      snapshot(1, { fuel_kg: 2950, waypoint: 1 }),
-      snapshot(2, { fuel_kg: 2930, waypoint: 1 }),
-    ];
-    legs = updateLegs(legs, steps[0]!, steps[1]!);
-    legs = updateLegs(legs, steps[1]!, steps[2]!);
-    const now = steps[2]!.aircraft[0]!;
-    expect([0, 1, 2].map((i) => legFuel(legs.A, i, now, undefined))).toEqual([50, 20, null]);
+  it("uses the server's totals, and the tanks for the present leg", () => {
+    const now = { waypoint: 2, fuel_kg: 2880 };
+    const legs = [0, 1, 2, 3].map((i) => legFuel([50, 60], i, now, 3000));
+    expect(legs).toEqual([50, 60, 10, null]);
   });
 
-  it("says that it does not know what happened while the connection was lost", () => {
-    const later = snapshot(300, { fuel_kg: 2900, waypoint: 2 });
-    const legs = updateLegs(newLegs(PRESET), null, later);
-    const now = later.aircraft[0]!;
-    expect([0, 1, 2].map((i) => legFuel(legs.A, i, now, undefined))).toEqual([null, null, null]);
+  it("waits when the snapshot is faster than the totals", () => {
+    const now = { waypoint: 1, fuel_kg: 2949 };
+    expect([0, 1].map((i) => legFuel([], i, now, 3000))).toEqual([null, null]);
   });
 });
 
@@ -131,7 +112,7 @@ describe("connection to a run", () => {
 
     first.onclose({ code: 1006 });
     expect(useLive.getState().connection).toBe("reconnecting");
-    expect(useLive.getState().latest).not.toBeNull(); // the last known state stays visible
+    expect(useLive.getState().frames.sample(1e9)).not.toBeNull(); // the last state stays visible
     vi.advanceTimersByTime(500);
     FakeSocket.all[1]!.onclose({ code: 1006 }); // the second try fails as well
     vi.advanceTimersByTime(999);
@@ -141,10 +122,12 @@ describe("connection to a run", () => {
     const third = FakeSocket.all[2]!;
     third.onopen();
     third.say(EVENT); // the server repeats everything
+    third.say({ type: "fuel", aircraft: [{ id: "A", legs_kg: [51.9] }] });
     third.say(snapshot(60));
     expect(useLive.getState().connection).toBe("open");
     expect(useLive.getState().events).toHaveLength(1);
-    expect(useLive.getState().latest?.sim_time_s).toBe(60);
+    expect(useLive.getState().frames.sample(1e9)?.sim_time_s).toBe(60);
+    expect(useLive.getState().legs.A).toEqual([51.9]); // also of a leg that we did not see
   });
 
   it("stops trying when the server does not know the run any more", async () => {

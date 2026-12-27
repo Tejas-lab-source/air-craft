@@ -295,3 +295,27 @@ def test_needed_fuel_shows_what_a_pumped_throttle_hides() -> None:
     steady_burned, _, steady_thrust = fuel_of(pump_s=0)
     assert burned / thrust < 0.8 * steady_burned / steady_thrust  # the loophole
     assert needed / thrust > 0.95 * steady_burned / steady_thrust  # the honest number
+
+
+@pytest.mark.parametrize(
+    ("controls", "surface", "motion"),
+    [
+        ((0.3, 0.0, 0.0), "aileron_deg", "roll_deg"),
+        ((0.0, -0.2, 0.0), "elevator_deg", "pitch_rate_rps"),
+        ((0.0, 0.0, -0.3), "rudder_deg", "yaw_rate_rps"),
+    ],
+)
+def test_a_positive_surface_moves_the_jet_right_or_up(
+    controls: tuple[float, float, float], surface: str, motion: str
+) -> None:
+    """For drawing: a surface with the wrong sign would move against the jet."""
+    changes = []
+    for side in (1, -1):
+        engine = AircraftEngine("f16", StartState(15, 88, 7000, 90, 250), 3000)
+        aileron, elevator, rudder = (side * value for value in controls)
+        for _ in range(20):
+            state = engine.step(Controls(aileron, elevator, rudder, engine.trim_throttle))
+        changes.append((getattr(state, surface), getattr(state, motion)))
+    (surface_plus, motion_plus), (surface_minus, motion_minus) = changes
+    assert surface_plus > surface_minus + 0.1
+    assert motion_plus > motion_minus

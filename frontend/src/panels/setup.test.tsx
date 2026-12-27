@@ -2,7 +2,8 @@
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { jetsAtStart, markers, moveMarker } from "../map2d/content";
+import { markers, moveMarker } from "../map2d/content";
+import { startMoment } from "../store/clock";
 import { useLive } from "../store/live";
 import { useSetup, whyNotReady } from "../store/setup";
 import { LISTS, PRESET, VALID, fakeServer } from "../testing";
@@ -15,7 +16,7 @@ const user = userEvent.setup();
 /** The markers that the map would show for the present form. */
 function mapMarker(key: string) {
   const scenario = useSetup.getState().scenario!;
-  const view = { scenario, jets: jetsAtStart(scenario), trails: { A: [], B: [] }, locked: false };
+  const view = { scenario, jets: startMoment(scenario).state.aircraft, trails: { A: [], B: [] }, locked: false };
   return markers(view).find((marker) => marker.key === key)!;
 }
 

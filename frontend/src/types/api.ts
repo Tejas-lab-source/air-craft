@@ -334,6 +334,8 @@ export interface components {
             sideslip_deg: number;
             /** Speed Mps */
             speed_mps: number;
+            /** @default null */
+            surfaces: components["schemas"]["Surfaces"] | null;
             target: components["schemas"]["TargetView"];
             /** Throttle */
             throttle: number;
@@ -519,6 +521,19 @@ export interface components {
              */
             waypoint: number | null;
         };
+        /**
+         * FuelTotals
+         * @description Sent to spectators when they connect, and after every waypoint.
+         */
+        FuelTotals: {
+            /** Aircraft */
+            aircraft: components["schemas"]["JetLegs"][];
+            /**
+             * Type
+             * @constant
+             */
+            type: "fuel";
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -555,6 +570,16 @@ export interface components {
             low: number;
             /** Mean */
             mean: number;
+        };
+        /** JetLegs */
+        JetLegs: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "A" | "B";
+            /** Legs Kg */
+            legs_kg: number[];
         };
         /**
          * Leg
@@ -764,6 +789,39 @@ export interface components {
             /** Range Km */
             range_km: number;
         };
+        /**
+         * RecordingHeader
+         * @description Everything needed to repeat the run.
+         */
+        RecordingHeader: {
+            /** Afterburner */
+            afterburner: boolean;
+            /** Git Commit */
+            git_commit: string | null;
+            /** Pilots */
+            pilots: {
+                [key: string]: components["schemas"]["ModelPilotChoice"] | components["schemas"]["RulesPilotChoice"] | components["schemas"]["HumanPilotChoice"];
+            };
+            /** Run Id */
+            run_id: string;
+            scenario: components["schemas"]["Scenario"];
+            /** Seed */
+            seed: number;
+            /**
+             * Type
+             * @constant
+             */
+            type: "header";
+            /**
+             * Version
+             * @constant
+             */
+            version: 1;
+            /** Versions */
+            versions: {
+                [key: string]: string;
+            };
+        };
         /** RecordingInfo */
         RecordingInfo: {
             /** Pilots */
@@ -779,6 +837,7 @@ export interface components {
             /** Size Kb */
             size_kb: number;
         };
+        RecordingLine: components["schemas"]["RecordingHeader"] | components["schemas"]["Snapshot"] | components["schemas"]["Event"] | components["schemas"]["RunResult"];
         /** ResumeCommand */
         ResumeCommand: {
             /**
@@ -976,7 +1035,7 @@ export interface components {
              */
             version: 1;
         };
-        SpectatorMessage: components["schemas"]["Snapshot"] | components["schemas"]["Event"] | components["schemas"]["RunStatus"] | components["schemas"]["ErrorReply"];
+        SpectatorMessage: components["schemas"]["Snapshot"] | components["schemas"]["Event"] | components["schemas"]["FuelTotals"] | components["schemas"]["RunStatus"] | components["schemas"]["ErrorReply"];
         /** Start */
         Start: {
             /** Alt M */
@@ -997,6 +1056,20 @@ export interface components {
              * @constant
              */
             type: "stop";
+        };
+        /**
+         * Surfaces
+         * @description Positions of the control surfaces, only for drawing them.
+         *
+         *     Positive is what rolls the jet to the right, raises the nose, or turns the nose to the right.
+         */
+        Surfaces: {
+            /** Aileron Deg */
+            aileron_deg: number;
+            /** Elevator Deg */
+            elevator_deg: number;
+            /** Rudder Deg */
+            rudder_deg: number;
         };
         /** TargetView */
         TargetView: {

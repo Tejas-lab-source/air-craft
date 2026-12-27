@@ -5,16 +5,16 @@ import { ApiError, api, messageOf } from "../services/api";
 import { LiveConnection } from "../services/live";
 import type {
   Command,
+  FuelTotals,
   RunEvent,
   RunState,
   RunStatus,
   RunView,
   Scenario,
-  Snapshot,
   SpectatorMessage,
 } from "../types";
 import { Frames } from "./frames";
-import { newLegs, updateLegs, type Legs } from "./fuel";
+import { NO_LEGS, type Legs } from "./fuel";
 import { useSetup } from "./setup";
 
 const REMEMBERED_RUN = "air-craft.run";
@@ -29,8 +29,7 @@ export interface LiveState {
   status: RunStatus | null;
   events: RunEvent[];
   legs: Legs;
-  /** The newest snapshot. It changes 30 times a second, so panels read it through useLatest. */
-  latest: Snapshot | null;
+  /** The snapshots. They change 30 times a second, so everybody reads them through clock.ts. */
   frames: Frames;
   /** The server's answer to a command that it refused, or another problem with this run. */
   error: string | null;
@@ -50,18 +49,19 @@ const EMPTY = {
   scenario: null,
   status: null,
   events: [],
-  legs: { A: [], B: [] },
-  latest: null,
+  legs: NO_LEGS,
   error: null,
 } satisfies Partial<LiveState>;
+
+function legsOf(message: FuelTotals): Legs {
+  const of = (id: string) => message.aircraft.find((jet) => jet.id === id)?.legs_kg ?? [];
+  return { A: of("A"), B: of("B") };
+}
 
 let connection: LiveConnection | null = null;
 
 export const useLive = create<LiveState>()((set, get) => {
-  let isFresh = true; // no snapshot since the connection was opened
-
   function onOpen(): void {
-    isFresh = true;
     get().frames.breakTrail();
     set({ connection: "open", events: [] }); // the server repeats all events
   }
@@ -73,14 +73,13 @@ export const useLive = create<LiveState>()((set, get) => {
     }
     if (message.type === "event") {
       set((state) => ({ events: [...state.events, message] }));
+    } else if (message.type === "fuel") {
+      set({ legs: legsOf(message) });
     } else if (message.type === "status") {
       set({ status: message });
       if (ENDED.includes(message.state)) void finish();
     } else {
-      const last = isFresh ? null : get().latest;
-      isFresh = false;
       get().frames.add(message, performance.now());
-      set((state) => ({ latest: message, legs: updateLegs(state.legs, last, message) }));
     }
   }
 
@@ -108,7 +107,7 @@ export const useLive = create<LiveState>()((set, get) => {
       const scenario = known ?? (await api.scenario(run.request.scenario_id)).scenario;
       get().leave(); // after waiting, so that two calls cannot leave two connections open
       localStorage.setItem(REMEMBERED_RUN, run.run_id);
-      set({ connection: "connecting", run, scenario, legs: newLegs(scenario) });
+      set({ connection: "connecting", run, scenario });
       connection = new LiveConnection(run.run_id, {
         onOpen,
         onMessage,

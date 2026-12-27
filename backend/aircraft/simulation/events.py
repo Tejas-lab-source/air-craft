@@ -94,6 +94,9 @@ class Referee:
         """The speed the course is flown at."""
         return self._jets[aircraft_id].speed_mps
 
+    def finished_legs(self, aircraft_id: AircraftId) -> tuple[Leg, ...]:
+        return tuple(self._jets[aircraft_id].legs)
+
     def next_waypoint(self, aircraft_id: AircraftId) -> int:
         """Index of the waypoint to reach next. After the course, the number of waypoints."""
         return self._jets[aircraft_id].next_waypoint

@@ -27,6 +27,16 @@ class TargetView(Message):
     speed_mps: NotNegative
 
 
+class Surfaces(Message):
+    """Positions of the control surfaces, only for drawing them.
+
+    Positive is what rolls the jet to the right, raises the nose, or turns the nose to the right."""
+
+    aileron_deg: float
+    elevator_deg: float
+    rudder_deg: float
+
+
 class AircraftSnapshot(Message):
     id: AircraftId
     lat: Latitude
@@ -48,6 +58,8 @@ class AircraftSnapshot(Message):
     target: TargetView
     waypoint: Annotated[int, Field(ge=0)]
     contacts: tuple[Contact, ...]
+    surfaces: Surfaces | None = None
+    """None in recordings that were made before this field existed."""
 
 
 class Snapshot(Message):

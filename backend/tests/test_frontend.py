@@ -59,7 +59,8 @@ def test_one_command_starts_and_stops_both_parts(way: str) -> None:
         health = f"http://127.0.0.1:{API_PORT}/api/health"
         wait_until(lambda: answers(health) and answers(f"{PAGE}/simulate"), "both parts", 60)
         family += family[0].children(recursive=True)
-        assert any("node" in part.name() for part in family)
+        # By command, because Node 24 on Linux calls its process "MainThread".
+        assert any(str(VITE) in part.cmdline() for part in family)
         server = next(part for part in family if "aircraft.cli" in part.cmdline())
         if way == "kill":
             server.kill()  # nobody is left to clean up

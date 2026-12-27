@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { startMoment } from "../store/clock";
 import { getAt, isInside, setAt } from "../store/paths";
 import { PRESET } from "../testing";
 import type { Contact } from "../types";
-import { jetsAtStart, markers, moveMarker, shapes, type MapView } from "./content";
+import { markers, moveMarker, shapes, type MapView } from "./content";
 import { corners, fromLocal, sector, toLocal } from "./geo";
 
 const TRAILS = { A: [], B: [] };
@@ -17,7 +18,7 @@ function viewWithContact(locked = true): MapView {
     age_s: 0.5,
     error_m: 100,
   };
-  const jets = jetsAtStart(PRESET).map((jet) =>
+  const jets = startMoment(PRESET).state.aircraft.map((jet) =>
     jet.id === "A" ? { ...jet, contacts: [contact] } : jet,
   );
   return { scenario: PRESET, jets, trails: TRAILS, locked };
@@ -78,7 +79,7 @@ describe("contacts and true jets", () => {
   });
 
   it("shows no contact when nothing is detected", () => {
-    const view = { ...viewWithContact(), jets: jetsAtStart(PRESET) };
+    const view = { ...viewWithContact(), jets: startMoment(PRESET).state.aircraft };
     expect(markers(view).some((marker) => marker.kind === "contact")).toBe(false);
   });
 
@@ -112,7 +113,7 @@ describe("dragging", () => {
 
   it("halves the drawn range of a jammed radar", () => {
     const top = (scenario: typeof PRESET) => {
-      const view = { scenario, jets: jetsAtStart(scenario), trails: TRAILS, locked: false };
+      const view = { scenario, jets: startMoment(scenario).state.aircraft, trails: TRAILS, locked: false };
       const cone = shapes(view).features.find((f) => f.properties?.kind === "radar")!;
       return Math.max(...(cone.geometry as GeoJSON.Polygon).coordinates[0]!.map((p) => p[0]!));
     };

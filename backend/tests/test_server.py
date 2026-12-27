@@ -188,13 +188,37 @@ def test_a_player_never_receives_an_undetected_jet(server: Server) -> None:
     server.wait_for_state(run_id, "paused")  # the player has gone
     with server.watch(run_id) as spectator:
         spectator.send('{"type": "resume"}')
-        assert "not_allowed" in [m.get("error") for m in read(spectator, 3)]
+        while (message := read(spectator, 1)[0]).get("error") is None:
+            pass  # what every new spectator gets first
+        assert message["error"] == "not_allowed"
     with server.watch(run_id, "view=player&aircraft=B"):
         server.wait_for_state(run_id, "running")  # and is back
     with server.watch(run_id, "view=player&aircraft=A") as wrong:
         with pytest.raises(ConnectionClosed):
             read(wrong, 2)
         assert wrong.close_code == 4403
+
+
+def test_a_late_spectator_gets_the_fuel_of_every_leg(server: Server) -> None:
+    """The first waypoint comes after about 170 s, which is 21 s at speed 8."""
+    run_id = server.start_run(speed=8)
+
+    def totals(connection: ClientConnection) -> dict[str, list[float]]:
+        message = next(m for m in read(connection, 40) if m.get("type") == "fuel")
+        return {jet["id"]: jet["legs_kg"] for jet in message["aircraft"]}
+
+    with server.watch(run_id) as spectator:
+        assert totals(spectator) == {"A": [], "B": []}
+    wait_until(lambda: server.run(run_id)["sim_time_s"] > 172, "the first waypoints")
+    with server.watch(run_id) as spectator:
+        late = totals(spectator)
+        spectator.send('{"type": "stop"}')
+        for _ in spectator:
+            pass
+    result = server.run(run_id)["result"]
+    for jet in result["aircraft"]:
+        assert late[jet["id"]] == [leg["fuel_kg"] for leg in jet["legs"] if leg["reached"]]
+        assert len(late[jet["id"]]) == 1
 
 
 def test_a_slow_client_does_not_slow_the_simulation(server: Server) -> None:

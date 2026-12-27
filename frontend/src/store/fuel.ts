@@ -1,52 +1,22 @@
-// Fuel per waypoint leg while the run is going on. It only subtracts tank readings of the server.
-// When the run has ended, the server's own result replaces these numbers.
-import type { AircraftId, AircraftResult, Scenario, Snapshot } from "../types";
+// Fuel per waypoint leg. The server adds it up at every physics step and sends the finished legs.
+// For the leg that is being flown, what is missing in the tanks since then is the answer.
+import type { AircraftId, AircraftSnapshot } from "../types";
 
-export interface LegFuel {
-  /** Tank reading at the start of the leg. Null when we were not connected at that moment. */
-  from_kg: number | null;
-  /** Tank reading at the waypoint. Null while the leg goes on, or when we missed it. */
-  to_kg: number | null;
-}
+/** Used fuel of the finished legs, in kg. */
+export type Legs = Record<AircraftId, readonly number[]>;
 
-export type Legs = Record<AircraftId, LegFuel[]>;
+export const NO_LEGS: Legs = { A: [], B: [] };
 
-export function newLegs(scenario: Scenario): Legs {
-  const legs: Legs = { A: [], B: [] };
-  for (const jet of scenario.aircraft) {
-    legs[jet.id] = (scenario.task.courses[jet.id] ?? []).map((_, i) => ({
-      from_kg: i === 0 ? jet.fuel_kg : null, // every run starts with these tanks
-      to_kg: null,
-    }));
-  }
-  return legs;
-}
-
-/** Look at one step from the last snapshot to the next. Without a last one, nothing is known. */
-export function updateLegs(legs: Legs, last: Snapshot | null, next: Snapshot): Legs {
-  let result = legs;
-  for (const jet of next.aircraft) {
-    const before = last?.aircraft.find((other) => other.id === jet.id);
-    if (!before || jet.waypoint !== before.waypoint + 1) continue;
-    const changed = [...result[jet.id]];
-    const [ended, begun] = [changed[before.waypoint], changed[jet.waypoint]];
-    if (ended) changed[before.waypoint] = { ...ended, to_kg: jet.fuel_kg };
-    if (begun) changed[jet.waypoint] = { ...begun, from_kg: jet.fuel_kg };
-    result = { ...result, [jet.id]: changed };
-  }
-  return result;
-}
-
-/** Used fuel of one leg in kg, or null when it is not known or not flown yet. */
+/** Used fuel of one leg, or null when it has not begun. */
 export function legFuel(
-  legs: LegFuel[],
+  finished: readonly number[],
   index: number,
-  now: { waypoint: number; fuel_kg: number } | undefined,
-  result: AircraftResult | undefined,
+  jet: Pick<AircraftSnapshot, "waypoint" | "fuel_kg">,
+  startFuel_kg: number,
 ): number | null {
-  if (result) return result.legs.find((leg) => leg.waypoint === index)?.fuel_kg ?? null;
-  const leg = legs[index];
-  if (!leg || leg.from_kg === null) return null;
-  if (leg.to_kg !== null) return leg.from_kg - leg.to_kg;
-  return now?.waypoint === index ? leg.from_kg - now.fuel_kg : null;
+  if (index < jet.waypoint) return finished[index] ?? null;
+  // Around a waypoint, the totals may arrive a moment later than the snapshot.
+  if (index > jet.waypoint || finished.length < index) return null;
+  const before = finished.slice(0, index).reduce((sum, leg) => sum + leg, 0);
+  return Math.max(0, startFuel_kg - before - jet.fuel_kg);
 }
