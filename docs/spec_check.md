@@ -44,11 +44,9 @@ outputs, the seeds, the 0.25 s and 0.5 s limits, the snapshot rates, and every R
 
 Recordings keep the scenario name of their day, so older ones still say "carrier support".
 
-## Open: waiting for the owner
+## Approved by the owner, now in PROJECT.md
 
-Nothing below was changed.
-
-| # | PROJECT.md | Code | Recommended |
+| # | PROJECT.md said | Code | What changed |
 |---|---|---|---|
 | 1 | Section 3, rule 8: only the engine module knows feet and pounds | The factors are in `simulation/units.py`, which only the engine imports | Name both files in the rule |
 | 2 | Section 6, folder list | `pages/Home.tsx` instead of `Landing`. `evaluation/comparison.py`, reward versions 2 and 3, and `play/`, `train/` and `home/` are missing | Correct the list |
@@ -63,3 +61,5 @@ Nothing below was changed.
 | 11 | Section 19.5: charts for every logged value | Episode length has no chart, and the speed is a number | Keep the code, and say "charts for the values that help to judge a training" |
 | 12 | Section 11: six presets | `quick_race` is a seventh built-in scenario, made for Play | Mention it beside the six |
 | 13 | Section 5 does not name React Router | It is used for the addresses of the pages | Add it to the table |
+
+No code changed for these 13. **No difference is open.**

@@ -97,7 +97,7 @@ All of these are **MUST**.
 5. **Each pilot sees only its own observation.** No pilot may read the true world state.
 6. **Hidden data never leaves the server.** Filter in the backend, never in the browser.
 7. **Same inputs, same result.** A run with the same scenario, pilots, seed and code version must repeat exactly on the same machine.
-8. **One place for units.** Only the JSBSim engine module knows about feet and pounds.
+8. **One place for units.** Only `simulation/jsbsim_engine.py` and its helper `simulation/units.py` know about feet and pounds. Nothing else may import `units.py`.
 9. **Training, validation and test scenarios stay separate.**
 10. **High reward is not proof.** A model is accepted only by the evaluation in section 16.
 11. **The LLM is optional** and never flies, controls or sits inside the simulation loop.
@@ -184,6 +184,7 @@ All three import the same `simulation` package. There is one implementation of t
 | 3D | Three.js, React Three Fiber 9 |
 | 2D map | MapLibre GL JS |
 | Shared state | Zustand |
+| Page addresses | React Router |
 | Storage | Files first; PostgreSQL + PostGIS later, only if needed |
 | Local LLM (optional, last) | Ollama + Qwen3:4B |
 
@@ -214,17 +215,20 @@ air-craft/
 │   │   ├── contracts/          Pydantic models for every JSON message
 │   │   ├── simulation/
 │   │   │   ├── jsbsim_engine.py    only file that touches JSBSim names
+│   │   │   ├── units.py            feet and pounds, only for the engine
 │   │   │   ├── geo.py              distance, bearing, local metres
 │   │   │   ├── world.py            both aircraft, ships, clock
 │   │   │   ├── runner.py           the loop
+│   │   │   ├── live.py             a live run in its own process
+│   │   │   ├── children.py         starts and ends processes
 │   │   │   └── events.py           waypoints, limits, fuel totals
 │   │   ├── control/flight_controller.py
 │   │   ├── sensors/            radar.py, carrier.py, errors.py
 │   │   ├── scenarios/          loader.py, validator.py, generator.py
 │   │   ├── pilots/             base.py, rules.py, model.py, human.py
-│   │   ├── rl/                 observation.py, action.py, reward.py, env.py, train.py
-│   │   ├── evaluation/         evaluate.py, compare.py, registry.py
-│   │   ├── recording/          recorder.py, reader.py
+│   │   ├── rl/                 observation.py, action.py, reward.py, tasks.py, episode.py, env.py, jobs.py, train.py
+│   │   ├── evaluation/         score.py, evaluate.py, compare.py, comparison.py, registry.py, report.py
+│   │   ├── recording/          recorder.py, reader.py, plot.py
 │   │   ├── api/                main.py, routes/, live.py, view_filter.py, managers.py
 │   │   ├── storage/            the only module that builds paths of data files
 │   │   ├── llm_assistant/      optional, last milestone
@@ -232,19 +236,23 @@ air-craft/
 │   └── tests/
 ├── frontend/
 │   └── src/
-│       ├── pages/              Landing, Simulate, Play, Train
-│       ├── map2d/              MapLibre map, radar shapes, editor
-│       ├── view3d/             scene, aircraft, cameras, interpolation
-│       ├── panels/             fuel, speed, radar scope, charts
-│       ├── services/           api.ts, live.ts
-│       ├── store/              live state
+│       ├── pages/              Home, Simulate, Play, Spectate, Train
+│       ├── home/               the picture of the start page
+│       ├── play/               start screen, keys, gamepad, radar
+│       ├── train/              models, comparison, trainings, charts
+│       ├── map2d/              MapLibre map, radar shapes, editing
+│       ├── view3d/             scene, aircraft, cameras, labels
+│       ├── panels/             setup, pilots, live values, events, replay
+│       ├── services/           api.ts, live.ts, race.ts
+│       ├── store/              live state, replay, blending between snapshots
 │       └── types/              generated from the backend contracts
 ├── config/
 │   ├── controller.f16.json     gains and limits
-│   ├── reward.waypoint.v1.json
+│   ├── reward.waypoint.v1.json, v2 and v3
 │   ├── reward.hold.v2.json
-│   └── training.default.json
-├── scenarios/presets/          the six JSON files
+│   ├── training.default.json, training.stages.v1.json, training.options.v1.json
+│   └── sensors, events, rules pilot, generator, keyboard, safe turns
+├── scenarios/                  presets/ with the six JSON files, and quick_race.json
 ├── data/                       git-ignored: recordings, models, training logs
 └── docs/                       one short page per finished module
 ```
@@ -424,6 +432,16 @@ Also `resume`, `stop` and `set_speed` (0.5 to 8, for runs without a human). In `
 ```
 
 Names: `waypoint_reached`, `course_finished`, `contact_found`, `contact_lost`, `carrier_link_lost`, `carrier_link_restored`, `too_close`, `fuel_low`, `fuel_empty`, `limit_exceeded`, `left_map`, `crashed`, `run_ended`.
+
+A run ends for one of these reasons: `all_finished`, `crashed`, `collision`, `left_map`, `fuel_empty`, `time_limit`, `stopped` (somebody stopped it) or `simulation_error`.
+
+### 8.6 Other messages of a live run
+
+| `type` | To | Contents |
+|---|---|---|
+| `player_state` | Player | Own jet and own contacts only, instead of the snapshot in 8.3 |
+| `status` | Everybody | State of the run, its speed, and whether it is slower than real time |
+| `fuel` | Spectators | Fuel of every finished leg, on connecting and after every waypoint |
 
 ```json
 { "error": "invalid_scenario", "field": "aircraft[1].fuel_kg",
@@ -621,6 +639,8 @@ All use the geometry in section 8.1, with an own-radar range of 120 km for both 
 - In preset 4, jet A flies out of data-link range and jet B flies into ship coverage, so both limits really occur.
 - Every value can be edited and saved as a new scenario. Presets are read-only.
 
+`quick_race` is a seventh built-in scenario, also read-only. It is made for page 3: about 4 minutes, with both jets side by side.
+
 ### Scenario generator (for training)
 
 Given a seed, it creates a valid scenario with random start height, heading, speed, fuel, wind and course. **START VALUE** ranges: altitude 5,000 to 9,000 m, speed 220 to 280 m/s, fuel 1,500 to 3,000 kg, wind 0 to 20 m/s, legs of 15 to 25 km, turns up to 60 degrees. The same seed always gives the same scenario.
@@ -672,10 +692,10 @@ This is a simple reliability model: range x 0.5, position error x 5, and a 30% c
 ```python
 class Pilot(Protocol):
     def reset(self, seed: int) -> None: ...
-    def decide(self, observation: Observation) -> Target: ...
+    def decide(self, observation: Observation) -> Target | AssistTarget | Controls: ...
 ```
 
-Every pilot decides 10 times a second (every 12 physics steps) and receives the same `Observation`.
+Every pilot decides 10 times a second (every 12 physics steps) and receives the same `Observation`. The rules pilot and models return a `Target`. Only a person returns the others: `AssistTarget` (bank, climb rate and speed) in assisted mode, and `Controls` (the stick itself) in direct mode.
 
 | Pilot | How it decides |
 |---|---|
@@ -763,9 +783,7 @@ After a waypoint is reached, reset the progress distance to the next waypoint. O
 
 Ship support and radar give no points. They help only if the pilot uses the information well.
 
-### 14.2 What a good score looks like (PROVISIONAL)
-
-**These scores are provisional.** The course seeds were not saved, so the result cannot be repeated. In milestone 5, save the seeds and measure the baseline again.
+### 14.2 What a good score looks like
 
 **The baseline to beat** was measured in milestone 5: the rules pilot **with afterburner off**, on the 100 validation seeds, with wind.
 
@@ -795,7 +813,9 @@ Reward version 2 is version 1 with a smoothness penalty of -0.05 instead of -0.0
 
 **Reward version 3 judges all models since milestone 11.** It counts honest fuel, which is what the thrust really needs, because JSBSim gives free fuel for pumping the throttle (`docs/fuel_loophole.md`). The tuned rules pilot scores **114.1** with it on the validation seeds.
 
-The older prototype result, for comparison only:
+**Own versions.** Changed values from page 4 become a new version with a name. Their numbers begin at 101, and they are kept in `data/rewards`. No version is ever changed.
+
+The older prototype result, for comparison only. **It is provisional:** its course seeds were not saved, so it cannot be repeated.
 
 The rule-based prototype flew 10 random courses of 5 waypoints, 20 km apart, at 250 m/s with no wind:
 
@@ -867,7 +887,7 @@ Start each stage from the best model of the stage before. The observation size n
 }
 ```
 
-- **These settings have not been trained yet.** Measure speed and learning before trusting them.
+- Four trainings used these settings, one of them with a lower learning rate. `docs/training_log.md` has the speed and the results.
 - Use Stable-Baselines3 first. If learning fails, the environment is then the main suspect, not the PPO code. A hand-written PPO may come later as a learning exercise.
 - Small networks usually train well on the CPU. Benchmark before using the GPU.
 - Reward normalisation has its own statistics. Save and load them with the checkpoint.
@@ -906,6 +926,8 @@ Fly the candidate and the baseline on the **same** 100 scenarios. Accept it only
 
 The first baseline is the tuned rules pilot (section 14.2). Later, the best accepted model must also be beaten.
 
+One reward version judges all models (section 14.2). When it changes, older evaluations do not count any more, and each model needs a new one.
+
 ### 16.4 Model registry
 
 Each model is a folder, `data/models/<model_id>/`:
@@ -932,7 +954,7 @@ Simulated time comes from the step count, never from the wall clock.
 - Then: snapshots (30 per second) and events in time order
 - Last line: result and totals, including fuel per waypoint leg
 
-Fuel totals are added at every physics step, not from snapshots. A two-aircraft snapshot is about 0.8 kB, so 10 minutes is about 14 MB before compression.
+Fuel totals are added at every physics step, not from snapshots. A two-aircraft snapshot is about 1.07 kB, so 10 minutes is about 19 MB before compression. Compressed, a race of 16 minutes is about 1.6 MB.
 
 A partly written recording from a crash must still open up to the last complete line.
 
@@ -970,8 +992,8 @@ A partly written recording from a crash must still open up to the last complete 
 
 | Address | Sends | Accepts |
 |---|---|---|
-| `/api/runs/{id}/live?view=spectator` | Everything, 30 per second | Pause, resume, stop, speed |
-| `/api/runs/{id}/live?view=player&aircraft=B` | Own jet and own contacts only, 60 per second | Controls, pause, resume, stop |
+| `/api/runs/{id}/live?view=spectator` | `state`, 30 per second, and events, `status` and `fuel` | Pause, resume, stop, speed |
+| `/api/runs/{id}/live?view=player&aircraft=B` | `player_state`, 60 per second, own events and `status` | Controls, pause, resume, stop |
 | `/api/training-jobs/{id}/live` | Progress lines | Nothing |
 
 ### 18.3 Rules
@@ -1033,7 +1055,7 @@ A 3D jet over the sea, one short introduction and three buttons: Simulate, Play 
 
 - **Models:** table with filters; detail page with inputs, settings, history and evaluation results; side-by-side comparison on the same scenarios.
 - **New training:** choose a stage or task, starting model, scenarios, reward values and PPO settings. The form is built from `GET /api/training-options`, so new settings need no frontend change.
-- **Live training:** progress, charts for every logged value, and pause, resume and stop.
+- **Live training:** progress, charts for the values that help to judge a training, and pause, resume and stop.
 - Changing a model's inputs creates a new model. Say so in the form.
 - Show a high-reward model as `candidate` until it passes evaluation.
 
@@ -1170,10 +1192,10 @@ Update this table in every pull request.
 | 6 | Done | 27 Dec 2026 | Reward (hold version 2), environment, PPO training with pause and resume, and the model pilot. Stage 1 and stage 2 pass their gates on the 100 validation seeds. `waypoint-1` is as good as the rules pilot, not better. All runs are in `docs/training_log.md` |
 | 7 | Done | 27 Dec 2026 | Paired evaluation, model registry, reports and the tuned baseline. **The AI does not beat the tuned rules pilot:** `stage3-1` and `stage3-2` miss the stage 3 gate and are rejected. **Open:** JSBSim gives free fuel for pumping the throttle, and the AI uses it. Reward version 3 with honest fuel came with milestone 11 |
 | 8 | Done | 27 Dec 2026 | REST, WebSocket, live runs in their own process, human pilot, view filter, `cli serve` and the test client `cli live`. Details in `docs/api.md`. **For the owner to approve:** the new end reason `stopped`, the messages `player_state` and `status`, and that `Pilot.decide` may also return an assist target or direct controls (sections 8 and 13.1 leave these open). The reward version 3 follow-up of milestone 7 was paused for this and came with milestone 11 |
-| 9 | Done | 27 Dec 2026 | Frontend project, generated types, setup panel, 2D map and live runs on page 2, and `start.cmd`. Details in `docs/frontend.md`. Part B: 3D view with six cameras, replay with timeline, control surfaces in the snapshot and fuel totals for a page that connects. Details in `docs/view3d.md`. **Not measured yet:** the speed on the owner's laptop. Terra Draw and drei were not needed, and the owner approved leaving them out. **For the owner to approve:** React Router was added |
+| 9 | Done | 27 Dec 2026 | Frontend project, generated types, setup panel, 2D map and live runs on page 2, and `start.cmd`. Details in `docs/frontend.md`. Part B: 3D view with six cameras, replay with timeline, control surfaces in the snapshot and fuel totals for a page that connects. Details in `docs/view3d.md`. **Not measured yet:** the speed on the owner's laptop. Terra Draw and drei were not needed, and the owner approved leaving them out. The owner approved React Router |
 | 10 | Done | 27 Dec 2026 | Page 3: start screen, assisted flying by keyboard, direct flying by gamepad, waypoint guide, round radar, spectator map with a second window, pause and result. New scenario `quick_race`, beside the six presets. Details in `docs/play.md`. **Key to picture:** about 62 ms at 60 pictures per second, but about 146 ms on the build machine in a normal window, which draws only 25 per second without a graphics card. **Not measured yet:** the owner's laptop, and a real gamepad |
 | 11 | Done | 27 Dec 2026 | Page 4: model list, details with curves, comparison, new training, live training and evaluation. Reward version 3 (honest fuel) is in and judges all models now; with it `waypoint-1` scores 110.9 and the tuned rules pilot 114.1. Details in `docs/training_page.md` and `docs/fuel_loophole.md`. **Not done on purpose:** no full training with version 3; the owner starts it from the page |
-| 12 | Part A done, corrections in review | 27 Dec 2026 | Page 1, one review of all pages, a new README, `docs/realism.md` and a full test of the whole journey in a real browser. Every VERIFIED value was measured again; the differences between this file and the code are listed in `docs/spec_check.md`. The owner decided about four of them: `storage/` owns all data paths, the word is "ship", drei and Terra Draw left section 5, and the step time depends on the machine. **13 are open for the owner to approve**. Also fixed: "Resume" and "Evaluate" were refused as busy for a moment after a training had paused or stopped. **Not started:** part B, stage 4 training with two jets. **Not measured yet:** the owner's laptop |
+| 12 | Part A done, corrections in review | 27 Dec 2026 | Page 1, one review of all pages, a new README, `docs/realism.md` and a full test of the whole journey in a real browser. Every VERIFIED value was measured again; the differences between this file and the code are listed in `docs/spec_check.md`. The owner decided about four of them: `storage/` owns all data paths, the word is "ship", drei and Terra Draw left section 5, and the step time depends on the machine. The owner approved the other 13 as well, and this file includes them. Also fixed: "Resume" and "Evaluate" were refused as busy for a moment after a training had paused or stopped. **Not started:** part B, stage 4 training with two jets. **Not measured yet:** the owner's laptop |
 | 13 | Not started | | |
 
 ---
