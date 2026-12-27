@@ -1,0 +1,11 @@
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  plugins: [react()],
+  // The same address every time, because the server accepts only this one.
+  server: { host: "127.0.0.1", port: 5173, strictPort: true, fs: { allow: [".."] } },
+  worker: { format: "es" },
+  build: { chunkSizeWarningLimit: 2000 }, // MapLibre is about 1 MB, the coastline 0.5 MB
+  test: { environment: "jsdom", restoreMocks: true, unstubGlobals: true },
+});

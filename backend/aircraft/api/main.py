@@ -124,10 +124,11 @@ def make_server(port: int, data_folder: Path = DATA_FOLDER) -> uvicorn.Server:
 
 def serve(port: int) -> None:
     with open_socket(port) as listener:
-        _serve(port, listener)
+        serve_on(port, listener)
 
 
-def _serve(port: int, listener: socket.socket) -> None:
+def serve_on(port: int, listener: socket.socket) -> None:
+    """Run until Ctrl+C."""
     print(f"Air-Craft server: http://{HOST}:{port}/api/health")
     print(f"All addresses:    http://{HOST}:{port}/docs")
     print("Stop it with Ctrl+C. Runs and training jobs stop as well.")
