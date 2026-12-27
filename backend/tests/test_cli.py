@@ -6,8 +6,11 @@ import pytest
 
 from aircraft import cli
 from aircraft.cli import main
+from aircraft.contracts.evaluation import BaselineReport
 from aircraft.control.step_tests import StepTest
-from aircraft.scenarios.loader import PRESET_FOLDER, PRESET_IDS
+from aircraft.recording import reader, recorder
+from aircraft.scenarios.loader import PRESET_FOLDER, LoadedScenario, load_preset
+from aircraft.storage.files import write_baseline
 
 
 def test_fly_prints_a_level_flight_with_fuel(capsys: pytest.CaptureFixture[str]) -> None:
@@ -78,17 +81,55 @@ def test_validate_a_missing_file(capsys: pytest.CaptureFixture[str]) -> None:
     assert "nowhere.json" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("preset_id", PRESET_IDS)
-def test_run_every_preset(preset_id: str, capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["run", preset_id, "--seconds", "10"]) == 0
-    rows = [line.split() for line in capsys.readouterr().out.splitlines() if line[:2] in "A B "]
-    ends = {row[0]: row for row in rows if row[1:2] == ["10.0"]}
-    assert sorted(ends) == ["A", "B"]
-    for row, heading in ((ends["A"], 90), (ends["B"], 270)):
-        assert float(row[4]) == pytest.approx(7000, abs=1)
-        assert float(row[5]) == pytest.approx(heading, abs=0.2)
-        assert float(row[6]) == pytest.approx(250, abs=0.5)
-        assert float(row[9]) == pytest.approx(2.5, abs=0.01)
+def test_run_and_replay(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    short = load_preset("preset_4")
+    scenario = short.scenario.model_copy(update={"time_limit_s": 20.0})
+    monkeypatch.setattr(cli, "load_preset", lambda _: LoadedScenario(scenario, ()))
+    for module, name in (
+        (recorder, "create_recording"),
+        (reader, "read_recording_lines"),
+        (cli, "recording_map_path"),
+    ):
+        real = getattr(module, name)
+        monkeypatch.setattr(module, name, lambda run_id, *_, real=real: real(run_id, tmp_path))
+
+    assert main(["run", "preset_4", "--a", "rules", "--b", "rules", "--seed", "42"]) == 0
+    output = capsys.readouterr().out
+    assert "End: time_limit at 20.0 s. Winner: nobody" in output
+    assert "replay preset_4_rules_rules_42" in output
+
+    assert main(["replay", "preset_4_rules_rules_42", "--every", "10"]) == 0
+    replayed = capsys.readouterr().out
+    assert "End: time_limit at 20.0 s. Winner: nobody" in replayed
+    rows = [line for line in replayed.splitlines() if line[8:9] in ("A", "B") and line[:6].strip()]
+    assert [row[:9].split() for row in rows if row.startswith((" ", "1", "2"))][:2] == [
+        ["0.0", "A"],
+        ["0.0", "B"],
+    ]
+    picture = tmp_path / "recordings" / "preset_4_rules_rules_42.png"
+    assert picture.read_bytes().startswith(b"\x89PNG")
+
+
+def test_unknown_pilot_and_missing_recording(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["run", "preset_1", "--a", "ace"]) == 1
+    assert "Unknown pilot 'ace'" in capsys.readouterr().err
+    assert main(["replay", "does_not_exist"]) == 1
+    assert "does_not_exist" in capsys.readouterr().err
+    assert main(["replay", "../x"]) == 1
+    assert "not a valid ID" in capsys.readouterr().err
+
+
+def test_baseline_command(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(cli, "write_baseline", lambda text: write_baseline(text, tmp_path))
+    assert main(["baseline", "--count", "1", "--processes", "2"]) == 0
+    assert "Rules pilot, seeds 1000000 to 1000000" in capsys.readouterr().out
+    saved = (tmp_path / "baselines" / "rules_pilot.json").read_text(encoding="utf-8")
+    report = BaselineReport.model_validate_json(saved)
+    assert [(r.seed, r.afterburner) for r in report.results] == [(1000000, True), (1000000, False)]
 
 
 def test_sense_prints_sources_and_the_reason(capsys: pytest.CaptureFixture[str]) -> None:

@@ -110,6 +110,10 @@ class Sensor:
         while self._reports and step - self._reports[0].step > self._drop_steps:
             self._reports.popleft()
 
+    @property
+    def has_contact(self) -> bool:
+        return bool(self._reports)
+
     def track(self, step: int) -> Track | None:
         """The newest report, or None when there is no contact."""
         if not self._reports:

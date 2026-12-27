@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "contact_close_m": 15000,
+  "contact_clear_m": 20000,
+  "height_change_m": 500,
+  "turn_bank_deg": 50,
+  "turn_room_factor": 1.2,
+  "extra_room_per_miss": 0.5
+}

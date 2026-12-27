@@ -61,6 +61,16 @@ class Sensors:
                     sensor.measure(step, own, target if visible else None)
                 sensor.deliver(step)
 
+    def has_contacts(self) -> dict[AircraftId, tuple[bool, bool]]:
+        """For every jet: does it have an own-radar contact, and a carrier contact?"""
+        return {
+            aircraft_id: (
+                jet.own[0].has_contact,
+                jet.carrier is not None and jet.carrier[0].has_contact,
+            )
+            for aircraft_id, jet in self._jets.items()
+        }
+
     def tracks(self, aircraft_id: AircraftId) -> Tracks:
         """What this jet knows now."""
         jet = self._jets[aircraft_id]

@@ -4,7 +4,8 @@ This is the only file that knows JSBSim property names, feet or pounds (golden r
 """
 
 import math
-from dataclasses import astuple, dataclass
+from dataclasses import dataclass, fields
+from operator import attrgetter
 
 import jsbsim
 
@@ -104,6 +105,11 @@ class AircraftState:
     thrust_n: float
 
 
+# All values of a state at once. This runs 120 times a second, and `astuple` is ten times slower.
+_START_VALUES = attrgetter(*(field.name for field in fields(StartState)))
+_STATE_VALUES = attrgetter(*(field.name for field in fields(AircraftState)))
+
+
 class AircraftEngine:
     """Owns one JSBSim instance, trimmed for level flight and ready to step."""
 
@@ -117,7 +123,7 @@ class AircraftEngine:
     ) -> None:
         if model != "f16":
             raise ValueError(f"Unknown aircraft model {model!r}: only 'f16' is supported")
-        if not all(math.isfinite(value) for value in astuple(start)):
+        if not all(map(math.isfinite, _START_VALUES(start))):
             raise ValueError(f"Start values must be finite numbers, got {start}")
         if not (math.isfinite(wind.from_deg) and 0 <= wind.speed_mps < math.inf):
             raise ValueError(f"Wind must be a finite direction and a speed from 0, got {wind}")
@@ -152,7 +158,7 @@ class AircraftEngine:
             raise EngineError(f"JSBSim stopped after {self._state.sim_time_s:.2f} s")
         self._steps += 1
         state = self._read_state()
-        if not all(math.isfinite(value) for value in astuple(state)):
+        if not all(map(math.isfinite, _STATE_VALUES(state))):
             raise EngineError(f"JSBSim gave a non-finite value at {state.sim_time_s:.2f} s")
         self._state = state
         return state

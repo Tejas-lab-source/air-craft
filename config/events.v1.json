@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "too_close_m": 1000,
+  "collision_m": 50,
+  "fuel_low_kg": 300,
+  "max_g": 9,
+  "max_aoa_deg": 25
+}

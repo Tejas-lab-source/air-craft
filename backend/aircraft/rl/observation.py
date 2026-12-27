@@ -22,7 +22,7 @@ OBSERVATION_VERSION = 1
 OBSERVATION_SIZE = 42
 CONTACT_SIZE = 8
 
-Observation = NDArray[np.float32]
+ObservationVector = NDArray[np.float32]
 Action = tuple[float, float, float]
 
 
@@ -55,7 +55,7 @@ def hold_goal(target: Target) -> Goal:
 
 def build_observation(
     own: AircraftState, goal: Goal, previous_action: Action, tracks: Tracks, area: MapArea
-) -> Observation:
+) -> ObservationVector:
     values = [
         own.alt_m / 10_000,
         own.speed_mps / 300,
