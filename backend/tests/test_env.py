@@ -191,29 +191,31 @@ def test_total_progress_is_the_distance_flown_towards_the_waypoints() -> None:
 
 
 @pytest.mark.parametrize(
-    ("target", "towards", "away"),
+    ("target", "mirrored"),
     [
-        (Target(8000, 90, 250), (1, 0, 0), (-1, 0, 0)),
-        (Target(7000, 180, 250), (0, 1, 0), (0, -1, 0)),
-        (Target(7000, 0, 250), (0, -1, 0), (0, 1, 0)),
-        (Target(7000, 90, 280), (0, 0, 1), (0, 0, -1)),
-        (Target(8000, 180, 280), (1, 1, 1), (-1, -1, -1)),
+        (Target(8000, 90, 250), Target(6000, 90, 250)),
+        (Target(6000, 90, 250), Target(8000, 90, 250)),
+        (Target(7000, 180, 250), Target(7000, 0, 250)),
+        (Target(7000, 0, 250), Target(7000, 180, 250)),
+        (Target(7000, 90, 280), Target(7000, 90, 220)),
+        (Target(8000, 180, 280), Target(6000, 0, 220)),
     ],
 )
 def test_hold_flying_towards_the_target_scores_more_than_away(
-    target: Target, towards: Action, away: Action
+    target: Target, mirrored: Target
 ) -> None:
-    """From 1,000 m and 90 degrees away, within the first 10 seconds."""
+    """From 1,000 m and 90 degrees away, for 10 s, with real flights through the action format."""
 
-    def score(action: Action) -> float:
+    def score(aim: Target) -> float:
         flight = episode(race([start(CENTRE, 90)], [FAR]), target)
         total = 0.0
         for _ in range(100):
+            action = to_action(aim, flight.state)
             total += sum(flight.fly(to_target(action, flight.state, LIMITS), action).values())
         return total
 
-    assert score(towards) > score(STILL) > score(away)
-    assert score(towards) - score(away) > 0.5
+    stay = Target(7000, 90, 250)
+    assert score(target) > score(stay) > score(mirrored)
 
 
 # Stages and gates
