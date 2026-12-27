@@ -1,10 +1,11 @@
 import { useCallback, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError, api, messageOf } from "../services/api";
+import { useReplay } from "../store/replay";
 import { useSetup } from "../store/setup";
 import type { ModelView, ProgressLine, TrainingOptions } from "../types";
 import { Curves } from "./Curves";
-import { STATUS_HELP, count, day, judgement, pilotName, signed } from "./text";
+import { STATUS_HELP, STATUS_NAME, count, day, judgement, pilotName, signed } from "./text";
 import { useFetched } from "./useFetched";
 import { WorkView, useWork } from "./WorkView";
 
@@ -30,13 +31,14 @@ export function ModelDetails() {
   const { card } = model;
   const watch = () => {
     useSetup.setState({ pilots: { A: `model:${id}`, B: "rules" } });
+    useReplay.getState().close(); // it would hide the setup
     void navigate("/simulate");
   };
   return (
     <>
       <header className="details-head">
         <h2>{id}</h2>
-        <b className={`status-${card.status}`}>{card.status}</b>
+        <b className={`status-${card.status}`}>{STATUS_NAME[card.status]}</b>
         <span className="hint">{STATUS_HELP[card.status]}</span>
         <button type="button" className="primary" onClick={watch}>
           Watch it fly

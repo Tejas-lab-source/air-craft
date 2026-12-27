@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { BattleMap } from "../map2d/BattleMap";
 import { EventList } from "../panels/EventList";
 import { JetPanel } from "../panels/JetPanel";
+import { ServerBanner } from "../panels/ServerBanner";
 import { RunControls } from "../panels/RunControls";
 import { SetupPanel } from "../panels/SetupPanel";
 import { useLive } from "../store/live";
@@ -30,7 +31,14 @@ export function Simulate() {
 
   return (
     <main className={is3dOpen ? "simulate" : "simulate simulate-flat"}>
-      <Banner server={server} connection={connection} />
+      <h1 className="only-read">Simulate and replay</h1>
+      {connection === "reconnecting" ? (
+        <p className="banner" role="alert">
+          Connection lost. The race goes on without this page. Trying to connect again.
+        </p>
+      ) : (
+        <ServerBanner />
+      )}
       <BattleMap />
       <View3D />
       {isReplay ? <ReplayPanel /> : <SetupPanel />}
@@ -42,22 +50,4 @@ export function Simulate() {
       <RunControls />
     </main>
   );
-}
-
-function Banner(props: { server: string; connection: string }) {
-  if (props.connection === "reconnecting") {
-    return (
-      <p className="banner" role="alert">
-        Connection lost. The run goes on without this page. Trying to connect again.
-      </p>
-    );
-  }
-  if (props.server === "offline") {
-    return (
-      <p className="banner" role="alert">
-        The server does not answer. Start it with start.cmd. This page connects by itself.
-      </p>
-    );
-  }
-  return null;
 }

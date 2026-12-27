@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { api } from "../services/api";
 import type { ModelView } from "../types";
-import { STATUS_HELP, day, judgement } from "./text";
+import { STATUS_HELP, STATUS_NAME, day, judgement } from "./text";
 import { useFetched } from "./useFetched";
 
 const TASKS = { hold: "Hold", waypoints: "Waypoints" };
@@ -109,7 +109,7 @@ export function ModelList() {
       <dl className="status-help">
         {(["candidate", "accepted", "rejected"] as const).map((name) => (
           <div key={name}>
-            <dt className={`status-${name}`}>{name}</dt>
+            <dt className={`status-${name}`}>{STATUS_NAME[name]}</dt>
             <dd>{STATUS_HELP[name]}</dd>
           </div>
         ))}
@@ -135,7 +135,7 @@ function Row({ model }: { model: ModelView }) {
       </td>
       <td>{TASKS[card.task]}</td>
       <td>{card.stage}</td>
-      <td className={`status-${card.status}`}>{card.status}</td>
+      <td className={`status-${card.status}`}>{STATUS_NAME[card.status]}</td>
       <td>{model.reward_version}</td>
       <td>
         {model.evaluating ? "Evaluating" : (result?.score.toFixed(1) ?? <NotYet hasOld={card.evaluations.length > 0} />)}
@@ -148,6 +148,6 @@ function Row({ model }: { model: ModelView }) {
 
 const NotYet = ({ hasOld }: { hasOld: boolean }) => (
   <span className="hint" title={hasOld ? "Judged with an older reward version" : undefined}>
-    {hasOld ? "evaluate again" : "not evaluated"}
+    {hasOld ? "Evaluate again" : "Not evaluated"}
   </span>
 );

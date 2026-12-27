@@ -92,10 +92,20 @@ function useProgress(id: string, isRunning: boolean): ProgressLine[] {
   return lines;
 }
 
+/** Nothing new for a minute after a check: the finished pilot flies its 100 courses. This is also
+ * known to somebody who opens the page later, and the measured speed would mean nothing. */
+function isLastCheck({ steps, last_validation: check }: TrainingView): boolean {
+  return check != null && check.steps === steps && Date.now() / 1000 - Number(check.at) > 60;
+}
+
 export function TrainingDetails() {
   const id = useParams().id ?? "";
   const load = useCallback(
-    async () => (await api.trainings()).find((entry) => entry.job.job_id === id) ?? null,
+    async () => {
+      const found = (await api.trainings()).find((entry) => entry.job.job_id === id);
+      if (!found) throw new Error(`There is no training "${id}".`);
+      return found;
+    },
     [id],
   );
   const { data: view, error, reload } = useFetched(load, EVERY_MS);
@@ -125,7 +135,7 @@ export function TrainingDetails() {
   const { job, steps, steps_per_second, seconds_left, has_model } = view;
   const isRunning = status === "running";
   const total = job.config.total_steps;
-  const isAtEnd = isRunning && (steps >= total || (asked === "stop" && lines.at(-1)?.type === "validation"));
+  const isAtEnd = isRunning && (steps >= total || (asked === "stop" && lines.at(-1)?.type === "validation") || isLastCheck(view));
   return (
     <>
       <section className="panel details-part">
@@ -149,8 +159,8 @@ export function TrainingDetails() {
           )}
           {isRunning && !isAtEnd && asked === "pause" && "It pauses after this update."}
           {isRunning && !isAtEnd && asked === "stop" && "It stops after this update."}
-          {status === "paused" && "Everything is saved. It can go on at any time."}
-          {status === "failed" && "It ended with an error. It can go on from the last saved copy."}
+          {status === "paused" && "Everything is saved. You can resume it at any time."}
+          {status === "failed" && "It ended with an error. You can resume it from the last saved copy."}
         </p>
         <div className="buttons">
           {isRunning && (
@@ -165,7 +175,7 @@ export function TrainingDetails() {
           )}
           {!isRunning && status !== "finished" && (
             <button type="button" className="primary" onClick={() => void control("resume")}>
-              {status === "stopped" ? "Train longer" : "Go on"}
+              {status === "stopped" ? "Train longer" : "Resume"}
             </button>
           )}
           {!isRunning && has_model && (

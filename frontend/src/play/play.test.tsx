@@ -244,7 +244,7 @@ describe("a race", () => {
     expect(screen.getByRole("alertdialog", { name: "Paused" })).toBeTruthy();
 
     // The key is still held down, but the page must not believe that.
-    fireEvent.click(screen.getAllByRole("button", { name: "Go on" })[0]!);
+    fireEvent.click(screen.getAllByRole("button", { name: "Resume" })[0]!);
     await act(() => vi.advanceTimersByTimeAsync(3200));
     const sent = player().sent;
     const resumed = sent.findIndex((command) => command.type === "resume");

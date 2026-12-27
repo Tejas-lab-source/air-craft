@@ -1,6 +1,6 @@
 import { useSetup } from "../store/setup";
 import { AIRCRAFT_IDS, type AircraftId, type ModelView } from "../types";
-import { judgement } from "../train/text";
+import { STATUS_NAME, judgement } from "../train/text";
 import { Group } from "./fields";
 
 const TASKS = { hold: "Hold", waypoints: "Waypoints" };
@@ -44,7 +44,7 @@ export function PilotPicker() {
             <td>Rules pilot</td>
             <td>Waypoints</td>
             <td>–</td>
-            <td>built in</td>
+            <td>Built in</td>
             {cells("rules", "Rules pilot")}
           </tr>
           {models?.map((model) => (
@@ -52,7 +52,7 @@ export function PilotPicker() {
               <td>{model.card.model_id}</td>
               <td>{TASKS[model.card.task]}</td>
               <td>{scoreOf(model)}</td>
-              <td className={`status-${model.card.status}`}>{model.card.status}</td>
+              <td className={`status-${model.card.status}`}>{STATUS_NAME[model.card.status]}</td>
               {cells(`model:${model.card.model_id}`, model.card.model_id)}
             </tr>
           ))}

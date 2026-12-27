@@ -1,5 +1,5 @@
 import { NavLink, Route, Routes } from "react-router";
-import { useServer } from "../store/server";
+import { ServerBanner } from "../panels/ServerBanner";
 import { Compare } from "../train/Compare";
 import { ModelDetails } from "../train/ModelDetails";
 import { ModelList } from "../train/ModelList";
@@ -7,9 +7,9 @@ import { NewTraining } from "../train/NewTraining";
 import { TrainingDetails, Trainings } from "../train/Trainings";
 
 export function Train() {
-  const server = useServer((state) => state.state);
   return (
     <main className="train">
+      <h1 className="only-read">Models and training</h1>
       <nav className="train-nav" aria-label="Models and training">
         <NavLink to="/train" end>
           Models
@@ -20,11 +20,7 @@ export function Train() {
           New training
         </NavLink>
       </nav>
-      {server === "offline" && (
-        <p className="banner" role="alert">
-          The server does not answer. Start it with start.cmd. This page connects by itself.
-        </p>
-      )}
+      <ServerBanner />
       <Routes>
         <Route index element={<ModelList />} />
         <Route path="models/:id" element={<ModelDetails />} />

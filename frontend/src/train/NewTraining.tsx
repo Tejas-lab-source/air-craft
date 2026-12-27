@@ -245,7 +245,7 @@ function Form({ first, trainings }: { first: TrainingOptions; trainings: Trainin
         <ul className="warnings">
           <li>A high reward in training is not proof. Evaluate the model afterwards.</li>
           <li>This makes a new model. No existing model changes.</li>
-          <li>Live flying on pages 2 and 3 can be slower while it learns.</li>
+          <li>Live flying on Simulate and Play can be slower while it learns.</li>
         </ul>
         <p>
           {options.steps_per_second === null || !(steps > 0)

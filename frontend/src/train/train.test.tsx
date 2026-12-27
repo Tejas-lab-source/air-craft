@@ -244,6 +244,26 @@ describe("a model's evaluation", () => {
 });
 
 describe("a live training", () => {
+  it("does not guess a time while the finished pilot is checked", async () => {
+    vi.stubGlobal("WebSocket", class { close() {} });
+    const last_validation = { type: "validation", steps: 5000, at: Date.now() / 1000 - 120 };
+    serve({
+      "GET /training-jobs": () => ({
+        body: [{
+          job: {
+            job_id: "t", stage: "3", status: "running", note: "", parent_model: null,
+            waypoint_reward_version: 3, config: DEFAULTS,
+          },
+          steps: 5000, steps_per_second: 23, seconds_left: 130_000, last_update: null,
+          last_validation, has_model: false,
+        }],
+      }),
+    });
+    show("/train/trainings/t");
+    expect(await screen.findByText(/Checking the best copy/)).toBeTruthy();
+    expect(screen.queryByText(/left, at/)).toBeNull();
+  });
+
   it("shows the time left, pauses, and can go on", async () => {
     const sockets: { onmessage?: (event: { data: string }) => void; close(): void }[] = [];
     vi.stubGlobal(
@@ -280,7 +300,7 @@ describe("a live training", () => {
     act(() => sockets[0]!.onmessage?.({ data: JSON.stringify(line) }));
     expect(await screen.findByText("Fuel")).toBeTruthy(); // a chart for every reward part
     fireEvent.click(screen.getByRole("button", { name: "Pause" }));
-    expect(await screen.findByRole("button", { name: "Go on" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Resume" })).toBeTruthy();
   });
 });
 

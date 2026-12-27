@@ -259,7 +259,7 @@ export const usePlayer = create<PlayerState>()((set, get) => {
     } catch (error) {
       if (turn !== now) return;
       const isBusy = error instanceof ApiError && error.code === "run_active";
-      const text = isBusy ? "Another run is going on, perhaps on page 2. Stop it first." : null;
+      const text = isBusy ? "Another race is still running, perhaps on Simulate. Stop it first." : null;
       set({ phase: "choose", error: text ?? messageOf(error) });
     }
   }

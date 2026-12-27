@@ -21,7 +21,7 @@ export function EventList() {
     <section className="panel events" aria-label="Events">
       <h2>Events</h2>
       {events.length === 0 && (
-        <p className="hint">{mode === "setup" ? "No run yet." : "Nothing has happened yet."}</p>
+        <p className="hint">{mode === "setup" ? "Events appear here when a race starts." : "Nothing has happened yet."}</p>
       )}
       <ol ref={list}>
         {events.map((event, i) => {

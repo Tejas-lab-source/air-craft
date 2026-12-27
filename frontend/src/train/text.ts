@@ -9,6 +9,12 @@ export const STATUS_HELP: Record<Status, string> = {
   rejected: "Evaluated, and not better than the tuned rules pilot. It can still fly.",
 };
 
+export const STATUS_NAME: Record<Status, string> = {
+  candidate: "Candidate",
+  accepted: "Accepted",
+  rejected: "Rejected",
+};
+
 export const TRAINING_STATUS: Record<TrainingView["job"]["status"], string> = {
   running: "Running",
   paused: "Paused",

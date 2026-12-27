@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { useLive } from "../store/live";
 import { useServer } from "../store/server";
 import { errorsInside, isEdited, problems, useSetup, whyNotReady } from "../store/setup";
@@ -55,9 +55,9 @@ export function SetupPanel() {
     <section className="panel setup" aria-label="Setup">
       <header>
         <h2>Setup</h2>
-        {isLocked && <span className="badge">Locked: this run uses these values</span>}
+        {isLocked && <span className="badge">Locked: this race uses these values</span>}
       </header>
-      <div className="tabs" role="tablist">
+      <div className="tabs" role="tablist" onKeyDown={moveTab}>
         {TABS.map(({ id, name }) => (
           <TabButton key={id} tab={id} name={name} isOpen={tab === id} onOpen={() => setTab(id)} />
         ))}
@@ -75,6 +75,16 @@ export function SetupPanel() {
   );
 }
 
+/** The arrow keys open the tab beside this one, as in other programs. */
+function moveTab(event: KeyboardEvent<HTMLElement>): void {
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+  if (step === undefined) return;
+  const tabs = [...event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')];
+  const next = tabs.at((tabs.indexOf(event.target as HTMLElement) + step) % tabs.length);
+  next?.focus();
+  next?.click();
+}
+
 function TabButton(props: { tab: Tab; name: string; isOpen: boolean; onOpen(): void }) {
   const count = useSetup((state) =>
     state.scenario ? errorsInside(state, pathsOf(props.tab, state.scenario)) : 0,
@@ -84,6 +94,7 @@ function TabButton(props: { tab: Tab; name: string; isOpen: boolean; onOpen(): v
       type="button"
       role="tab"
       aria-selected={props.isOpen}
+      tabIndex={props.isOpen ? 0 : -1}
       className={`tab tab-${props.tab}`}
       onClick={props.onOpen}
     >
