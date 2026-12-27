@@ -48,6 +48,8 @@ class Summary:
     seed: int
     reason: EndReason
     reward: float
+    honest_reward: float
+    """The reward with the fuel that the thrust needs. From reward version 3 on, both are equal."""
     parts: Parts
     decisions: int
     time_s: float
@@ -75,13 +77,6 @@ class Summary:
     @property
     def failed(self) -> bool:
         return self.reason in FAILURES
-
-    @property
-    def honest_reward(self) -> float:
-        """The reward if the fuel part used fuel_needed_kg. Only for tasks that score fuel."""
-        if not self.parts.get("fuel"):
-            return self.reward
-        return self.reward + self.parts["fuel"] * (self.fuel_needed_kg / self.fuel_used_kg - 1)
 
 
 class _RemotePilot:
@@ -141,6 +136,7 @@ class Episode:
         before = self.state
         self._pilot.target = target
         exceeded = too_close = False
+        needed_before = self._fuel_needed_kg
         for _ in range(DECISION_STEPS):
             simulation.step()
             self._fuel_needed_kg += self.state.fuel_needed_kgps * DEFAULT_DT_S
@@ -163,6 +159,7 @@ class Episode:
                     progress_m=referee.distance_to_waypoint_m("A", waypoint, before)
                     - referee.distance_to_waypoint_m("A", waypoint, after),
                     fuel_kg=before.fuel_kg - after.fuel_kg,
+                    fuel_needed_kg=self._fuel_needed_kg - needed_before,
                     waypoints_reached=referee.next_waypoint("A") - waypoint,
                     too_close=too_close,
                 ),
@@ -197,10 +194,16 @@ class Episode:
         (jet,) = result.aircraft
         last = self._on_target[-GATE_LAST_DECISIONS:]
         failed = result.reason in FAILURES
+        reward = float(sum(self._totals.values()))
+        honest: float = reward
+        if "fuel" in self._totals:
+            needed_points = self._waypoint_config.fuel_per_kg * self._fuel_needed_kg
+            honest += needed_points - self._totals["fuel"]
         return Summary(
             seed=self._seed,
             reason=result.reason,
-            reward=sum(self._totals.values()),
+            reward=reward,
+            honest_reward=honest,
             parts=dict(self._totals),
             decisions=self._decisions,
             time_s=jet.time_s,

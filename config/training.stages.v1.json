@@ -1,7 +1,7 @@
 {
   "version": 1,
   "afterburner": false,
-  "waypoint_reward_version": 2,
+  "waypoint_reward_version": 3,
   "hold": {
     "alt_change_max_m": 1000, "heading_change_max_deg": 90, "speed_change_max_mps": 30,
     "time_limit_s": 120

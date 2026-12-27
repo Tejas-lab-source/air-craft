@@ -21,6 +21,7 @@ from aircraft.simulation.units import (
 DEFAULT_DT_S = 1 / 120
 MAX_FUEL_KG = 3162.0  # the two main tanks; JSBSim would silently drop anything above this
 IDLE_FUEL_PPS = 0.21046  # pounds per second; what this engine burns with the throttle closed
+ENGINE_AVERAGE_S = 10.0  # longer than any throttle pumping, shorter than a climb
 AFTERBURNER_THROTTLE = 0.5  # above this throttle command the afterburner burns
 
 
@@ -103,8 +104,8 @@ class AircraftState:
     fuel_kg: float
     fuel_flow_kgps: float
     fuel_needed_kgps: float
-    """What this thrust costs when it is held. After opening the throttle, JSBSim's real flow stays
-    below this for seconds, so pumping the throttle saves fuel that a real engine would burn."""
+    """What the thrust of the last seconds costs in an engine that is run steadily. JSBSim's own
+    flow is lower when the throttle is pumped, unlike a real engine. See docs/fuel_loophole.md."""
     mass_kg: float
     thrust_n: float
 
@@ -143,6 +144,8 @@ class AircraftEngine:
         self._fdm = _start_jsbsim(model, start, fuel_kg, dt, wind)
         self.trim_throttle: float = self._fdm["fcs/throttle-cmd-norm"]
         """Throttle that holds the start speed in level flight."""
+        self._mean_thrust = self._mean_tsfc = 0.0
+        self._update_engine_averages(share=1.0)  # the trimmed engine is the starting point
         self._state = self._read_state()
 
     @property
@@ -161,17 +164,27 @@ class AircraftEngine:
         if not fdm.run():
             raise EngineError(f"JSBSim stopped after {self._state.sim_time_s:.2f} s")
         self._steps += 1
+        self._update_engine_averages(share=self._dt / ENGINE_AVERAGE_S)
         state = self._read_state()
         if not all(map(math.isfinite, _STATE_VALUES(state))):
             raise EngineError(f"JSBSim gave a non-finite value at {state.sim_time_s:.2f} s")
         self._state = state
         return state
 
-    def _fuel_needed_pps(self, afterburner: bool) -> float:
-        """Thrust times JSBSim's own fuel use per pound of thrust and hour, but at least idle."""
-        name = "atsfc" if afterburner else "tsfc"
-        thrust = self._fdm["propulsion/engine/thrust-lbs"]
-        return max(IDLE_FUEL_PPS, thrust * self._fdm[f"propulsion/engine/{name}"] / 3600)
+    def _update_engine_averages(self, share: float) -> None:
+        """Move the averages of thrust and fuel use per thrust a little towards the values now."""
+        fdm = self._fdm
+        name = "atsfc" if fdm["fcs/throttle-cmd-norm"] > AFTERBURNER_THROTTLE else "tsfc"
+        self._mean_thrust += share * (fdm["propulsion/engine/thrust-lbs"] - self._mean_thrust)
+        self._mean_tsfc += share * (fdm[f"propulsion/engine/{name}"] - self._mean_tsfc)
+
+    def _fuel_needed_pps(self) -> float:
+        """Average thrust times average fuel use per pound of thrust and hour, but at least idle.
+
+        The averages matter. This engine is more efficient at high power, so moment by moment,
+        short bursts would look cheaper than steady thrust. No real engine can use that.
+        """
+        return max(IDLE_FUEL_PPS, self._mean_thrust * self._mean_tsfc / 3600)
 
     def _read_state(self) -> AircraftState:
         fdm = self._fdm
@@ -203,7 +216,7 @@ class AircraftEngine:
             afterburner=burner,
             fuel_kg=fuel_kg,
             fuel_flow_kgps=pounds_to_kg(flow_pps),
-            fuel_needed_kgps=pounds_to_kg(self._fuel_needed_pps(burner)) if has_fuel else 0.0,
+            fuel_needed_kgps=pounds_to_kg(self._fuel_needed_pps()) if has_fuel else 0.0,
             mass_kg=pounds_to_kg(fdm["inertia/weight-lbs"]),
             thrust_n=pounds_force_to_newtons(fdm["propulsion/engine/thrust-lbs"]),
         )
