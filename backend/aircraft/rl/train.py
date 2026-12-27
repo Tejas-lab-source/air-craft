@@ -168,9 +168,9 @@ class Trainer:
             if wish == "pause":
                 return "paused"
             if wish == "stop":
-                self._save_model()
+                self._save_model("stopped")
                 return "stopped"
-        self._save_model()
+        self._save_model("finished")
         return "finished"
 
     def _log_update(self, model: PPO, episodes: Sequence[Summary], speed: float) -> None:
@@ -218,7 +218,7 @@ class Trainer:
         )
         print(f"          validation: reward {reward:.1f}. {gate.text}", flush=True)
 
-    def _save_model(self) -> None:
+    def _save_model(self, status: JobStatus) -> None:
         """Fly the best checkpoint on all validation seeds and keep it as a model."""
         best = self._best_checkpoint()
         if best is None:
@@ -249,7 +249,7 @@ class Trainer:
                 "hold": load_hold_reward().version,
             },
             afterburner=stages.afterburner,
-            training=self._job,
+            training=self._job.model_copy(update={"status": status}),
             steps=steps,
             gate=gate.text,
             gate_passed=gate.passed,

@@ -47,7 +47,7 @@ def save_curves(title: str, lines: Lines, gate_needed: float, path: Path) -> Non
             axes.annotate(
                 f"{reference[1]} {reference[0]:.0%}",
                 (0, reference[0]),
-                xytext=(4, 4),
+                xytext=(4, -14),
                 textcoords="offset points",
                 color=INK,
             )

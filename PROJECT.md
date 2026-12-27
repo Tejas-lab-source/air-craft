@@ -4,7 +4,7 @@ This file is the single source of truth for the project. It says what to build, 
 
 - **Owner:** Tejas
 - **Repository:** `air-craft`
-- **Status:** milestones 0 to 4 done, milestone 5 in review. See [section 24](#24-progress-log) for live progress.
+- **Status:** milestones 0 to 5 done, milestone 6 in review. See [section 24](#24-progress-log) for live progress.
 - **Written:** 27 December 2026
 
 **How to read the labels**
@@ -242,7 +242,7 @@ air-craft/
 ├── config/
 │   ├── controller.f16.json     gains and limits
 │   ├── reward.waypoint.v1.json
-│   ├── reward.hold.v1.json
+│   ├── reward.hold.v2.json
 │   └── training.default.json
 ├── scenarios/presets/          the six JSON files
 ├── data/                       git-ignored: recordings, models, training logs
@@ -770,8 +770,9 @@ God mode and radar give no points. They help only if the pilot uses the informat
 | Crashes | 0 | 0 |
 | Mean time | 397.6 s | 397.5 s |
 | Mean fuel | 139.0 kg | 152.2 kg |
+| **Mean reward** (spread) | **113.7** (4.9) | 112.4 (5.3) |
 
-A trained model must beat the afterburner-off result **on the same courses**. The result of every seed is in `docs/baseline_rules_pilot.json`. The total reward follows in milestone 6.
+A trained model must beat the afterburner-off result **on the same courses**. The result of every seed is in `docs/baseline_rules_pilot.json`. Random actions score -341 on the same courses.
 
 The older prototype result, for comparison only:
 
@@ -786,15 +787,21 @@ The rule-based prototype flew 10 random courses of 5 waypoints, 20 km apart, at 
 
 The wide fuel range shows where an AI can win: planning climbs and turns so that afterburner is rarely needed.
 
-### 14.3 Hold task, version 1
+### 14.3 Hold task, version 2
 
-Per decision, up to +1:
+Per decision, up to +1. For each error `e`:
 
 ```
-0.4 * exp(-(altitude_error_m / 100)^2)
-+ 0.4 * exp(-(heading_error_deg / 5)^2)
-+ 0.2 * exp(-(speed_error_mps / 10)^2)
+q(e) = 0.5 * exp(-(e / narrow)^2) + 0.5 * exp(-abs(e) / wide)
 ```
+
+| Error | Weight | Narrow | Wide |
+|---|---|---|---|
+| Height | 0.4 | 100 m | 1,000 m |
+| Heading | 0.4 | 5 degrees | 60 degrees |
+| Speed | 0.2 | 10 m/s | 50 m/s |
+
+The wide part shows the way from far away, and the narrow part rewards precision. Version 1 had only the narrow part, so far from the target it gave almost no signal.
 
 Use the same smoothness, limit and crash penalties.
 
@@ -1133,8 +1140,8 @@ Update this table in every pull request.
 | 2 | Done | 27 Dec 2026 | Flight Controller, afterburner setting and `cli step-tests`; `hold_level` is gone. `kivs` changed from 0.02 to 0.007 with the owner's approval, and bank protection was added at the owner's request. Safe range in section 10, details in `docs/flight_controller.md` |
 | 3 | Done | 27 Dec 2026 | Contracts, scenario rules, six presets, generator, two aircraft in one world, wind, `cli validate` and `cli run`. Sections 8.1, 8.3, 9, 10 and 11 were corrected with the owner's approval: the start-up order with wind, the reason one start fails to trim, and the contact source `own` |
 | 4 | Done | 27 Dec 2026 | Own radar, carrier radar, sensor errors, jamming, the 42-number observation and `cli sense`. Choices that sections 12 and 13 leave open are listed in `docs/sensors.md` |
-| 5 | Built, waiting for owner's review | 27 Dec 2026 | Rules pilot, events, race loop, recorder, replay and baseline. A pilot gets an `Observation` object with its own state, goal and contacts; the 42 numbers come from it. With the owner's approval, all presets have 120 km radars and courses of equal length. The baseline to beat is in section 14.2 |
-| 6 | Not started | | |
+| 5 | Done | 27 Dec 2026 | Rules pilot, events, race loop, recorder, replay and baseline. A pilot gets an `Observation` object with its own state, goal and contacts; the 42 numbers come from it. With the owner's approval, all presets have 120 km radars and courses of equal length. The baseline to beat is in section 14.2 |
+| 6 | Built, waiting for owner's review | 27 Dec 2026 | Reward (hold version 2), environment, PPO training with pause and resume, and the model pilot. Stage 1 and stage 2 pass their gates on the 100 validation seeds. `waypoint-1` is as good as the rules pilot, not better. All runs are in `docs/training_log.md` |
 | 7 | Not started | | |
 | 8 | Not started | | |
 | 9 | Not started | | |
